@@ -2344,3 +2344,21 @@ button:disabled { cursor: not-allowed; }
 .zmfx .zmword { margin-top: -24vh; }
 @keyframes zmchar { from { transform: translateY(70%) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .play-xqmj .cdmsg .winart { height: 150px; flex: none; }
+
+/* 圍籬笆(Slitherlink):草地棋盤、按鈕列 */
+.slwrap { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.slhead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.slround { padding: 4px 14px; border-radius: 999px; background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font-weight: 900; color: var(--ink); font-size: .95rem; }
+.sltime { padding: 3px 12px; border-radius: 12px; background: #20361b; color: #ffe066; font: 900 1.25rem "Fredoka", var(--font); border: 2px solid #4f7a3a; }
+.slboard { position: relative; flex: none; touch-action: none; filter: drop-shadow(0 7px 8px rgba(20,40,10,.4)); }
+.slboard canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.slboard .cover { border-radius: 7%; inset: 1.5%; background: rgba(24,40,18,.84); }
+.slbtns { width: 100%; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.slbtns .btn { padding: 6px 9px; font-size: .82rem; }
+.slbtns .btn:disabled { opacity: .45; filter: grayscale(.5); }
+.play-fence { gap: 6px; }
+.play-fence .stage { flex: none; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+.play-fence .sin { gap: 0; }
+.play-fence .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 4px 6px; }
+.play-fence .fseat { background: rgba(24,40,18,.82); }
+.play-fence .ffinal small { opacity: .8; font-size: .75rem; }
