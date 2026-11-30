@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.11.67';
+const APP_VERSION = '2026.11.68';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -9085,6 +9085,9 @@ function slMake(n, keep) { // 做一道題:回傳 { cl: 數字字串('.' = 沒�
 }
 const slParse = cl => Array.from(cl, ch => (ch === '.' ? -1 : +ch));
 
+/* 圍籬笆的素材:Blender 算圖(tools/fence_scene.py);1 格 = 300 像素,欄杆 1.4 x 0.5 格、柱子 / 叉叉 0.5 格、木牌 1 格、小羊 1.4 格 */
+const FENCE_IMG = Object.fromEntries(['board', 'rail_h', 'rail_v', 'post', 'x', 'clue', 'sheep'].map(k => [k, loadImg('assets/fence_' + k + '.webp')]));
+
 function fenceOpts(d) { // 房主在說明畫面選難度(三局的棋盤大小),記在這支手機裡
   let pre = +store.get('fencePre', 1);
   if (![0, 1, 2].includes(pre)) pre = 1;
@@ -9194,6 +9197,7 @@ function vFence(V) {
   };
   const ro = new ResizeObserver(fit);
   ro.observe(V.pad);
+  Object.values(FENCE_IMG).forEach(im => { if (!im.complete) im.addEventListener('load', () => { if (board.isConnected) draw(); }); });
 
   const lines = () => Array.from(st, x => x === 1);
   const dotXY = d => [M + (d % (g.n + 1)) * CS, M + Math.floor(d / (g.n + 1)) * CS];
@@ -9211,54 +9215,78 @@ function vFence(V) {
     }
     return out.map(x => !x);
   }
+  const ok = im => im.complete && im.naturalWidth > 0;
   function draw() {
     if (!S) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, S, S);
-    M = S * 0.07; CS = (S - M * 2) / n;
-    const ln = lines(), now = performance.now();
-    if (solved && inside) { // 解開了:圈裡面變成草地,小羊跑出來
-      ctx.fillStyle = '#9fe06a';
-      inside.forEach((on, i) => { if (on) ctx.fillRect(M + (i % n) * CS - 0.5, M + Math.floor(i / n) * CS - 0.5, CS + 1, CS + 1); });
+    M = S * 0.095; CS = (S - M * 2) / n;
+    const ln = lines(), now = performance.now(), I = FENCE_IMG, cx = c => M + c * CS, cy = r => M + r * CS;
+    if (ok(I.board)) ctx.drawImage(I.board, 0, 0, S, S);
+    else { ctx.fillStyle = '#8fcc58'; ctx.fillRect(0, 0, S, S); } // 素材還沒載入完先用純色
+    if (solved && inside) { // 解開了:圈裡面的草地變亮
+      ctx.fillStyle = 'rgba(214,255,140,.42)';
+      inside.forEach((on, i) => { if (on) ctx.fillRect(cx(i % n) - 0.5, cy(Math.floor(i / n)) - 0.5, CS + 1, CS + 1); });
     }
-    // 數字
+    // 每個點:地上的一個小洞(有線經過的點,後面會蓋上圍籬柱)
+    for (let d = 0; d < (n + 1) * (n + 1); d++) {
+      const [x, y] = dotXY(d), r = CS * 0.075;
+      ctx.fillStyle = 'rgba(40,24,8,.55)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,230,.35)'; ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.3, r * 0.95, 0.2, Math.PI * 0.95); ctx.lineWidth = Math.max(1, r * 0.3); ctx.strokeStyle = 'rgba(255,255,230,.35)'; ctx.stroke();
+    }
+    // 數字木牌 + 數字
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 ${Math.round(CS * 0.52)}px Fredoka, "Noto Sans TC", sans-serif`;
+    ctx.font = `900 ${Math.round(CS * 0.5)}px Fredoka, "Noto Sans TC", sans-serif`;
     for (let i = 0; i < n * n; i++) {
       if (clues[i] < 0) continue;
-      const cnt = slCellCount(g, ln, i);
-      ctx.fillStyle = cnt === clues[i] ? '#1f9d4c' : cnt > clues[i] ? '#e03c3c' : '#5a3a1e';
-      ctx.fillText(String(clues[i]), M + (i % n + 0.5) * CS, M + (Math.floor(i / n) + 0.5) * CS + CS * 0.03);
+      const px = cx(i % n + 0.5), py = cy(Math.floor(i / n) + 0.5), cnt = slCellCount(g, ln, i);
+      if (ok(I.clue)) ctx.drawImage(I.clue, px - CS * 0.5, py - CS * 0.5, CS, CS);
+      ctx.fillStyle = cnt === clues[i] ? '#168a3f' : cnt > clues[i] ? '#d8322e' : '#6b4320';
+      ctx.fillText(String(clues[i]), px, py + CS * 0.03);
     }
-    if (solved && inside) { // 小羊(固定位置,依序排在圈裡面)
-      let k = 0;
-      ctx.font = `${Math.round(CS * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      inside.forEach((on, i) => { if (on && clues[i] < 0 && (i * 7 + 3) % 5 < 2 && k < 7) { k++; ctx.fillStyle = '#000'; ctx.fillText('🐑', M + (i % n + 0.5) * CS, M + (Math.floor(i / n) + 0.5) * CS); } });
-    }
-    // X(這裡沒有線)
-    ctx.lineCap = 'round';
+    // X(這裡沒有線):紅漆的木條
     for (let e = 0; e < g.NE; e++) {
       if (st[e] !== 2) continue;
-      const [a, b] = g.ends[e].map(dotXY), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, r = CS * 0.1;
-      ctx.strokeStyle = '#c9553d'; ctx.lineWidth = Math.max(2, CS * 0.055);
-      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+      const [a, b] = g.ends[e].map(dotXY), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      if (ok(I.x)) ctx.drawImage(I.x, x - CS * 0.25, y - CS * 0.25, CS * 0.5, CS * 0.5);
+      else { ctx.strokeStyle = '#c9553d'; ctx.lineWidth = Math.max(2, CS * 0.06); ctx.beginPath(); ctx.moveTo(x - CS * .1, y - CS * .1); ctx.lineTo(x + CS * .1, y + CS * .1); ctx.moveTo(x + CS * .1, y - CS * .1); ctx.lineTo(x - CS * .1, y + CS * .1); ctx.stroke(); }
     }
-    // 圍籬線:木頭色粗線 + 高光
-    const bad = flash && now < flash.until ? new Set(flash.es) : null;
+    // 木欄杆(橫的 / 直的)
+    const bad = flash && now < flash.until ? new Set(flash.es) : null, deg = new Array((n + 1) * (n + 1)).fill(0);
+    ctx.lineCap = 'round';
     for (let e = 0; e < g.NE; e++) {
       const isBad = bad && bad.has(e);
       if (st[e] !== 1 && !(isBad && flash.good)) continue;
-      const [a, b] = g.ends[e].map(dotXY);
-      ctx.strokeStyle = isBad ? (flash.good ? '#38c46a' : '#e03c3c') : '#6e4320'; ctx.lineWidth = CS * 0.19;
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      if (!isBad) { ctx.strokeStyle = '#d99a52'; ctx.lineWidth = CS * 0.07; ctx.beginPath(); ctx.moveTo(a[0], a[1] - CS * 0.025); ctx.lineTo(b[0], b[1] - CS * 0.025); ctx.stroke(); }
+      const [a, b] = g.ends[e].map(dotXY), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, horiz = e < g.NH;
+      if (st[e] === 1) { deg[g.ends[e][0]]++; deg[g.ends[e][1]]++; }
+      const im = horiz ? I.rail_h : I.rail_v;
+      if (ok(im)) { if (horiz) ctx.drawImage(im, x - CS * 0.7, y - CS * 0.25, CS * 1.4, CS * 0.5); else ctx.drawImage(im, x - CS * 0.25, y - CS * 0.7, CS * 0.5, CS * 1.4); }
+      else { ctx.strokeStyle = '#8a5226'; ctx.lineWidth = CS * 0.17; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      if (isBad) { // 提示:畫錯的線染紅、可以畫的線染綠(一下子就消失)
+        ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = flash.good ? '#38e07a' : '#ff2d2d'; ctx.lineWidth = CS * 0.2;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+      }
     }
     if (bad && !flash.good) { // 錯的 X 也標紅
-      bad.forEach(e => { if (st[e] === 2) { const [a, b] = g.ends[e].map(dotXY); ctx.strokeStyle = '#e03c3c'; ctx.lineWidth = CS * 0.12; ctx.beginPath(); ctx.moveTo((a[0] + b[0]) / 2 - CS * .1, (a[1] + b[1]) / 2 - CS * .1); ctx.lineTo((a[0] + b[0]) / 2 + CS * .1, (a[1] + b[1]) / 2 + CS * .1); ctx.stroke(); } });
+      bad.forEach(e => { if (st[e] === 2) { const [a, b] = g.ends[e].map(dotXY), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = '#ff2d2d'; ctx.beginPath(); ctx.arc(x, y, CS * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } });
     }
-    // 點
-    ctx.fillStyle = '#4a2f17';
-    for (let d = 0; d < (n + 1) * (n + 1); d++) { const [x, y] = dotXY(d); ctx.beginPath(); ctx.arc(x, y, CS * 0.075, 0, Math.PI * 2); ctx.fill(); }
+    // 圍籬柱:有線經過的點
+    for (let d = 0; d < deg.length; d++) {
+      if (!deg[d]) continue;
+      const [x, y] = dotXY(d);
+      if (ok(I.post)) ctx.drawImage(I.post, x - CS * 0.25, y - CS * 0.25, CS * 0.5, CS * 0.5);
+      else { ctx.fillStyle = '#6e4320'; ctx.beginPath(); ctx.arc(x, y, CS * 0.1, 0, Math.PI * 2); ctx.fill(); }
+    }
+    if (solved && inside && ok(I.sheep)) { // 小羊跑出來(固定位置,依序排在圈裡面沒有木牌的格子)
+      let k = 0;
+      inside.forEach((on, i) => {
+        if (!on || clues[i] >= 0 || (i * 7 + 3) % 5 >= 3 || k >= 8) return;
+        const px = cx(i % n + 0.5), py = cy(Math.floor(i / n) + 0.5), sz = CS * 1.05;
+        ctx.save(); ctx.translate(px, py - CS * 0.05); if (k % 2) ctx.scale(-1, 1);
+        ctx.drawImage(I.sheep, -sz / 2, -sz / 2, sz, sz); ctx.restore();
+        k++;
+      });
+    }
   }
   function hit(ev) { // 手指 / 滑鼠最靠近哪一條邊(離太遠就沒有)
     const rect = cv.getBoundingClientRect(), gx = (ev.clientX - rect.left - M) / CS, gy = (ev.clientY - rect.top - M) / CS;
