@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.11.66';
+const APP_VERSION = '2026.11.67';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -562,6 +562,11 @@ const GAMES = [
     rules: ['大家同時開始,各自在自己的手機上玩 2048', '在畫面上滑動(電腦用方向鍵),每個方塊只會往那個方向推一格', '推到一樣的數字會合成一個(2+2=4、4+4=8…),合成出來的數字就是你得到的分數;沒有被推到的不會自己合併', '每次移動後會多出一個新方塊;格子塞滿又不能合併就卡死了', '時間由房主選(1 / 2 / 3 / 5 / 10 分鐘,預設 5 分鐘),時間到分數最高的人獲勝!'],
     host: hG2048, view: vG2048, opts: g2048Opts, noCountdown: true,
   },
+  {
+    id: 'fence', emoji: '🐑', name: '圍籬笆', tag: '益智+競速', color: '#7fb04a', desc: '把點連成圍籬,圍出一個圈!',
+    rules: ['大家同時拿到同一道題,比誰先解開!(Slitherlink 數回,《魔鬼的計謀 3》的圍籬謎題)', '在點與點之間畫線,連成「一個」封閉的圈:線不能分岔、不能交叉,也不能有兩個圈', '格子裡的數字 = 那一格四條邊中有線的邊數(0 的四周都沒有線,3 的四條邊有三條有線),沒有數字的格子線數不限', '點一下邊 → 畫線,再點 → X(這裡沒有線),再點 → 清除;按住拖曳可以一次畫很多條,從有線的地方開始拖就是橡皮擦', '數字剛好對會變綠色、畫太多會變紅色;卡住可以按「提示」(指出畫錯的線,或畫出一條確定的線,每次 +30 秒);也可以「放棄」這一局', '共 3 局(難度由房主選),先解開的人得 3 分、第 2 名 2 分、其他 1 分;沒解開(或放棄)沒有分數,總分最高的人獲勝'],
+    host: hFence, view: vFence, opts: fenceOpts, noCountdown: true,
+  },
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 
@@ -707,10 +712,10 @@ const GAME_CATS = { // 一個遊戲可以在好幾個分類裡
   math: ['puzzle'], memory: ['puzzle'], flood: ['puzzle'],
   chess: ['board'], morris: ['board'], checkers: ['board'],
   big2: ['card'], seven: ['card'],
-  bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'],
+  bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'],
 };
 /* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 4 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
-const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048'];
+const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence'];
 const inCat = (g, c) => c === 'all' || (GAME_CATS[g.id] || []).includes(c);
 
 /* ---------- 個人最佳紀錄(存在這支手機裡):反應類遊戲要記「最快幾秒」 ---------- */
@@ -734,6 +739,8 @@ function recList() { // [{g, label, text}]:有紀錄的遊戲
   one('tower', '最高', f('tower', v => v + ' 層' + (recGet('towerPts') ? ' · ' + recGet('towerPts') + ' 分' : '')));
   const g48 = G2048_MINS.map(n => [n, n === 2 ? Math.max(recGet('g2048', 2) || 0, recGet('g2048') || 0) || null : recGet('g2048', n)]).filter(x => x[1] != null); // 舊版固定 120 秒,它的紀錄算在 2 分鐘
   if (g48.length) { one('g2048', '最高分', g48.map(([n, v]) => n + ' 分鐘 ' + v + ' 分').join(' · ')); out[out.length - 1].v48 = Object.fromEntries(g48); }
+  const fnc = [4, 5, 6, 7, 8].map(n => [n, recGet('fence', n)]).filter(x => x[1] != null);
+  if (fnc.length) { one('fence', '最快完成', fnc.map(([n, v]) => n + '×' + n + ' ' + recSec(v)).join(' · ')); out[out.length - 1].vfn = Object.fromEntries(fnc); }
   const sch = [3, 4, 5, 6, 7].map(n => [n, recGet('schulte', n)]).filter(x => x[1] != null);
   if (sch.length) one('schulte', '最快完成', sch.map(([n, v]) => n + '×' + n + ' ' + recSec(v)).join(' · '));
   return out;
@@ -741,7 +748,7 @@ function recList() { // [{g, label, text}]:有紀錄的遊戲
 function recChip(g) { // 遊戲卡片上的一行紀錄
   const r = recList().find(x => x.g.id === g.id);
   if (!r) return '';
-  const short = g.id === 'schulte' ? (() => { const n = [5, 4, 6, 3, 7].find(x => recGet('schulte', x) != null); return n + '×' + n + ' ' + recSec(recGet('schulte', n)); })() : g.id === 'g2048' ? (() => { const x = [5, 3, 10, 2, 1].map(n => [n, r.v48[n]]).find(a => a[1] != null); return x[0] + ' 分鐘 ' + x[1] + ' 分'; })() : r.text;
+  const short = g.id === 'schulte' ? (() => { const n = [5, 4, 6, 3, 7].find(x => recGet('schulte', x) != null); return n + '×' + n + ' ' + recSec(recGet('schulte', n)); })() : g.id === 'g2048' ? (() => { const x = [5, 3, 10, 2, 1].map(n => [n, r.v48[n]]).find(a => a[1] != null); return x[0] + ' 分鐘 ' + x[1] + ' 分'; })() : g.id === 'fence' ? (() => { const x = [5, 6, 4, 7, 8].map(n => [n, r.vfn[n]]).find(a => a[1] != null); return x[0] + '×' + x[0] + ' ' + recSec(x[1]); })() : r.text;
   return `<span class="rec">🏆 ${short}</span>`;
 }
 
@@ -8916,6 +8923,495 @@ function vXqmj(V) {
 }
 
 /* =========================================================
+   圍籬笆 🐑(Slitherlink 數回:大家同時開始,拿到同一道題,比誰先把圍籬連成一個封閉的圈)
+   點與點之間可以畫線:格子裡的數字 = 那一格四條邊中有線的邊數;線不能分岔、不能交叉,而且只能有一個圈
+   題目由房主的手機產生:先隨機長出一個圈,再一個一個拿掉數字,拿掉之後如果還是只有一個解才真的拿掉(所以答案剛好只有一個)
+   邊的編號:橫線 h(r,c) = r*n + c(r 是點的列 0..n、c 是欄 0..n-1);直線 v(r,c) = NH + r*(n+1) + c(r 0..n-1、c 0..n)
+   ========================================================= */
+const SL = {
+  PRESETS: [{ n: '簡單', sizes: [4, 5, 5], keep: 0.58 }, { n: '普通', sizes: [5, 6, 7], keep: 0.46 }, { n: '困難', sizes: [6, 7, 8], keep: 0 }], // keep:最少留下幾成的數字(0 = 能拿的都拿掉)
+  PTS: [3, 2, 1], PEN: 30, // 第 1 / 2 / 3 名得分,用提示一次加 30 秒
+};
+const slLimit = n => n * n * 9 + 60; // 每局時間(秒)
+const slGeoms = {};
+function slGeom(n) {
+  if (slGeoms[n]) return slGeoms[n];
+  const NH = (n + 1) * n, h = (r, c) => r * n + c, v = (r, c) => NH + r * (n + 1) + c, dot = (r, c) => r * (n + 1) + c;
+  const cellE = [], dotE = [], ends = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) cellE.push([h(r, c), h(r + 1, c), v(r, c), v(r, c + 1)]); // 上、下、左、右
+  for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) {
+    const es = [];
+    if (c > 0) es.push(h(r, c - 1));
+    if (c < n) es.push(h(r, c));
+    if (r > 0) es.push(v(r - 1, c));
+    if (r < n) es.push(v(r, c));
+    dotE.push(es);
+  }
+  for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) ends[h(r, c)] = [dot(r, c), dot(r, c + 1)];
+  for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) ends[v(r, c)] = [dot(r, c), dot(r + 1, c)];
+  return (slGeoms[n] = { n, NH, NE: NH * 2, h, v, cellE, dotE, ends });
+}
+function slClosed(g, lines) { // 所有的線是不是剛好連成「一個」封閉的圈(每個點的線數是 0 或 2,而且連在一起)
+  const deg = new Array((g.n + 1) * (g.n + 1)).fill(0);
+  let total = 0, startE = -1;
+  for (let e = 0; e < g.NE; e++) if (lines[e]) { total++; startE = e; deg[g.ends[e][0]]++; deg[g.ends[e][1]]++; }
+  if (!total || deg.some(d => d !== 0 && d !== 2)) return false;
+  const seen = new Set([startE]);
+  let d = g.ends[startE][1], e = startE; // 沿著圈走一圈,看走得到幾條線
+  for (let guard = 0; guard <= total; guard++) {
+    const nx = g.dotE[d].find(x => lines[x] && x !== e);
+    if (nx == null || nx === startE) break;
+    seen.add(nx);
+    d = g.ends[nx][0] === d ? g.ends[nx][1] : g.ends[nx][0];
+    e = nx;
+  }
+  return seen.size === total;
+}
+function slCellCount(g, lines, i) { return g.cellE[i].reduce((t, e) => t + (lines[e] ? 1 : 0), 0); }
+function slSolved(g, clues, lines) { // 數字全對、而且連成一個圈 = 解開了
+  for (let i = 0; i < g.n * g.n; i++) if (clues[i] >= 0 && slCellCount(g, lines, i) !== clues[i]) return false;
+  return slClosed(g, lines);
+}
+function slProp(g, clues, st) { // 推理:數字的線數、每個點的線數只能 0 或 2;推到沒有新的為止。矛盾回傳 false
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < clues.length; i++) {
+      const c = clues[i];
+      if (c < 0) continue;
+      const es = g.cellE[i];
+      let y = 0, u = 0;
+      for (const e of es) { if (st[e] === 1) y++; else if (st[e] < 0) u++; }
+      if (y > c || y + u < c) return false;
+      if (u && (y === c || y + u === c)) { const val = y === c ? 0 : 1; for (const e of es) if (st[e] < 0) st[e] = val; changed = true; }
+    }
+    for (const es of g.dotE) {
+      let y = 0, u = 0;
+      for (const e of es) { if (st[e] === 1) y++; else if (st[e] < 0) u++; }
+      if (y > 2) return false;
+      if (y === 2 && u) { for (const e of es) if (st[e] < 0) st[e] = 0; changed = true; }
+      else if (y === 1 && u === 0) return false;
+      else if (y === 1 && u === 1) { for (const e of es) if (st[e] < 0) st[e] = 1; changed = true; }
+      else if (y === 0 && u === 1) { for (const e of es) if (st[e] < 0) st[e] = 0; changed = true; }
+    }
+  }
+  return true;
+}
+function slCount(g, clues, limit, budget) { // 這組數字有幾個解(最多數到 limit);搜尋太久回傳 -1
+  let nodes = 0, found = 0;
+  const rec = st => {
+    if (found >= limit || nodes > budget) return;
+    nodes++;
+    if (!slProp(g, clues, st)) return;
+    let pick = -1, best = -1;
+    for (let e = 0; e < g.NE; e++) {
+      if (st[e] >= 0) continue;
+      const sc = g.ends[e].reduce((t, d) => t + (g.dotE[d].some(x => st[x] === 1) ? 1 : 0), 0); // 優先接在已經有線的點上
+      if (sc > best) { best = sc; pick = e; }
+    }
+    if (pick < 0) { if (slClosed(g, Array.from(st, x => x === 1))) found++; return; }
+    const a = Int8Array.from(st); a[pick] = 1; rec(a);
+    if (found >= limit || nodes > budget) return;
+    const b = Int8Array.from(st); b[pick] = 0; rec(b);
+  };
+  rec(new Int8Array(g.NE).fill(-1));
+  return nodes > budget ? -1 : found;
+}
+function slRegion(n) { // 隨機長出一塊「沒有洞、沒有只靠斜角相連」的區域,它的邊界就是一個圈
+  const W = n + 2, cell = (r, c) => (r + 1) * W + (c + 1); // 外面多包一圈,方便檢查
+  const ins = new Array(W * W).fill(false), target = Math.round(n * n * (0.45 + Math.random() * 0.15));
+  const ok = (r, c) => {
+    const i = cell(r, c);
+    ins[i] = true;
+    let good = true;
+    for (const [dr, dc] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) { // 2x2 不能是斜對角的棋盤花紋
+      const a = ins[(r + 1 + dr) * W + c + 1 + dc], b = ins[(r + 1 + dr) * W + c + 2 + dc], c2 = ins[(r + 2 + dr) * W + c + 1 + dc], d = ins[(r + 2 + dr) * W + c + 2 + dc];
+      if (a === d && b === c2 && a !== b) good = false;
+    }
+    if (good) { // 外面(包含外圈)要全部連在一起,否則中間就有洞
+      const seen = new Array(W * W).fill(false), q = [0];
+      seen[0] = true;
+      let cnt = 0;
+      while (q.length) {
+        const x = q.pop();
+        cnt++;
+        for (const y of [x - 1, x + 1, x - W, x + W]) {
+          if (y < 0 || y >= W * W || seen[y] || ins[y]) continue;
+          if ((x % W === 0 && y === x - 1) || (x % W === W - 1 && y === x + 1)) continue;
+          seen[y] = true; q.push(y);
+        }
+      }
+      const outside = ins.filter(x => !x).length;
+      if (cnt !== outside) good = false;
+    }
+    if (!good) ins[i] = false;
+    return good;
+  };
+  ok(rand(0, n - 1), rand(0, n - 1));
+  let cnt = 1, tries = 0;
+  while (cnt < target && tries++ < 4000) {
+    const cands = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = cell(r, c);
+      if (!ins[i] && (ins[i - 1] || ins[i + 1] || ins[i - W] || ins[i + W])) cands.push([r, c]);
+    }
+    if (!cands.length) break;
+    const [r, c] = pick(cands);
+    if (ok(r, c)) cnt++;
+  }
+  return (r, c) => r >= 0 && r < n && c >= 0 && c < n && ins[cell(r, c)]; // 這格在不在圈裡面
+}
+function slMake(n, keep) { // 做一道題:回傳 { cl: 數字字串('.' = 沒有數字), sol: 答案的邊('1' = 有線) }
+  const g = slGeom(n);
+  let last = null;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const inside = slRegion(n), lines = new Array(g.NE).fill(false);
+    for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) lines[g.h(r, c)] = inside(r - 1, c) !== inside(r, c);
+    for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) lines[g.v(r, c)] = inside(r, c - 1) !== inside(r, c);
+    const clues = Array.from({ length: n * n }, (_, i) => slCellCount(g, lines, i));
+    last = { clues: clues.slice(), lines };
+    if (slCount(g, clues, 2, 6000) !== 1) continue; // 數字全留著都不是唯一解就重做
+    const minKeep = Math.ceil(n * n * keep);
+    let kept = n * n;
+    for (const i of shuffle(clues.map((_, k) => k))) {
+      if (kept <= minKeep) break;
+      const old = clues[i];
+      clues[i] = -1; kept--;
+      if (slCount(g, clues, 2, 4000) !== 1) { clues[i] = old; kept++; } // 拿掉之後不是唯一解(或太難判斷),就把數字放回去
+    }
+    return { cl: clues.map(x => (x < 0 ? '.' : String(x))).join(''), sol: lines.map(x => (x ? '1' : '0')).join('') };
+  }
+  return { cl: last.clues.join(''), sol: last.lines.map(x => (x ? '1' : '0')).join('') };
+}
+const slParse = cl => Array.from(cl, ch => (ch === '.' ? -1 : +ch));
+
+function fenceOpts(d) { // 房主在說明畫面選難度(三局的棋盤大小),記在這支手機裡
+  let pre = +store.get('fencePre', 1);
+  if (![0, 1, 2].includes(pre)) pre = 1;
+  NET.opts = NET.opts || {};
+  const save = () => { NET.opts.fence = { pre }; store.set('fencePre', pre); };
+  save();
+  const box = el('div', 'schopt');
+  const draw = () => {
+    const P = SL.PRESETS[pre];
+    box.innerHTML = `<div class="schopt-t">🐑 難度(共 ${P.sizes.length} 局)</div><div class="schrow"><div class="seg">${SL.PRESETS.map((p, i) => `<button data-p="${i}" class="${i === pre ? 'on' : ''}">${p.n}</button>`).join('')}</div></div>
+      <small>${P.sizes.map(x => x + '×' + x).join(' → ')} · ${P.keep ? '數字比較多,比較好解' : '數字最少,要多推理'}</small>`;
+  };
+  draw();
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    pre = +b.dataset.p; save(); draw(); SFX.tap();
+  });
+  $('.players', d).before(box);
+}
+
+function hFence(H) {
+  const P = SL.PRESETS[H.opts && H.opts.pre != null ? H.opts.pre : 1] || SL.PRESETS[1], sizes = P.sizes, R = sizes.length;
+  let round = 0, phase = 'idle', tok = 0, t0 = 0, g = null, clues = [];
+  const tot = {}, ps = {};
+  H.players.forEach(s => { tot[s] = 0; });
+  function startRound() {
+    round++;
+    const n = sizes[round - 1], pz = slMake(n, P.keep);
+    g = slGeom(n); clues = slParse(pz.cl);
+    H.players.forEach(s => { ps[s] = { done: 0, ms: 0, hints: 0, quit: false, pct: 0 }; });
+    phase = 'cd';
+    H.bc({ t: 'g', e: 'prep', rd: round, R, n });
+    H.countdown(() => {
+      phase = 'play';
+      t0 = Date.now();
+      H.bc({ t: 'g', e: 'round', rd: round, R, n, cl: pz.cl, sol: pz.sol, T: slLimit(n), order: H.players });
+      const my = ++tok;
+      H.s.after(slLimit(n) * 1000, () => { if (my === tok && phase === 'play') endRound(); });
+    });
+  }
+  const finishers = () => H.players.filter(s => ps[s].done).sort((a, b) => ps[a].ms - ps[b].ms);
+  const allDone = () => H.active().every(s => ps[s].done || ps[s].quit);
+  function endRound() {
+    phase = 'rend'; tok++;
+    const fin = finishers(), pts = {};
+    fin.forEach((s, k) => { pts[s] = SL.PTS[k] || 1; tot[s] += pts[s]; });
+    H.players.forEach(s => { H.scores[s] = tot[s]; });
+    H.bc({ t: 'score', scores: H.scores });
+    H.bc({ t: 'g', e: 'rend', rd: round, n: sizes[round - 1], fin, pts, tot, ms: Object.fromEntries(fin.map(s => [s, ps[s].ms])), pct: Object.fromEntries(H.players.map(s => [s, ps[s].pct])), last: round >= R });
+    H.s.after(5200, () => (round >= R ? H.finish() : startRound()));
+  }
+  const soon = () => H.s.after(1100, () => { if (phase === 'play' && allDone()) endRound(); });
+  return {
+    start() { startRound(); },
+    input(slot, m) {
+      const p = ps[slot];
+      if (phase !== 'play' || !p || p.done || p.quit) return;
+      if (m.e === 'p') {
+        const pct = Math.max(0, Math.min(99, Math.round(+m.pct) || 0));
+        if (pct !== p.pct) { p.pct = pct; H.bc({ t: 'g', e: 'p', s: slot, pct }); }
+      } else if (m.e === 'quit') {
+        p.quit = true;
+        H.bc({ t: 'g', e: 'quit', s: slot });
+        if (allDone()) soon();
+      } else if (m.e === 'done') { // 送來的答案要檢查過:數字全對、而且是一個圈
+        const es = String(m.edges || '');
+        if (es.length !== g.NE || !slSolved(g, clues, Array.from(es, x => x === '1'))) return;
+        p.done = Date.now(); p.pct = 100;
+        p.hints = Math.max(0, Math.min(30, Math.floor(+m.hints) || 0));
+        p.ms = Math.max(1000, p.done - t0) + p.hints * SL.PEN * 1000; // 用提示每次加 30 秒
+        H.bc({ t: 'g', e: 'fin', s: slot, rank: finishers().indexOf(slot) + 1, ms: p.ms, hints: p.hints });
+        if (allDone()) soon();
+      }
+    },
+    presence() { if (phase === 'play' && allDone()) endRound(); },
+  };
+}
+
+const slTime = sec => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+
+function vFence(V) {
+  const me = V.me;
+  let n = 5, g = slGeom(5), clues = [], sol = '', st = new Uint8Array(g.NE), live = false, solved = false, order = [], others = {}, t0 = 0, hints = 0, timerT = null, sendT = null;
+  let undo = [], redo = [], flash = null, drag = null, rd = 1, R = 3, lastPct = -1, myMs = 0, inside = null;
+  V.stage('<div class="schseats"></div>');
+  V.pad.innerHTML = `
+    <div class="slwrap">
+      <div class="slhead"><span class="slround">第 1 局</span><span class="sltime">0:00</span></div>
+      <div class="slboard"><canvas></canvas><div class="cover"></div></div>
+      <div class="slbtns"><button class="btn white sm slundo">↩ 復原</button><button class="btn white sm slredo">↪ 重做</button><button class="btn white sm slclear">清除</button><button class="btn orange sm slhint">💡 提示</button><button class="btn white sm slquit">放棄</button></div>
+    </div>`;
+  const wrap = $('.slwrap', V.pad), board = $('.slboard', V.pad), cv = $('canvas', board), ctx = cv.getContext('2d'), cover = $('.cover', board);
+  const roundEl = $('.slround', V.pad), timeEl = $('.sltime', V.pad), seatsEl = $('.schseats', V.root);
+  const undoB = $('.slundo', V.pad), redoB = $('.slredo', V.pad), clearB = $('.slclear', V.pad), hintB = $('.slhint', V.pad), quitB = $('.slquit', V.pad);
+  const who = s => (s === me ? '你' : esc(pinfo(s).name));
+  let S = 300, M = 20, CS = 50, dpr = 1;
+  const fit = () => {
+    if (!board.isConnected) { ro.disconnect(); return; }
+    const avail = wrap.clientHeight - $('.slhead', wrap).offsetHeight - $('.slbtns', wrap).offsetHeight - 22;
+    const size = Math.max(180, Math.floor(Math.min(wrap.clientWidth, avail)));
+    board.style.width = board.style.height = size + 'px';
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    S = cv.clientWidth || size - 6;
+    cv.width = cv.height = Math.round(S * dpr);
+    draw();
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(V.pad);
+
+  const lines = () => Array.from(st, x => x === 1);
+  const dotXY = d => [M + (d % (g.n + 1)) * CS, M + Math.floor(d / (g.n + 1)) * CS];
+  function insideCells() { // 圈裡面的格子:從外面沿著沒有線的邊走不到的格子
+    const out = new Array(n * n).fill(false), q = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if ((r === 0 && st[g.h(0, c)] !== 1) || (r === n - 1 && st[g.h(n, c)] !== 1) || (c === 0 && st[g.v(r, 0)] !== 1) || (c === n - 1 && st[g.v(r, n)] !== 1)) { if (!out[r * n + c]) { out[r * n + c] = true; q.push([r, c]); } }
+    }
+    while (q.length) {
+      const [r, c] = q.pop();
+      [[r - 1, c, g.h(r, c)], [r + 1, c, g.h(r + 1, c)], [r, c - 1, g.v(r, c)], [r, c + 1, g.v(r, c + 1)]].forEach(([rr, cc, e]) => {
+        if (rr < 0 || rr >= n || cc < 0 || cc >= n || out[rr * n + cc] || st[e] === 1) return;
+        out[rr * n + cc] = true; q.push([rr, cc]);
+      });
+    }
+    return out.map(x => !x);
+  }
+  function draw() {
+    if (!S) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    M = S * 0.07; CS = (S - M * 2) / n;
+    const ln = lines(), now = performance.now();
+    if (solved && inside) { // 解開了:圈裡面變成草地,小羊跑出來
+      ctx.fillStyle = '#9fe06a';
+      inside.forEach((on, i) => { if (on) ctx.fillRect(M + (i % n) * CS - 0.5, M + Math.floor(i / n) * CS - 0.5, CS + 1, CS + 1); });
+    }
+    // 數字
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 ${Math.round(CS * 0.52)}px Fredoka, "Noto Sans TC", sans-serif`;
+    for (let i = 0; i < n * n; i++) {
+      if (clues[i] < 0) continue;
+      const cnt = slCellCount(g, ln, i);
+      ctx.fillStyle = cnt === clues[i] ? '#1f9d4c' : cnt > clues[i] ? '#e03c3c' : '#5a3a1e';
+      ctx.fillText(String(clues[i]), M + (i % n + 0.5) * CS, M + (Math.floor(i / n) + 0.5) * CS + CS * 0.03);
+    }
+    if (solved && inside) { // 小羊(固定位置,依序排在圈裡面)
+      let k = 0;
+      ctx.font = `${Math.round(CS * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      inside.forEach((on, i) => { if (on && clues[i] < 0 && (i * 7 + 3) % 5 < 2 && k < 7) { k++; ctx.fillStyle = '#000'; ctx.fillText('🐑', M + (i % n + 0.5) * CS, M + (Math.floor(i / n) + 0.5) * CS); } });
+    }
+    // X(這裡沒有線)
+    ctx.lineCap = 'round';
+    for (let e = 0; e < g.NE; e++) {
+      if (st[e] !== 2) continue;
+      const [a, b] = g.ends[e].map(dotXY), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, r = CS * 0.1;
+      ctx.strokeStyle = '#c9553d'; ctx.lineWidth = Math.max(2, CS * 0.055);
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+    }
+    // 圍籬線:木頭色粗線 + 高光
+    const bad = flash && now < flash.until ? new Set(flash.es) : null;
+    for (let e = 0; e < g.NE; e++) {
+      const isBad = bad && bad.has(e);
+      if (st[e] !== 1 && !(isBad && flash.good)) continue;
+      const [a, b] = g.ends[e].map(dotXY);
+      ctx.strokeStyle = isBad ? (flash.good ? '#38c46a' : '#e03c3c') : '#6e4320'; ctx.lineWidth = CS * 0.19;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      if (!isBad) { ctx.strokeStyle = '#d99a52'; ctx.lineWidth = CS * 0.07; ctx.beginPath(); ctx.moveTo(a[0], a[1] - CS * 0.025); ctx.lineTo(b[0], b[1] - CS * 0.025); ctx.stroke(); }
+    }
+    if (bad && !flash.good) { // 錯的 X 也標紅
+      bad.forEach(e => { if (st[e] === 2) { const [a, b] = g.ends[e].map(dotXY); ctx.strokeStyle = '#e03c3c'; ctx.lineWidth = CS * 0.12; ctx.beginPath(); ctx.moveTo((a[0] + b[0]) / 2 - CS * .1, (a[1] + b[1]) / 2 - CS * .1); ctx.lineTo((a[0] + b[0]) / 2 + CS * .1, (a[1] + b[1]) / 2 + CS * .1); ctx.stroke(); } });
+    }
+    // 點
+    ctx.fillStyle = '#4a2f17';
+    for (let d = 0; d < (n + 1) * (n + 1); d++) { const [x, y] = dotXY(d); ctx.beginPath(); ctx.arc(x, y, CS * 0.075, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function hit(ev) { // 手指 / 滑鼠最靠近哪一條邊(離太遠就沒有)
+    const rect = cv.getBoundingClientRect(), gx = (ev.clientX - rect.left - M) / CS, gy = (ev.clientY - rect.top - M) / CS;
+    const rr = Math.round(gy), cc = Math.floor(gx), rc = Math.floor(gy), cr = Math.round(gx);
+    const dh = cc >= 0 && cc < n && rr >= 0 && rr <= n ? Math.abs(gy - rr) : 9, dv = rc >= 0 && rc < n && cr >= 0 && cr <= n ? Math.abs(gx - cr) : 9;
+    if (Math.min(dh, dv) > 0.36) return null;
+    return dh <= dv ? g.h(rr, cc) : g.v(rc, cr);
+  }
+  const setEdge = (e, val, batch) => { if (st[e] === val) return; batch.push([e, st[e], val]); st[e] = val; };
+  const afterChange = () => {
+    solved = live && slSolved(g, clues, lines());
+    sendPct();
+    updBtns();
+    if (solved) win(); else draw();
+  };
+  function pct() { // 畫對的線 - 畫錯的線,佔全部該畫的線的幾成
+    let ok = 0, bad = 0, total = 0;
+    for (let e = 0; e < g.NE; e++) { if (sol[e] === '1') total++; if (st[e] === 1) { if (sol[e] === '1') ok++; else bad++; } }
+    return total ? Math.max(0, Math.min(99, Math.round(100 * (ok - bad) / total))) : 0;
+  }
+  function sendPct(now) {
+    const p = pct();
+    if (p === lastPct) return;
+    others[me] = { ...(others[me] || {}), pct: p };
+    renderSeats();
+    clearTimeout(sendT);
+    sendT = setTimeout(() => { if (live) { lastPct = p; V.send({ e: 'p', pct: p }); } }, now ? 0 : 700);
+  }
+  function updBtns() {
+    undoB.disabled = !live || !undo.length; redoB.disabled = !live || !redo.length;
+    clearB.disabled = !live || !st.some(x => x); hintB.disabled = !live; quitB.disabled = !live;
+  }
+  function win() {
+    live = false; inside = insideCells();
+    clearTimeout(timerT);
+    V.send({ e: 'done', edges: Array.from(st, x => (x === 1 ? '1' : '0')).join(''), hints });
+    SFX.good(); buzz([30, 30, 60]);
+    draw();
+  }
+  const timeNow = () => (performance.now() - t0) / 1000 + hints * SL.PEN;
+  const tick = () => { timeEl.textContent = slTime(timeNow()); };
+  function doHint() {
+    if (!live || solved) return;
+    const wrong = [];
+    for (let e = 0; e < g.NE; e++) if ((st[e] === 1 && sol[e] === '0') || (st[e] === 2 && sol[e] === '1')) wrong.push(e);
+    hints++;
+    if (wrong.length) flash = { es: wrong, until: performance.now() + 1800, good: false };
+    else {
+      const need = [];
+      for (let e = 0; e < g.NE; e++) if (sol[e] === '1' && st[e] !== 1) need.push(e);
+      if (need.length) { const e = pick(need), batch = []; setEdge(e, 1, batch); undo.push(batch); redo = []; flash = { es: [e], until: performance.now() + 1200, good: true }; }
+    }
+    toast('提示用了 ' + hints + ' 次(+' + hints * SL.PEN + ' 秒)');
+    tick(); afterChange();
+    setTimeout(draw, 1850);
+  }
+  function renderSeats() {
+    seatsEl.innerHTML = order.map(s => {
+      const p = pinfo(s), o = others[s] || { pct: 0 };
+      const tag = o.done ? `<em class="fwin">${['🥇', '🥈', '🥉', '🎀'][o.done - 1]}</em>` : o.quit ? '<em class="fwin">🏳️</em>' : '';
+      return `<div class="fseat${s === me ? ' me' : ''}${p.online ? '' : ' off'}" data-s="${s}" style="--pc:${p.color}">
+        <span class="fnm">${p.emoji}<b>${who(s)}</b></span>${tag}
+        <span class="fpg"><i style="width:${o.done ? 100 : o.pct || 0}%"></i></span><small>${o.done ? slTime(o.ms / 1000) : o.quit ? '放棄' : (o.pct || 0) + '%'}</small></div>`;
+    }).join('');
+  }
+  // 手指 / 滑鼠:點一下 線 → X → 空白;按住拖曳一次畫很多條(從已經有線的邊開始拖 = 橡皮擦);右鍵放 X
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    if (!live || solved) return;
+    e.preventDefault();
+    const ed = hit(e);
+    if (e.button === 2) { if (ed != null) { const b = []; setEdge(ed, st[ed] === 2 ? 0 : 2, b); undo.push(b); redo = []; afterChange(); } return; }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    drag = { id: e.pointerId, first: ed, last: ed, moved: false, erase: ed != null && st[ed] === 1, batch: [] };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const ed = hit(e);
+    if (ed == null || ed === drag.last) return;
+    const apply = x => { if (drag.erase) { if (st[x] === 1) setEdge(x, 0, drag.batch); } else if (st[x] !== 1) setEdge(x, 1, drag.batch); };
+    if (!drag.moved && drag.first != null) apply(drag.first);
+    drag.moved = true; drag.last = ed;
+    apply(ed);
+    draw();
+  });
+  const up = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved && d.first != null) setEdge(d.first, (st[d.first] + 1) % 3, d.batch);
+    if (d.batch.length) { undo.push(d.batch); redo = []; SFX.tap(); }
+    afterChange();
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  const apply = (batch, back) => { batch.forEach(([e, o, nw]) => { st[e] = back ? o : nw; }); afterChange(); };
+  undoB.addEventListener('click', () => { if (!live || !undo.length) return; const b = undo.pop(); redo.push(b); apply(b.slice().reverse(), true); });
+  redoB.addEventListener('click', () => { if (!live || !redo.length) return; const b = redo.pop(); undo.push(b); apply(b, false); });
+  clearB.addEventListener('click', () => { if (!live) return; const b = []; for (let e = 0; e < g.NE; e++) if (st[e]) setEdge(e, 0, b); if (b.length) { undo.push(b); redo = []; afterChange(); } });
+  hintB.addEventListener('click', doHint);
+  quitB.addEventListener('click', () => { if (!live || !confirm('放棄這一局?這局就沒有分數喔')) return; live = false; clearTimeout(timerT); V.send({ e: 'quit' }); updBtns(); cover.innerHTML = '<div class="big">🏳️</div><div>你放棄了這一局</div><div class="small">等其他人…</div>'; cover.classList.add('on'); });
+
+  V.countdown = k => { // 倒數顯示在棋盤上(先蓋住,不能偷看題目)
+    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.classList.add('on');
+    if (k > 0) SFX.tick(); else SFX.go();
+  };
+  V.on = m => {
+    if (m.e === 'prep') {
+      n = m.n; g = slGeom(n); rd = m.rd; R = m.R; live = false; solved = false; inside = null; clues = new Array(n * n).fill(-1); sol = ''; st = new Uint8Array(g.NE); undo = []; redo = []; hints = 0; lastPct = -1;
+      clearInterval(timerT);
+      roundEl.textContent = `第 ${rd} / ${R} 局 · ${n}×${n}`; timeEl.textContent = '0:00';
+      cover.innerHTML = `<div class="big">🐑</div><div>第 ${rd} / ${R} 局 · ${n}×${n}</div><div class="small">把點連成一個封閉的圍籬圈<br>格子裡的數字 = 那一格四條邊有幾條線</div>`;
+      cover.classList.add('on');
+      updBtns(); draw();
+    } else if (m.e === 'round') {
+      n = m.n; g = slGeom(n); clues = slParse(m.cl); sol = m.sol; st = new Uint8Array(g.NE); order = m.order; others = {}; undo = []; redo = []; hints = 0; solved = false; inside = null; lastPct = -1;
+      order.forEach(s => { others[s] = { pct: 0 }; });
+      live = order.includes(me);
+      cover.classList.remove('on');
+      t0 = performance.now();
+      clearInterval(timerT);
+      timerT = setInterval(() => { if (!board.isConnected) return clearInterval(timerT); if (live) tick(); }, 500);
+      renderSeats(); fit(); updBtns();
+      if (!live) toast('觀戰中');
+    } else if (m.e === 'p') {
+      if (m.s !== me) { (others[m.s] = others[m.s] || {}).pct = m.pct; renderSeats(); }
+    } else if (m.e === 'quit') {
+      (others[m.s] = others[m.s] || {}).quit = true; renderSeats();
+    } else if (m.e === 'fin') {
+      const o = others[m.s] || (others[m.s] = {});
+      o.done = m.rank; o.ms = m.ms;
+      if (m.s === me) {
+        myMs = m.ms; live = false; clearInterval(timerT); timeEl.textContent = slTime(m.ms / 1000);
+        const nb = recBest('fence', Math.round(m.ms), false, n);
+        cover.innerHTML = `<div class="big">🐑</div><div>完成!目前第 ${m.rank} 名${nb ? ' · 🏆 新紀錄!' : ''}</div><div class="small">${slTime(m.ms / 1000)}${m.hints ? `(含提示 ${m.hints} 次 +${m.hints * SL.PEN} 秒)` : ''}</div><div class="small">等其他人…</div>`;
+        setTimeout(() => cover.classList.add('on'), 1400); // 先看一下小羊跑出來
+        if (m.rank === 1) SFX.win();
+      } else if (live) beep(990, 0.1, 'sine', 0.1);
+      renderSeats(); updBtns();
+    } else if (m.e === 'rend') {
+      live = false; clearInterval(timerT); updBtns();
+      const rows = Object.keys(m.tot).map(Number).sort((a, b) => m.tot[b] - m.tot[a]).map(s => {
+        const k = m.fin.indexOf(s);
+        return `<span>${k >= 0 ? ['🥇', '🥈', '🥉', '🎀'][k] : '💤'} ${pinfo(s).emoji} ${who(s)} <small>${k >= 0 ? slTime(m.ms[s] / 1000) : `進度 ${m.pct[s]}%`}</small> <b>${k >= 0 ? `+${m.pts[s]}` : '+0'}</b><i>共 ${m.tot[s]} 分</i></span>`;
+      }).join('');
+      cover.innerHTML = `<div class="small">第 ${m.rd} 局結果</div><div class="ffinal">${rows}</div><div class="small">${m.last ? '比賽結束!' : '下一局馬上開始…'}</div>`;
+      cover.classList.add('on');
+    }
+  };
+  fit();
+}
+
+/* =========================================================
    電腦玩家的行為:聽到房主的廣播,就像真人一樣送出操作
    ========================================================= */
 function botsHear(H, m) {
@@ -9398,6 +9894,13 @@ BOTS.xqmj = (H, s, m, k) => { // 電腦:能胡就胡;不能胡就打「打完聽
       else botSend(H, s, { e: 'pass' });
     });
   }
+};
+
+BOTS.fence = (H, s, m, k) => { // 電腦:過一段時間陸續回報進度,最後把答案交出來;棋盤越大越久,越強越快
+  if (m.t !== 'g' || m.e !== 'round' || !m.order.includes(s)) return;
+  const st = H.bs[s] = { rd: m.rd }, total = Math.round(m.n * m.n * rand(26, 42) / 10 * k.spd * (1.5 - k.sk * 0.6) * 1000) + rand(4000, 9000);
+  for (let i = 1; i < 6; i++) H.s.after(Math.round(total * i / 6), () => { if (H.bs[s] === st) botSend(H, s, { e: 'p', pct: Math.round(95 * i / 6) }); });
+  H.s.after(total, () => { if (H.bs[s] === st) botSend(H, s, { e: 'done', edges: m.sol, hints: 0 }); });
 };
 
 /* ---------- 防止雙指縮放 / 長按選單 ---------- */
