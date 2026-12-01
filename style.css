@@ -2362,3 +2362,42 @@ button:disabled { cursor: not-allowed; }
 .play-fence .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 4px 6px; }
 .play-fence .fseat { background: rgba(24,40,18,.82); }
 .play-fence .ffinal small { opacity: .8; font-size: .75rem; }
+
+/* ===== 紙牌接龍(Klondike) ===== */
+.play-solitaire { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); background: #0e3b25 url(assets/cardtable.jpg) center / 108% 104% no-repeat; }
+.play-solitaire .stage { flex: none; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+.play-solitaire .sin { gap: 0; }
+.play-solitaire .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 4px 6px; }
+.play-solitaire .fseat { background: rgba(8,28,18,.8); }
+.solwrap { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 5px; }
+.solhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; color: #fff; font-weight: 800; }
+.solinfo, .solmoves { padding: 3px 12px; border-radius: 999px; background: rgba(0,0,0,.42); border: 2px solid rgba(255,255,255,.18); font-size: .9rem; white-space: nowrap; }
+.solinfo b, .solmoves b { font-family: "Fredoka", var(--font); color: #ffe066; }
+.soltime { padding: 2px 12px; border-radius: 12px; background: #10281a; color: #ffe066; font: 900 1.2rem "Fredoka", var(--font); border: 2px solid #3e7a52; }
+.soltime.low { color: #ff7b7b; animation: pulse .5s ease-in-out infinite alternate; }
+.solboard { position: relative; flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.solslots, .solcards { position: absolute; inset: 0; }
+.solslot { position: absolute; left: 0; top: 0; border-radius: calc(var(--cw) * .1); border: 2px dashed rgba(255,255,255,.25); background: rgba(0,0,0,.16); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.38); font-size: calc(var(--cw) * .55); box-sizing: border-box; }
+.solslot i { font-style: normal; line-height: 1; }
+.solslot i.red { color: rgba(255,160,160,.42); }
+.solslot.tab i { font-size: calc(var(--cw) * .36); font-weight: 900; font-family: Georgia, serif; }
+.solslot.stock i { opacity: 0; color: #ffe066; }
+.solslot.stock.can i { opacity: 1; }
+.solslot.hl { border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f, 0 0 14px 4px rgba(255,210,63,.8); animation: pulse .5s ease-in-out infinite alternate; }
+.solc { position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.4); touch-action: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1); will-change: transform; }
+.solc .hf, .solc .hb { box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.solc.dn .hf { display: none; }
+.solc.dn .hb { transform: none; backface-visibility: visible; -webkit-backface-visibility: visible; }
+.solc .hcn { font-size: calc(var(--cw) * .27); left: 7%; top: 3%; }
+.solc .hcn.br { display: none; }
+.solc .hace { font-size: calc(var(--cw) * .6); }
+.solc.drag { transition: none; z-index: 1000 !important; filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); }
+.solc.hl .hf { box-shadow: 0 0 0 3px #ffd23f, 0 0 12px 4px rgba(255,210,63,.9); }
+.solc.nope { animation: shake .3s; }
+.solbtns { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.solbtns .btn { padding: 6px 9px; font-size: .82rem; }
+.solbtns .btn:disabled { opacity: .45; filter: grayscale(.5); }
+.solboard .cover { border-radius: 14px; background: rgba(8,28,18,.86); }
+.solboard .winart { height: min(34%, 150px); flex: none; }
+.solboard .wintitle { font-size: 1.4rem; }
+.solboard .ffinal small { opacity: .8; font-size: .75rem; }
