@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.11.68';
+const APP_VERSION = '2026.11.70';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -368,7 +368,7 @@ function hostSendTo(slot, m) { // 只傳給一位玩家(例如手牌,別人看�
   const c = NET.conns.get(slot);
   if (c && c.open) { try { c.send(m); } catch (e) { /* ignore */ } }
 }
-const TURN_GAMES = ['chess', 'morris', 'checkers', 'big2', 'seven', 'heart', 'memory', 'xqmj'];
+const TURN_GAMES = ['guess', 'chess', 'morris', 'checkers', 'big2', 'seven', 'heart', 'memory', 'xqmj'];
 function sendInput(m) {
   if (!navigator.vibrate && TURN_GAMES.includes(NET.curG)) iosHaptic(); // iPhone:自己出手的當下震一下(這時候 iOS 才讓網頁觸發觸覺回饋)
   if (NET.role === 'host') queueMicrotask(() => hostInput(0, m));
@@ -567,6 +567,16 @@ const GAMES = [
     rules: ['大家同時拿到同一道題,比誰先解開!(Slitherlink 數回,《魔鬼的計謀 3》的圍籬謎題)', '在點與點之間畫線,連成「一個」封閉的圈:線不能分岔、不能交叉,也不能有兩個圈', '格子裡的數字 = 那一格四條邊中有線的邊數(0 的四周都沒有線,3 的四條邊有三條有線),沒有數字的格子線數不限', '點一下邊 → 畫線,再點 → X(這裡沒有線),再點 → 清除;按住拖曳可以一次畫很多條,從有線的地方開始拖就是橡皮擦', '數字剛好對會變綠色、畫太多會變紅色;卡住可以按「提示」(指出畫錯的線,或畫出一條確定的線,每次 +30 秒);也可以「放棄」這一局', '共 3 局(難度由房主選),先解開的人得 3 分、第 2 名 2 分、其他 1 分;沒解開(或放棄)沒有分數,總分最高的人獲勝'],
     host: hFence, view: vFence, opts: fenceOpts, noCountdown: true,
   },
+  {
+    id: 'solitaire', emoji: '♠️', name: '紙牌接龍', tag: '益智+競速', color: '#2f8f5b', desc: '大家同一副牌,比誰先接完!',
+    rules: ['經典的克朗代克接龍:大家拿到同一副牌,各自玩,比誰先把牌接完', '目標:把 4 種花色的牌依序 A、2、3…K 放進右上角的基礎區', '牌列(下面 7 列)要「紅黑交錯、點數少 1」往下接,例如黑 7 可以接在紅 8 下面;空的牌列只能放 K', '點備用牌堆(左上角)翻牌,最上面一張可以用;翻完了再點一下會翻回去,次數不限;房主可以選一次翻 1 張或 3 張', '拖曳牌可以移動;點一下牌,會自動放進基礎區或放得下的牌列;牌都翻開了可以按「自動完成」', '「復原」退回上一步、「提示」指出可以走的步驟、「放棄」結束這一局', '時間(房主選 3 / 5 / 10 分鐘)內,先完成的人贏;沒人完成就比誰放進基礎區的牌最多。分數 = 基礎區的張數,完成的人再加 3 / 2 / 1 分'],
+    host: hSolitaire, view: vSolitaire, opts: solOpts, noCountdown: true,
+  },
+  {
+    id: 'guess', emoji: '🔐', name: '猜數字', tag: '益智+推理', color: '#3b5bdb', desc: '1A2B 密碼大挑戰,誰最少次猜中?',
+    rules: ['房主的手機會藏一組密碼:3 或 4 個「不重複」的數字(0~9,可以是 0 開頭),大家猜同一組', '用鍵盤輸入一組數字,按「猜!」;每次都會告訴你幾 A 幾 B', 'A = 數字對、位置也對(綠燈);B = 數字有、但位置不對(黃燈)。例如密碼 1234,猜 1325 → 1A2B', '「筆記」打開後點數字鍵,可以標記 ✗(一定沒有)或 ✓(一定有),幫你推理', '每局最多猜 10 次、有時間限制;別人只看得到你猜了幾次、幾 A 幾 B,看不到你猜什麼', '共 3 局,用最少次猜中的人得 3 分、第 2 名 2 分、其他猜中的 1 分(次數一樣比快);總分最高的人獲勝'],
+    host: hGuess, view: vGuess, opts: guessOpts, noCountdown: true,
+  },
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 
@@ -712,10 +722,10 @@ const GAME_CATS = { // 一個遊戲可以在好幾個分類裡
   math: ['puzzle'], memory: ['puzzle'], flood: ['puzzle'],
   chess: ['board'], morris: ['board'], checkers: ['board'],
   big2: ['card'], seven: ['card'],
-  bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'],
+  bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'], solitaire: ['puzzle', 'card'], guess: ['puzzle'],
 };
 /* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 4 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
-const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence'];
+const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess'];
 const inCat = (g, c) => c === 'all' || (GAME_CATS[g.id] || []).includes(c);
 
 /* ---------- 個人最佳紀錄(存在這支手機裡):反應類遊戲要記「最快幾秒」 ---------- */
@@ -739,6 +749,10 @@ function recList() { // [{g, label, text}]:有紀錄的遊戲
   one('tower', '最高', f('tower', v => v + ' 層' + (recGet('towerPts') ? ' · ' + recGet('towerPts') + ' 分' : '')));
   const g48 = G2048_MINS.map(n => [n, n === 2 ? Math.max(recGet('g2048', 2) || 0, recGet('g2048') || 0) || null : recGet('g2048', n)]).filter(x => x[1] != null); // 舊版固定 120 秒,它的紀錄算在 2 分鐘
   if (g48.length) { one('g2048', '最高分', g48.map(([n, v]) => n + ' 分鐘 ' + v + ' 分').join(' · ')); out[out.length - 1].v48 = Object.fromEntries(g48); }
+  const gss = [3, 4].map(d => [d, recGet('guess', d)]).filter(x => x[1] != null);
+  if (gss.length) one('guess', '最少次數', gss.map(([d, v]) => d + ' 位數 ' + v + ' 次').join(' · '));
+  const sol = [1, 3].map(d => [d, recGet('solitaire', d)]).filter(x => x[1] != null);
+  if (sol.length) { one('solitaire', '最快完成', sol.map(([d, v]) => '一次' + d + '張 ' + slTime(v / 1000)).join(' · ')); out[out.length - 1].vsol = Object.fromEntries(sol); }
   const fnc = [4, 5, 6, 7, 8].map(n => [n, recGet('fence', n)]).filter(x => x[1] != null);
   if (fnc.length) { one('fence', '最快完成', fnc.map(([n, v]) => n + '×' + n + ' ' + recSec(v)).join(' · ')); out[out.length - 1].vfn = Object.fromEntries(fnc); }
   const sch = [3, 4, 5, 6, 7].map(n => [n, recGet('schulte', n)]).filter(x => x[1] != null);
@@ -748,7 +762,7 @@ function recList() { // [{g, label, text}]:有紀錄的遊戲
 function recChip(g) { // 遊戲卡片上的一行紀錄
   const r = recList().find(x => x.g.id === g.id);
   if (!r) return '';
-  const short = g.id === 'schulte' ? (() => { const n = [5, 4, 6, 3, 7].find(x => recGet('schulte', x) != null); return n + '×' + n + ' ' + recSec(recGet('schulte', n)); })() : g.id === 'g2048' ? (() => { const x = [5, 3, 10, 2, 1].map(n => [n, r.v48[n]]).find(a => a[1] != null); return x[0] + ' 分鐘 ' + x[1] + ' 分'; })() : g.id === 'fence' ? (() => { const x = [5, 6, 4, 7, 8].map(n => [n, r.vfn[n]]).find(a => a[1] != null); return x[0] + '×' + x[0] + ' ' + recSec(x[1]); })() : r.text;
+  const short = g.id === 'schulte' ? (() => { const n = [5, 4, 6, 3, 7].find(x => recGet('schulte', x) != null); return n + '×' + n + ' ' + recSec(recGet('schulte', n)); })() : g.id === 'g2048' ? (() => { const x = [5, 3, 10, 2, 1].map(n => [n, r.v48[n]]).find(a => a[1] != null); return x[0] + ' 分鐘 ' + x[1] + ' 分'; })() : g.id === 'solitaire' ? (() => { const d = [1, 3].find(x => r.vsol[x] != null); return '一次' + d + '張 ' + slTime(r.vsol[d] / 1000); })() : g.id === 'fence' ? (() => { const x = [5, 6, 4, 7, 8].map(n => [n, r.vfn[n]]).find(a => a[1] != null); return x[0] + '×' + x[0] + ' ' + recSec(x[1]); })() : r.text;
   return `<span class="rec">🏆 ${short}</span>`;
 }
 
@@ -9440,6 +9454,620 @@ function vFence(V) {
 }
 
 /* =========================================================
+   紙牌接龍 🂡(Klondike 克朗代克:大家拿到同一副牌,各自玩,比誰先完成;時間到比誰放進基礎區的牌多)
+   牌:0~51,花色 = 牌號 / 13(0 ♠、1 ♥、2 ♦、3 ♣),點數 = 牌號 % 13 + 1(A = 1、K = 13)
+   牌陣:7 列,第 i 列 i+1 張,每列最上面一張翻開;備用牌堆 24 張(最上面一張 = 陣列的最後一張)
+   牌列裡面往下接「紅黑交錯、點數少 1」,空列只能放 K;基礎區每個花色一堆,A → K 依序放
+   備用牌堆翻完了可以把廢牌堆整疊翻回去,次數不限;一次翻 1 張或 3 張(只能用最上面那張)
+   ========================================================= */
+const SOL = { MINS: [3, 5, 10], BONUS: [3, 2, 1] }; // 時間(分鐘)、第 1 / 2 / 3 個完成的人加的分數
+const solRank = c => c % 13 + 1, solSuit = c => Math.floor(c / 13), solRed = c => solSuit(c) === 1 || solSuit(c) === 2;
+function solDeal(seed) { // 用種子發牌:大家拿到一模一樣的牌
+  const rng = towerRng(seed), deck = [...Array(52).keys()];
+  for (let i = 51; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const tab = [];
+  let k = 0;
+  for (let col = 0; col < 7; col++) { const cards = []; for (let i = 0; i <= col; i++) cards.push({ c: deck[k++], up: i === col }); tab.push(cards); }
+  return { stock: deck.slice(k), waste: [], found: [[], [], [], []], tab };
+}
+const solCopy = s => JSON.parse(JSON.stringify(s));
+const solFoundCount = s => s.found.reduce((t, f) => t + f.length, 0);
+const solCanFound = (s, c) => s.found[solSuit(c)].length === solRank(c) - 1;
+function solCanTab(s, col, c) { // c 這張牌(連同它上面的牌)能不能放到第 col 列
+  const t = s.tab[col];
+  if (!t.length) return solRank(c) === 13;
+  const top = t[t.length - 1];
+  return top.up && solRed(top.c) !== solRed(c) && solRank(top.c) === solRank(c) + 1;
+}
+function solCards(s, from) { // 這個來源會拿起哪幾張牌(沒辦法拿回 [])
+  if (from.k === 'w') return s.waste.length ? [s.waste[s.waste.length - 1]] : [];
+  if (from.k === 'f') { const f = s.found[from.su]; return f.length ? [f[f.length - 1]] : []; }
+  const t = s.tab[from.col];
+  if (from.idx >= t.length || !t[from.idx].up) return [];
+  return t.slice(from.idx).map(x => x.c);
+}
+function solCan(s, from, to) { // from:{k:'w'} / {k:'f',su} / {k:'t',col,idx};to:{k:'f'} / {k:'t',col}
+  const cards = solCards(s, from);
+  if (!cards.length) return false;
+  if (to.k === 'f') return cards.length === 1 && solCanFound(s, cards[0]) && from.k !== 'f';
+  if (from.k === 't' && from.col === to.col) return false;
+  return solCanTab(s, to.col, cards[0]);
+}
+function solApply(s, from, to) { // 直接改這個狀態(要復原的話,先自己 solCopy 存起來)
+  let cards;
+  if (from.k === 'w') cards = [s.waste.pop()];
+  else if (from.k === 'f') cards = [s.found[from.su].pop()];
+  else { const t = s.tab[from.col]; cards = t.splice(from.idx).map(x => x.c); if (t.length) t[t.length - 1].up = true; }
+  if (to.k === 'f') s.found[solSuit(cards[0])].push(cards[0]);
+  else s.tab[to.col].push(...cards.map(c => ({ c, up: true })));
+}
+function solDraw(s, n) { // 翻備用牌堆:一次 n 張;翻完了就把廢牌堆整疊翻回去(次數不限)。回傳有沒有動作
+  if (s.stock.length) { for (let i = 0; i < n && s.stock.length; i++) s.waste.push(s.stock.pop()); return true; }
+  if (s.waste.length) { s.stock = s.waste.reverse(); s.waste = []; return true; }
+  return false;
+}
+function solAutoReady(s) { return !s.stock.length && !s.waste.length && s.tab.every(t => t.every(x => x.up)); } // 牌都翻開了、沒有備用牌:可以一鍵自動完成
+function solAutoStep(s) { // 自動完成的一步:找一張能放進基礎區的牌放進去;沒有回傳 false
+  for (let col = 0; col < 7; col++) {
+    const t = s.tab[col];
+    if (t.length && solCanFound(s, t[t.length - 1].c)) { solApply(s, { k: 't', col, idx: t.length - 1 }, { k: 'f' }); return true; }
+  }
+  if (s.waste.length && solCanFound(s, s.waste[s.waste.length - 1])) { solApply(s, { k: 'w' }, { k: 'f' }); return true; }
+  return false;
+}
+function solHint(s) { // 提示:先看能不能放進基礎區,再看能翻開蓋著的牌,再看廢牌堆的牌,再看能清空牌列,最後建議翻牌;回傳 {from,to} / {draw:true} / null
+  const firstUp = col => s.tab[col].findIndex(x => x.up);
+  const tops = [];
+  for (let col = 0; col < 7; col++) if (s.tab[col].length) tops.push({ k: 't', col, idx: s.tab[col].length - 1 });
+  if (s.waste.length) tops.push({ k: 'w' });
+  for (const f of tops) if (solCan(s, f, { k: 'f' })) return { from: f, to: { k: 'f' } };
+  for (let col = 0; col < 7; col++) { // 把整串翻開的牌搬走,下面蓋著的牌就能翻開
+    const idx = firstUp(col);
+    if (idx > 0) for (let to = 0; to < 7; to++) if (solCan(s, { k: 't', col, idx }, { k: 't', col: to })) return { from: { k: 't', col, idx }, to: { k: 't', col: to } };
+  }
+  if (s.waste.length) for (let to = 0; to < 7; to++) if (solCan(s, { k: 'w' }, { k: 't', col: to })) return { from: { k: 'w' }, to: { k: 't', col: to } };
+  for (let col = 0; col < 7; col++) { // 把整列搬到別列,空出一列(K 已經在最底下的不算)
+    if (s.tab[col].length && firstUp(col) === 0 && solRank(s.tab[col][0].c) !== 13) {
+      for (let to = 0; to < 7; to++) if (s.tab[to].length && solCan(s, { k: 't', col, idx: 0 }, { k: 't', col: to })) return { from: { k: 't', col, idx: 0 }, to: { k: 't', col: to } };
+    }
+  }
+  if (s.stock.length || s.waste.length) return { draw: true };
+  return null;
+}
+
+function solOpts(d) { // 房主在說明畫面選「一次翻幾張」和比賽時間,記在這支手機裡
+  let draw = +store.get('solDraw', 1) === 3 ? 3 : 1, min = +store.get('solMin', 5);
+  if (!SOL.MINS.includes(min)) min = 5;
+  NET.opts = NET.opts || {};
+  const save = () => { NET.opts.solitaire = { draw, min }; store.set('solDraw', draw); store.set('solMin', min); };
+  save();
+  const box = el('div', 'schopt');
+  const paint = () => {
+    box.innerHTML = `<div class="schopt-t">♠️ 接龍設定</div>
+      <div class="schrow"><b>翻牌</b><div class="seg">${[1, 3].map(x => `<button data-d="${x}" class="${x === draw ? 'on' : ''}">一次 ${x} 張</button>`).join('')}</div></div>
+      <div class="schrow"><b>時間</b><div class="seg">${SOL.MINS.map(x => `<button data-m="${x}" class="${x === min ? 'on' : ''}">${x} 分鐘</button>`).join('')}</div></div>
+      <small>${draw === 1 ? '一次翻 1 張:比較容易' : '一次翻 3 張:只能用最上面那張,比較難'}</small>`;
+  };
+  paint();
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.d) draw = +b.dataset.d; else min = +b.dataset.m;
+    save(); paint(); SFX.tap();
+  });
+  $('.players', d).before(box);
+}
+
+function hSolitaire(H) {
+  const o = H.opts || {}, draw = o.draw === 3 ? 3 : 1, T = (SOL.MINS.includes(o.min) ? o.min : 5) * 60;
+  let phase = 'idle', t0 = 0, tok = 0;
+  const ps = {};
+  H.players.forEach(s => { ps[s] = { f: 0, done: false, ms: 0, quit: false }; });
+  const allDone = () => H.active().every(s => ps[s].done || ps[s].quit);
+  const fins = () => H.players.filter(s => ps[s].done).sort((a, b) => ps[a].ms - ps[b].ms);
+  function end(reason) {
+    if (phase === 'end') return;
+    phase = 'end'; tok++;
+    const fin = fins();
+    H.players.forEach(s => { const k = fin.indexOf(s); H.scores[s] = ps[s].f + (k >= 0 ? SOL.BONUS[k] || 1 : 0); }); // 放進基礎區的張數 + 完成的人依先後加分
+    const rows = H.players.slice().sort((a, b) => H.scores[b] - H.scores[a] || ps[a].ms - ps[b].ms).map(s => ({ s, f: ps[s].f, done: ps[s].done, ms: ps[s].ms, sc: H.scores[s], quit: ps[s].quit }));
+    H.bc({ t: 'score', scores: H.scores });
+    H.bc({ t: 'g', e: 'over', reason, rows });
+    H.s.after(5200, H.finish);
+  }
+  return {
+    start() {
+      H.bc({ t: 'g', e: 'prep', order: H.players, draw, T });
+      H.s.after(2200, () => H.countdown(() => {
+        phase = 'play';
+        t0 = Date.now();
+        H.bc({ t: 'g', e: 'go', seed: rand(1, 1e9), draw, T, order: H.players });
+        const my = ++tok;
+        H.s.after(T * 1000, () => { if (my === tok && phase === 'play') end('time'); });
+      }));
+    },
+    input(slot, m) {
+      const p = ps[slot];
+      if (phase !== 'play' || !p || p.done || p.quit) return;
+      if (m.e === 'p') {
+        const f = Math.max(0, Math.min(51, Math.floor(+m.f) || 0));
+        if (f === p.f) return;
+        p.f = f; H.scores[slot] = f;
+        H.bc({ t: 'g', e: 'p', s: slot, f });
+        H.bc({ t: 'score', scores: H.scores });
+      } else if (m.e === 'quit') {
+        p.quit = true;
+        H.bc({ t: 'g', e: 'quit', s: slot });
+        if (allDone()) H.s.after(900, () => end('all'));
+      } else if (m.e === 'done') {
+        p.done = true; p.f = 52; p.ms = Math.max(1000, Date.now() - t0);
+        H.scores[slot] = 52;
+        H.bc({ t: 'g', e: 'fin', s: slot, rank: fins().indexOf(slot) + 1, ms: p.ms, moves: Math.floor(+m.moves) || 0 });
+        H.bc({ t: 'score', scores: H.scores });
+        if (allDone()) H.s.after(1800, () => end('all'));
+      }
+    },
+    presence() { if (phase === 'play' && allDone()) end('all'); },
+  };
+}
+
+function vSolitaire(V) {
+  const me = V.me;
+  let live = false, st = solDeal(1), hist = [], draw = 1, T = 300, t0 = 0, order = [], others = {}, moves = 0, timerT = null, sentF = -1, hintT = null, down = null, dragEls = [], autoT = null;
+  V.stage('<div class="schseats"></div>');
+  V.pad.innerHTML = `
+    <div class="solwrap">
+      <div class="solhead"><span class="solinfo">♠ <b>0</b> / 52</span><span class="solmoves">步數 <b>0</b></span><span class="soltime">0:00</span></div>
+      <div class="solboard"><div class="solslots"></div><div class="solcards"></div><div class="cover"></div></div>
+      <div class="solbtns"><button class="btn white sm solundo">↩ 復原</button><button class="btn orange sm solhint">💡 提示</button><button class="btn green sm solauto">⚡ 自動完成</button><button class="btn white sm solquit">放棄</button></div>
+    </div>`;
+  const board = $('.solboard', V.pad), slotsEl = $('.solslots', V.pad), cardsEl = $('.solcards', V.pad), cover = $('.cover', board), seatsEl = $('.schseats', V.root);
+  const foundEl = $('.solinfo b', V.pad), movesEl = $('.solmoves b', V.pad), timeEl = $('.soltime', V.pad);
+  const undoB = $('.solundo', V.pad), hintB = $('.solhint', V.pad), autoB = $('.solauto', V.pad), quitB = $('.solquit', V.pad);
+  const who = s => (s === me ? '你' : esc(pinfo(s).name));
+  const els = {};
+  for (let c = 0; c < 52; c++) { const d = el('div', 'solc dn', heartCard(c)); d.dataset.c = c; cardsEl.appendChild(d); els[c] = d; }
+  const slotEls = {
+    stock: el('div', 'solslot stock', '<i>↻</i>'),
+    found: [0, 1, 2, 3].map(su => el('div', 'solslot found', `<i class="${su === 1 || su === 2 ? 'red' : ''}">${HEART_SUIT[su]}</i>`)),
+    tab: Array.from({ length: 7 }, () => el('div', 'solslot tab', '<i>K</i>')),
+  };
+  slotsEl.append(slotEls.stock, ...slotEls.found, ...slotEls.tab);
+  let CW = 46, GAP = 4, X0 = 0, TOPY = 2, TABY = 80, DN = 9, UP = 17;
+  const colX = i => X0 + i * (CW + GAP), CH = () => CW * 1.4;
+
+  function layout() { // 依畫面大小算每張牌的大小和位置
+    const W = board.clientWidth, H = board.clientHeight;
+    if (!W || !H) return;
+    GAP = Math.max(3, Math.round(W * 0.012));
+    CW = Math.floor((W - GAP * 6 - 6) / 7);
+    X0 = Math.round((W - (CW * 7 + GAP * 6)) / 2);
+    TOPY = 2; TABY = Math.round(TOPY + CH() + Math.max(8, CW * 0.2));
+    DN = CW * 0.27; UP = CW * 0.52; // 先用寬鬆的間距,最長的一列放不下才縮
+    const avail = H - TABY - CH() - 4; // 最長的一列也要放得下
+    const need = Math.max(...st.tab.map(t => t.reduce((s, x, i) => s + (i === t.length - 1 ? 0 : x.up ? UP : DN), 0)), 0);
+    if (need > avail && need > 0) { const k = Math.max(0.45, avail / need); DN *= k; UP *= k; }
+    board.style.setProperty('--cw', CW + 'px');
+    const place = (e, x, y) => { e.style.width = CW + 'px'; e.style.height = CH() + 'px'; e.style.transform = `translate(${x}px, ${y}px)`; };
+    place(slotEls.stock, colX(0), TOPY);
+    slotEls.found.forEach((e, su) => place(e, colX(3 + su), TOPY));
+    slotEls.tab.forEach((e, i) => place(e, colX(i), TABY));
+  }
+  function posMap() { // 每張牌現在該放哪裡
+    const pos = {};
+    st.stock.forEach((c, i) => { pos[c] = { x: colX(0), y: TOPY, z: i, up: false }; });
+    const wl = st.waste.length, fan = draw === 3 ? Math.min(3, wl) : 1;
+    st.waste.forEach((c, i) => { const k = Math.max(0, i - (wl - fan)); pos[c] = { x: colX(1) + k * CW * 0.3, y: TOPY, z: 100 + i, up: true }; });
+    st.found.forEach((f, su) => f.forEach((c, i) => { pos[c] = { x: colX(3 + su), y: TOPY, z: 200 + i, up: true }; }));
+    st.tab.forEach((t, col) => { let y = TABY; t.forEach((x, i) => { pos[x.c] = { x: colX(col), y, z: 300 + i, up: x.up }; y += x.up ? UP : DN; }); });
+    return pos;
+  }
+  let pos = {};
+  function render() {
+    layout();
+    pos = posMap();
+    for (let c = 0; c < 52; c++) {
+      const p = pos[c], e = els[c];
+      e.classList.remove('drag');
+      e.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      e.style.zIndex = p.z;
+      e.classList.toggle('dn', !p.up);
+    }
+    slotEls.stock.classList.toggle('can', !st.stock.length && st.waste.length > 0);
+    dragEls = [];
+    foundEl.textContent = solFoundCount(st);
+    movesEl.textContent = moves;
+    undoB.disabled = !live || !hist.length;
+    autoB.style.display = live && solAutoReady(st) ? '' : 'none';
+    hintB.disabled = !live; quitB.disabled = !live;
+  }
+  function locate(c) { // 這張牌在哪裡 → from;備用牌堆回傳 'stock';不能拿的回傳 null
+    if (st.stock.includes(c)) return 'stock';
+    if (st.waste[st.waste.length - 1] === c) return { k: 'w' };
+    for (let su = 0; su < 4; su++) if (st.found[su][st.found[su].length - 1] === c) return { k: 'f', su };
+    for (let col = 0; col < 7; col++) { const idx = st.tab[col].findIndex(x => x.c === c); if (idx >= 0) return st.tab[col][idx].up ? { k: 't', col, idx } : null; }
+    return null;
+  }
+  const snap = () => { hist.push(solCopy(st)); if (hist.length > 300) hist.shift(); };
+  function afterMove(toFound) {
+    moves++;
+    render();
+    if (toFound) beep(380 + solFoundCount(st) * 9, 0.05, 'triangle', 0.1); else SFX.tap();
+    sendProgress();
+    if (solFoundCount(st) === 52) win();
+  }
+  function doMove(from, to) {
+    if (!live || !solCan(st, from, to)) return false;
+    snap(); solApply(st, from, to);
+    afterMove(to.k === 'f');
+    return true;
+  }
+  function doDraw() {
+    if (!live || (!st.stock.length && !st.waste.length)) return;
+    snap(); solDraw(st, draw);
+    moves++; render(); SFX.tap();
+  }
+  function sendProgress() {
+    const f = solFoundCount(st);
+    if (f === sentF || f >= 52) return;
+    sentF = f;
+    others[me] = { ...(others[me] || {}), f };
+    renderSeats();
+    V.send({ e: 'p', f });
+  }
+  function win() {
+    live = false;
+    clearInterval(timerT); clearInterval(autoT);
+    V.send({ e: 'done', f: 52, moves });
+    SFX.win(); confetti(); buzz([30, 30, 60]);
+    render();
+  }
+  function wiggle(c) { const e = els[c]; if (!e) return; e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); buzz(25); }
+  function tapMove(from, c) { // 點一下:能放進基礎區就放進去,不然放到第一個放得下的牌列
+    if (from.k !== 'f' && solCan(st, from, { k: 'f' })) return doMove(from, { k: 'f' });
+    const cards = solCards(st, from);
+    const cand = [];
+    for (let col = 0; col < 7; col++) {
+      if (from.k === 't' && from.col === col) continue;
+      if (!solCanTab(st, col, cards[0])) continue;
+      if (!st.tab[col].length && from.k === 't' && from.idx === 0) continue; // 整列搬到空列沒有意義
+      cand.push(col);
+    }
+    if (!cand.length) { wiggle(c); return false; }
+    const col = cand.find(x => st.tab[x].length) ?? cand[0]; // 優先放在有牌的列上
+    return doMove(from, { k: 't', col });
+  }
+  function hint() {
+    if (!live) return;
+    const h = solHint(st);
+    clearTimeout(hintT);
+    Object.values(els).forEach(e => e.classList.remove('hl', 'hlt'));
+    $$('.solslot', slotsEl).forEach(e => e.classList.remove('hl', 'hlt'));
+    if (!h) { toast('沒有可以走的步驟了,按「復原」或「放棄」'); return; }
+    let target;
+    if (h.draw) { toast(st.stock.length ? '翻備用牌堆看看' : '把廢牌堆翻回去再試試'); target = slotEls.stock; }
+    else {
+      solCards(st, h.from).forEach(c => els[c].classList.add('hl'));
+      if (h.to.k === 'f') target = slotEls.found[solSuit(solCards(st, h.from)[0])];
+      else { const t = st.tab[h.to.col]; target = t.length ? els[t[t.length - 1].c] : slotEls.tab[h.to.col]; }
+    }
+    target.classList.add('hl', 'hlt');
+    hintT = setTimeout(() => { Object.values(els).forEach(e => e.classList.remove('hl', 'hlt')); $$('.solslot', slotsEl).forEach(e => e.classList.remove('hl', 'hlt')); }, 1700);
+  }
+  function autoComplete() {
+    if (!live || !solAutoReady(st)) return;
+    snap();
+    clearInterval(autoT);
+    live = false; // 自動放的時候不能再操作
+    autoT = setInterval(() => {
+      if (!solAutoStep(st)) { clearInterval(autoT); live = true; render(); if (solFoundCount(st) === 52) win(); return; }
+      moves++; render(); beep(380 + solFoundCount(st) * 9, 0.04, 'triangle', 0.08);
+      if (solFoundCount(st) === 52) { clearInterval(autoT); live = true; win(); }
+    }, 70);
+  }
+
+  // 拖曳 / 點一下
+  board.addEventListener('pointerdown', e => {
+    if (!live || down) return;
+    const slot = e.target.closest('.solslot'), card = e.target.closest('.solc');
+    const rect = board.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+    // 點在備用牌堆的位置(格子被牌層蓋住,空了的時候也點得到):翻牌 / 把廢牌堆翻回去
+    if ((slot && slot.classList.contains('stock')) || (px >= colX(0) - 2 && px <= colX(0) + CW + 2 && py >= TOPY - 2 && py <= TOPY + CH() + 2)) { e.preventDefault(); doDraw(); return; } // 廢牌堆的牌在 colX(1) 以右,不會落在這個範圍裡
+    if (!card) return;
+    const c = +card.dataset.c, from = locate(c);
+    if (from === 'stock') { e.preventDefault(); doDraw(); return; }
+    if (!from) return;
+    e.preventDefault();
+    try { board.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    down = { id: e.pointerId, from, c, sx: e.clientX, sy: e.clientY, moved: false };
+  });
+  board.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.sx, dy = e.clientY - down.sy;
+    if (!down.moved) {
+      if (Math.hypot(dx, dy) < 7) return;
+      down.moved = true;
+      dragEls = solCards(st, down.from).map(c => els[c]);
+      dragEls.forEach(d => d.classList.add('drag'));
+    }
+    dragEls.forEach(d => { const p = pos[+d.dataset.c]; d.style.transform = `translate(${p.x + dx}px, ${p.y + dy}px)`; });
+  });
+  const finish = e => {
+    if (!down || e.pointerId !== down.id) return;
+    const d = down; down = null;
+    if (!d.moved) { tapMove(d.from, d.c); return; }
+    const r = board.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let to = null;
+    if (py < TOPY + CH() + 8 && px > colX(3) - GAP) to = { k: 'f' };
+    else if (py >= TOPY + CH() * 0.7) to = { k: 't', col: Math.max(0, Math.min(6, Math.floor((px - X0 + GAP / 2) / (CW + GAP)))) };
+    if (to && solCan(st, d.from, to)) doMove(d.from, to);
+    else { render(); if (to) wiggle(d.c); }
+  };
+  board.addEventListener('pointerup', finish);
+  board.addEventListener('pointercancel', e => { if (down && e.pointerId === down.id) { down = null; render(); } });
+  undoB.addEventListener('click', () => { if (!live || !hist.length) return; st = hist.pop(); moves++; sentF = -1; render(); SFX.tap(); sendProgress(); });
+  hintB.addEventListener('click', hint);
+  autoB.addEventListener('click', autoComplete);
+  quitB.addEventListener('click', () => { if (!live || !confirm('放棄這一局?')) return; live = false; clearInterval(timerT); V.send({ e: 'quit' }); cover.innerHTML = '<div class="big">🏳️</div><div>你放棄了</div><div class="small">等其他人…</div>'; cover.classList.add('on'); render(); });
+
+  const ro = new ResizeObserver(() => { if (!board.isConnected) { ro.disconnect(); return; } render(); });
+  ro.observe(board);
+  function renderSeats() {
+    seatsEl.innerHTML = order.map(s => {
+      const p = pinfo(s), o = others[s] || { f: 0 };
+      const tag = o.done ? `<em class="fwin">${['🥇', '🥈', '🥉', '🎀'][o.done - 1]}</em>` : o.quit ? '<em class="fwin">🏳️</em>' : '';
+      return `<div class="fseat${s === me ? ' me' : ''}${p.online ? '' : ' off'}" data-s="${s}" style="--pc:${p.color}">
+        <span class="fnm">${p.emoji}<b>${who(s)}</b></span>${tag}
+        <span class="fpg"><i style="width:${Math.round((o.done ? 52 : o.f || 0) / 52 * 100)}%"></i></span><small>${o.done ? slTime(o.ms / 1000) : o.quit ? '放棄' : (o.f || 0) + ' / 52'}</small></div>`;
+    }).join('');
+  }
+  const tick = () => {
+    const left = Math.max(0, T - (performance.now() - t0) / 1000);
+    timeEl.textContent = slTime(left); timeEl.classList.toggle('low', left <= 30);
+  };
+  V.countdown = k => {
+    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.classList.add('on');
+    if (k > 0) SFX.tick(); else SFX.go();
+  };
+  V.on = m => {
+    if (m.e === 'prep') {
+      draw = m.draw; T = m.T; order = m.order; others = {}; live = false; hist = []; moves = 0; sentF = -1;
+      st = solDeal(1); st.tab.forEach(t => t.forEach(x => { x.up = false; }));
+      order.forEach(s => { others[s] = { f: 0 }; });
+      clearInterval(timerT); clearInterval(autoT);
+      timeEl.textContent = slTime(T);
+      cover.innerHTML = `<div class="big">♠️</div><div>紙牌接龍</div><div class="small">大家拿到同一副牌,一次翻 ${draw} 張<br>${g2048Dur(T)}內,先完成或放進基礎區最多張的人贏</div>`;
+      cover.classList.add('on');
+      renderSeats(); render();
+    } else if (m.e === 'go') {
+      st = solDeal(m.seed); hist = []; moves = 0; sentF = -1; draw = m.draw; T = m.T; order = m.order;
+      live = order.includes(me);
+      cover.classList.remove('on');
+      t0 = performance.now();
+      clearInterval(timerT);
+      timerT = setInterval(() => { if (!board.isConnected) return clearInterval(timerT); if (live) tick(); }, 500);
+      tick(); renderSeats(); render();
+      if (!live) toast('觀戰中');
+    } else if (m.e === 'p') {
+      if (m.s !== me) { (others[m.s] = others[m.s] || {}).f = m.f; renderSeats(); }
+    } else if (m.e === 'quit') {
+      (others[m.s] = others[m.s] || {}).quit = true; renderSeats();
+    } else if (m.e === 'fin') {
+      const o = others[m.s] || (others[m.s] = {});
+      o.done = m.rank; o.ms = m.ms;
+      if (m.s === me) {
+        const nb = recBest('solitaire', Math.round(m.ms), false, draw);
+        cover.innerHTML = `<div class="big">🎉</div><div>完成!目前第 ${m.rank} 名${nb ? ' · 🏆 新紀錄!' : ''}</div><div class="small">${slTime(m.ms / 1000)} · ${m.moves} 步</div><div class="small">等其他人…</div>`;
+        setTimeout(() => cover.classList.add('on'), 1600);
+      } else if (live) beep(990, 0.1, 'sine', 0.1);
+      renderSeats();
+    } else if (m.e === 'over') {
+      live = false; clearInterval(timerT); clearInterval(autoT); render();
+      const w = m.rows[0];
+      const rows = m.rows.map((r, k) => `<span>${['🥇', '🥈', '🥉', '🎀'][k] || ''} ${pinfo(r.s).emoji} ${who(r.s)} <small>${r.done ? '完成 ' + slTime(r.ms / 1000) : r.quit ? '放棄 · ' + r.f + ' 張' : r.f + ' 張'}</small> <b>${r.sc} 分</b></span>`).join('');
+      cover.innerHTML = `<div class="winart">${pinfo(w.s).full}</div><div class="wintitle">🏆 ${who(w.s)} 獲勝!</div><div class="ffinal">${rows}</div><div class="small">分數 = 放進基礎區的張數,完成的人再加 3 / 2 / 1 分</div>`;
+      cover.classList.add('on');
+      if (m.rows.some(r => r.s === me)) { if (w.s === me) { SFX.win(); confetti(); } else SFX.tick(); }
+    }
+  };
+  render();
+}
+
+/* =========================================================
+   猜數字 🔢(1A2B:房主的手機藏一組數字不重複的密碼,大家同時猜,比誰用最少次猜中)
+   每次猜完會告訴你「幾 A 幾 B」:A = 數字對、位置也對;B = 數字對、位置不對
+   密碼只放在房主的手機上,猜的數字傳給房主檢查,結果只回給猜的人(別人只看得到你猜了幾次、幾 A 幾 B)
+   鍵帽、燈號、紀錄板是 Blender 算圖(tools/guess_scene.py + tools/guess_stitch.py)
+   ========================================================= */
+const GUESS = { MAXG: 10, PTS: [3, 2, 1], R: 3 }; // 每局最多猜 10 次、第 1 / 2 / 3 名得分、共 3 局
+const guessLimit = n => (n === 3 ? 150 : 240); // 每局秒數
+function guessAB(secret, g) { // 幾 A 幾 B
+  let a = 0, b = 0;
+  for (let i = 0; i < g.length; i++) { if (g[i] === secret[i]) a++; else if (secret.includes(g[i])) b++; }
+  return [a, b];
+}
+const guessOk = (g, n) => typeof g === 'string' && g.length === n && /^\d+$/.test(g) && new Set(g).size === n; // n 個數字、不重複
+function guessAll(n) { // 所有可能的密碼(4 位數有 5040 組)
+  const out = [], rec = (p) => { if (p.length === n) { out.push(p); return; } for (let d = 0; d < 10; d++) if (!p.includes(d)) rec(p + d); };
+  rec('');
+  return out;
+}
+// 鍵帽圖:assets/guess_keys.webp 是 6 x 2 格(0~9、空白鍵帽、倒退鍵);燈號 assets/guess_pegs.webp 是 3 格(A、B、空)
+const gKey = (d, cls, css) => { const i = d === 'blank' ? 10 : d === 'back' ? 11 : +d; return `<span class="gkey${cls ? ' ' + cls : ''}" data-d="${d}" style="--x:${i % 6};--y:${Math.floor(i / 6)}${css ? ';' + css : ''}"></span>`; };
+const gPegs = (a, b, n) => Array.from({ length: n }, (_, i) => `<i class="gpeg" style="--x:${i < a ? 0 : i < a + b ? 1 : 2}"></i>`).join('');
+
+function guessOpts(d) { // 房主在說明畫面選幾位數(記在這支手機裡)
+  let n = +store.get('guessN', 4) === 3 ? 3 : 4;
+  NET.opts = NET.opts || {};
+  const save = () => { NET.opts.guess = { n }; store.set('guessN', n); };
+  save();
+  const box = el('div', 'schopt');
+  const paint = () => {
+    box.innerHTML = `<div class="schopt-t">🔢 密碼位數(共 ${GUESS.R} 局)</div><div class="schrow"><div class="seg">${[3, 4].map(x => `<button data-n="${x}" class="${x === n ? 'on' : ''}">${x} 位數</button>`).join('')}</div></div>
+      <small>${n === 3 ? '3 位數:比較簡單,適合小朋友' : '4 位數:經典 1A2B'} · 每局 ${g2048Dur(guessLimit(n))}、最多猜 ${GUESS.MAXG} 次</small>`;
+  };
+  paint();
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; save(); paint(); SFX.tap(); });
+  $('.players', d).before(box);
+}
+
+function hGuess(H) {
+  const n = H.opts && H.opts.n === 3 ? 3 : 4, T = guessLimit(n);
+  let round = 0, phase = 'idle', tok = 0, t0 = 0, secret = '';
+  const tot = {}, ps = {};
+  H.players.forEach(s => { tot[s] = 0; });
+  function startRound() {
+    round++;
+    secret = shuffle([...'0123456789']).slice(0, n).join('');
+    H.players.forEach(s => { ps[s] = { k: 0, done: false, out: false, ms: 0, last: null }; });
+    phase = 'cd';
+    H.bc({ t: 'g', e: 'prep', rd: round, R: GUESS.R, n });
+    H.countdown(() => {
+      phase = 'play'; t0 = Date.now();
+      H.bc({ t: 'g', e: 'round', rd: round, R: GUESS.R, n, T, maxg: GUESS.MAXG, order: H.players });
+      const my = ++tok;
+      H.s.after(T * 1000, () => { if (my === tok && phase === 'play') endRound(); });
+    });
+  }
+  const solvers = () => H.players.filter(s => ps[s].done).sort((a, b) => ps[a].k - ps[b].k || ps[a].ms - ps[b].ms); // 猜的次數少的先,一樣就比快
+  const allDone = () => H.active().every(s => ps[s].done || ps[s].out);
+  function endRound() {
+    phase = 'rend'; tok++;
+    const fin = solvers(), pts = {};
+    fin.forEach((s, k) => { pts[s] = GUESS.PTS[k] || 1; tot[s] += pts[s]; });
+    H.players.forEach(s => { H.scores[s] = tot[s]; });
+    H.bc({ t: 'score', scores: H.scores });
+    H.bc({ t: 'g', e: 'rend', rd: round, R: GUESS.R, secret, fin, pts, tot: { ...tot }, k: Object.fromEntries(H.players.map(s => [s, ps[s].k])), ms: Object.fromEntries(H.players.map(s => [s, ps[s].ms])), last: round >= GUESS.R });
+    H.s.after(6500, () => (round >= GUESS.R ? H.finish() : startRound()));
+  }
+  const soon = () => H.s.after(1500, () => { if (phase === 'play' && allDone()) endRound(); });
+  return {
+    start() { startRound(); },
+    input(slot, m) {
+      const p = ps[slot];
+      if (phase !== 'play' || !p || p.done || p.out) return;
+      if (m.e === 'quit') { p.out = true; H.bc({ t: 'g', e: 'p', s: slot, k: p.k, last: p.last, out: true }); if (allDone()) soon(); return; }
+      if (m.e !== 'g' || !guessOk(m.d, n)) return;
+      const [a, b] = guessAB(secret, m.d);
+      p.k++; p.last = [a, b];
+      if (a === n) { p.done = true; p.ms = Date.now() - t0; } else if (p.k >= GUESS.MAXG) p.out = true;
+      H.to(slot, { t: 'g', e: 'res', d: m.d, a, b, k: p.k, rd: round, secret: p.out ? secret : null }); // 結果只給猜的人;次數用完才告訴他答案
+      H.bc({ t: 'g', e: 'p', s: slot, k: p.k, last: p.last, done: p.done, out: p.out, ms: p.ms });
+      if (allDone()) soon();
+    },
+    presence() { if (phase === 'play' && allDone()) endRound(); },
+  };
+}
+
+function vGuess(V) {
+  const me = V.me;
+  let n = 4, live = false, cur = '', hist = [], notes = {}, noteMode = false, order = [], others = {}, t0 = 0, T = 240, timerT = null, maxg = GUESS.MAXG, waiting = false, rd = 1;
+  V.stage('<div class="schseats"></div>');
+  V.pad.innerHTML = `
+    <div class="gswrap">
+      <div class="gshead"><span class="gsround">第 1 局</span><span class="gscount">第 <b>0</b> / ${GUESS.MAXG} 次</span><span class="gstime">0:00</span></div>
+      <div class="gsboard"><div class="gslist"></div><div class="cover"></div></div>
+      <div class="gsinput"></div>
+      <div class="gskeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => gKey(d, 'key')).join('')}</div>
+      <div class="gsrow"><button class="btn white sm gsnote">✏️ 筆記</button>${gKey('back', 'key gsback')}<button class="btn green sm gsgo">猜!</button></div>
+    </div>`;
+  const listEl = $('.gslist', V.pad), board = $('.gsboard', V.pad), cover = $('.cover', board), inputEl = $('.gsinput', V.pad), keysEl = $('.gskeys', V.pad);
+  const roundEl = $('.gsround', V.pad), countEl = $('.gscount b', V.pad), timeEl = $('.gstime', V.pad), seatsEl = $('.schseats', V.root);
+  const noteB = $('.gsnote', V.pad), goB = $('.gsgo', V.pad), backK = $('.gsback', V.pad);
+  const who = s => (s === me ? '你' : esc(pinfo(s).name));
+
+  function renderInput() {
+    inputEl.innerHTML = Array.from({ length: n }, (_, i) => (cur[i] != null ? gKey(cur[i], 'slot on') : gKey('blank', 'slot' + (i === cur.length && live ? ' next' : '')))).join('');
+    $$('.key', keysEl).forEach(k => {
+      const d = k.dataset.d;
+      k.classList.toggle('used', cur.includes(d));
+      k.classList.toggle('nx', notes[d] === 1); k.classList.toggle('nk', notes[d] === 2);
+    });
+    goB.disabled = !live || waiting || cur.length !== n;
+    noteB.classList.toggle('on', noteMode);
+    noteB.textContent = noteMode ? '✏️ 筆記中' : '✏️ 筆記';
+  }
+  function renderList() {
+    listEl.innerHTML = hist.length ? hist.map((h, i) => `<div class="gsline${h.a === n ? ' win' : ''}"><em>${i + 1}</em><span class="gsdig">${[...h.d].map(d => gKey(d, 'gsmini')).join('')}</span><span class="gspegs">${gPegs(h.a, h.b, n)}</span><b>${h.a}A${h.b}B</b></div>`).join('')
+      : `<div class="gsempty">猜一組 ${n} 個不重複的數字<br><span><i class="gpeg" style="--x:0"></i>A = 數字和位置都對</span><span><i class="gpeg" style="--x:1"></i>B = 數字對、位置不對</span></div>`;
+    listEl.scrollTop = listEl.scrollHeight;
+    countEl.textContent = hist.length;
+  }
+  function renderSeats() {
+    seatsEl.innerHTML = order.map(s => {
+      const p = pinfo(s), o = others[s] || { k: 0 };
+      const tag = o.done ? '<em class="fwin">🎯</em>' : o.out ? '<em class="fwin">💤</em>' : '';
+      return `<div class="fseat${s === me ? ' me' : ''}${p.online ? '' : ' off'}" data-s="${s}" style="--pc:${p.color}">
+        <span class="fnm">${p.emoji}<b>${who(s)}</b></span>${tag}
+        <span class="fpg"><i style="width:${o.done ? 100 : Math.round((o.last ? o.last[0] : 0) / n * 100)}%"></i></span><small>${o.k ? `${o.k} 次${o.last ? ` · ${o.last[0]}A${o.last[1]}B` : ''}` : '還沒猜'}</small></div>`;
+    }).join('');
+  }
+  const press = k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); };
+  keysEl.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.key');
+    if (!k || !live) return;
+    e.preventDefault(); press(k);
+    const d = k.dataset.d;
+    if (noteMode) { notes[d] = ((notes[d] || 0) + 1) % 3; SFX.tap(); renderInput(); return; } // 筆記:沒有 → ✗(不是)→ ✓(有)→ 沒有
+    if (cur.includes(d) || cur.length >= n || waiting) { buzz(20); return; }
+    cur += d; beep(500 + cur.length * 90, 0.05, 'triangle', 0.08); renderInput();
+  });
+  backK.addEventListener('pointerdown', e => { e.preventDefault(); if (!live || !cur.length) return; press(backK); cur = cur.slice(0, -1); SFX.tap(); renderInput(); });
+  inputEl.addEventListener('pointerdown', e => { const k = e.target.closest('.slot.on'); if (!k || !live) return; const i = [...inputEl.children].indexOf(k); cur = cur.slice(0, i) + cur.slice(i + 1); SFX.tap(); renderInput(); }); // 點已經填的格子可以拿掉那個數字
+  noteB.addEventListener('click', () => { noteMode = !noteMode; SFX.tap(); renderInput(); });
+  goB.addEventListener('click', () => { if (!live || waiting || cur.length !== n) return; waiting = true; V.send({ e: 'g', d: cur }); renderInput(); });
+  const tick = () => { const left = Math.max(0, T - (performance.now() - t0) / 1000); timeEl.textContent = slTime(left); timeEl.classList.toggle('low', left <= 20); };
+  V.countdown = k => { cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>'; cover.classList.add('on'); if (k > 0) SFX.tick(); else SFX.go(); };
+  V.on = m => {
+    if (m.e === 'prep') {
+      n = m.n; rd = m.rd; live = false; cur = ''; hist = []; notes = {}; waiting = false; clearInterval(timerT);
+      roundEl.textContent = `第 ${m.rd} / ${m.R} 局 · ${n} 位數`; timeEl.textContent = slTime(guessLimit(n));
+      cover.innerHTML = `<div class="big">🔐</div><div>第 ${m.rd} / ${m.R} 局</div><div class="small">密碼是 ${n} 個不重複的數字(0~9)<br>用最少次猜中的人贏!</div>`;
+      cover.classList.add('on');
+      renderList(); renderInput();
+    } else if (m.e === 'round') {
+      n = m.n; T = m.T; maxg = m.maxg; order = m.order; others = {}; hist = []; cur = ''; notes = {}; waiting = false;
+      order.forEach(s => { others[s] = { k: 0 }; });
+      live = order.includes(me);
+      cover.classList.remove('on');
+      t0 = performance.now(); clearInterval(timerT);
+      timerT = setInterval(() => { if (!board.isConnected) return clearInterval(timerT); if (live) tick(); }, 500);
+      tick(); renderSeats(); renderList(); renderInput();
+      if (!live) toast('觀戰中');
+    } else if (m.e === 'res') { // 只有自己會收到:這次猜的結果
+      waiting = false; cur = '';
+      hist.push({ d: m.d, a: m.a, b: m.b });
+      renderList(); renderInput();
+      const line = listEl.lastElementChild; if (line) line.classList.add('fresh');
+      if (m.a === n) {
+        live = false; clearInterval(timerT); renderInput();
+        SFX.win(); buzz([30, 30, 80]); confetti();
+        const nb = recBest('guess', m.k, false, n);
+        setTimeout(() => { cover.innerHTML = `<div class="big">🎯</div><div>猜中了!用了 <b>${m.k}</b> 次${nb ? ' · 🏆 新紀錄!' : ''}</div><div class="gssecret">${[...m.d].map(d => gKey(d, 'gsmid')).join('')}</div><div class="small">等其他人…</div>`; cover.classList.add('on'); }, 900);
+      } else {
+        beep(m.a ? 640 : m.b ? 520 : 240, 0.09, 'sine', 0.09);
+        if (m.secret) { live = false; clearInterval(timerT); renderInput(); SFX.bad(); cover.innerHTML = `<div class="big">💤</div><div>${maxg} 次用完了</div><div class="gssecret">${[...m.secret].map(d => gKey(d, 'gsmid')).join('')}</div><div class="small">答案是這個,等其他人…</div>`; cover.classList.add('on'); }
+      }
+    } else if (m.e === 'p') {
+      others[m.s] = { k: m.k, last: m.last, done: m.done, out: m.out, ms: m.ms };
+      renderSeats();
+      if (m.s !== me && m.done && live) { beep(990, 0.1, 'sine', 0.1); toast(`${esc(pinfo(m.s).name)} 用 ${m.k} 次猜中了!`); }
+    } else if (m.e === 'rend') {
+      live = false; clearInterval(timerT); renderInput();
+      const rows = Object.keys(m.tot).map(Number).sort((a, b) => m.tot[b] - m.tot[a]).map(s => {
+        const k = m.fin.indexOf(s);
+        return `<span>${k >= 0 ? ['🥇', '🥈', '🥉', '🎀'][k] || '🎀' : '💤'} ${pinfo(s).emoji} ${who(s)} <small>${k >= 0 ? `${m.k[s]} 次 · ${slTime(m.ms[s] / 1000)}` : m.k[s] ? `猜了 ${m.k[s]} 次` : '沒有猜'}</small> <b>${k >= 0 ? '+' + m.pts[s] : '+0'}</b><i>共 ${m.tot[s]} 分</i></span>`;
+      }).join('');
+      const w = m.last ? Object.keys(m.tot).map(Number).sort((a, b) => m.tot[b] - m.tot[a])[0] : null;
+      cover.innerHTML = `${w != null ? `<div class="winart">${pinfo(w).full}</div>` : ''}<div class="small">第 ${m.rd} 局的密碼</div><div class="gssecret">${[...m.secret].map(d => gKey(d, 'gsmid')).join('')}</div><div class="ffinal">${rows}</div><div class="small">${m.last ? '比賽結束!' : '用最少次猜中的得 3 分 · 下一局馬上開始…'}</div>`;
+      cover.classList.add('on');
+    }
+  };
+  renderList(); renderInput();
+}
+
+/* =========================================================
    電腦玩家的行為:聽到房主的廣播,就像真人一樣送出操作
    ========================================================= */
 function botsHear(H, m) {
@@ -9929,6 +10557,41 @@ BOTS.fence = (H, s, m, k) => { // 電腦:過一段時間陸續回報進度,最�
   const st = H.bs[s] = { rd: m.rd }, total = Math.round(m.n * m.n * rand(26, 42) / 10 * k.spd * (1.5 - k.sk * 0.6) * 1000) + rand(4000, 9000);
   for (let i = 1; i < 6; i++) H.s.after(Math.round(total * i / 6), () => { if (H.bs[s] === st) botSend(H, s, { e: 'p', pct: Math.round(95 * i / 6) }); });
   H.s.after(total, () => { if (H.bs[s] === st) botSend(H, s, { e: 'done', edges: m.sol, hints: 0 }); });
+};
+
+BOTS.solitaire = (H, s, m, k) => { // 電腦:不真的玩牌,依強度決定「這副牌能不能完成」,再一步一步回報放進基礎區的張數
+  if (m.t !== 'g' || m.e !== 'go' || !m.order.includes(s)) return;
+  const st = H.bs[s] = { go: 1 }, T = m.T * 1000, win = Math.random() < k.sk - 0.35;
+  const finalF = win ? 52 : Math.max(6, Math.round(rand(12, 38) * (0.7 + k.sk * 0.4))), tEnd = Math.round(T * (win ? rand(45, 85) : rand(75, 95)) / 100 * (m.draw === 3 ? 1.1 : 1)), steps = 14;
+  for (let i = 1; i <= steps; i++) H.s.after(Math.round(tEnd * i / steps), () => {
+    if (H.bs[s] !== st) return;
+    if (i === steps && win) botSend(H, s, { e: 'done', f: 52, moves: rand(90, 220) });
+    else botSend(H, s, { e: 'p', f: Math.min(51, Math.round(finalF * Math.pow(i / steps, 1.5))) });
+  });
+};
+
+BOTS.guess = (H, s, m, k) => { // 電腦:真的在解 1A2B(從還可能是答案的組合裡挑一組猜);弱的偶爾亂猜,思考時間依強度
+  if (m.t !== 'g') return;
+  if (m.e === 'round') {
+    if (!m.order.includes(s)) return;
+    const st = H.bs[s] = { cand: guessAll(m.n), n: m.n, rd: m.rd, done: false };
+    const think = () => Math.round(rand(7000, 14000) * k.spd);
+    st.go = () => {
+      if (H.bs[s] !== st || st.done) return;
+      const pool = Math.random() < (1 - k.sk) * 0.45 ? guessAll(st.n) : st.cand; // 弱的電腦偶爾猜一組「不可能是答案」的
+      botSend(H, s, { e: 'g', d: pick(pool) });
+    };
+    st.think = think;
+    H.s.after(rand(3000, 6000), st.go);
+    return;
+  }
+  if (m.e === 'res') { // 自己猜的結果(私訊):把不符合的組合刪掉,再猜下一次
+    const st = H.bs[s];
+    if (!st || st.rd !== m.rd) return;
+    if (m.a === st.n || m.secret) { st.done = true; return; }
+    st.cand = st.cand.filter(c => { const [a, b] = guessAB(c, m.d); return a === m.a && b === m.b; });
+    H.s.after(st.think(), st.go);
+  }
 };
 
 /* ---------- 防止雙指縮放 / 長按選單 ---------- */

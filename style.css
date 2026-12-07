@@ -2176,10 +2176,10 @@ button:disabled { cursor: not-allowed; }
 .twbtns { margin-top: 10px; }
 .twbtns .btn.big { justify-content: center; }
 
-/* 遊戲卡片的圖示:設計稿裡的插圖(assets/game_icons.webp,4 x 5 拼圖,--ix / --iy 是第幾欄、第幾列) */
+/* 遊戲卡片的圖示:設計稿裡的插圖(assets/game_icons.webp,4 x 6 拼圖,--ix / --iy 是第幾欄、第幾列) */
 .gico {
   aspect-ratio: 1.4;
-  background: url(assets/game_icons.webp) calc(var(--ix, 0) * 100% / 3) calc(var(--iy, 0) * 100% / 4) / 400% 500% no-repeat, var(--g);
+  background: url(assets/game_icons.webp) calc(var(--ix, 0) * 100% / 3) calc(var(--iy, 0) * 100% / 5) / 400% 600% no-repeat, var(--g);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
   font-size: 0;
 }
@@ -2362,3 +2362,96 @@ button:disabled { cursor: not-allowed; }
 .play-fence .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 4px 6px; }
 .play-fence .fseat { background: rgba(24,40,18,.82); }
 .play-fence .ffinal small { opacity: .8; font-size: .75rem; }
+
+/* ===== 紙牌接龍(Klondike) ===== */
+.play-solitaire { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); background: #0e3b25 url(assets/cardtable.jpg) center / 108% 104% no-repeat; }
+.play-solitaire .stage { flex: none; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+.play-solitaire .sin { gap: 0; }
+.play-solitaire .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 4px 6px; }
+.play-solitaire .fseat { background: rgba(8,28,18,.8); }
+.solwrap { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 5px; }
+.solhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; color: #fff; font-weight: 800; }
+.solinfo, .solmoves { padding: 3px 12px; border-radius: 999px; background: rgba(0,0,0,.42); border: 2px solid rgba(255,255,255,.18); font-size: .9rem; white-space: nowrap; }
+.solinfo b, .solmoves b { font-family: "Fredoka", var(--font); color: #ffe066; }
+.soltime { padding: 2px 12px; border-radius: 12px; background: #10281a; color: #ffe066; font: 900 1.2rem "Fredoka", var(--font); border: 2px solid #3e7a52; }
+.soltime.low { color: #ff7b7b; animation: pulse .5s ease-in-out infinite alternate; }
+.solboard { position: relative; flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.solslots, .solcards { position: absolute; inset: 0; }
+.solslot { position: absolute; left: 0; top: 0; border-radius: calc(var(--cw) * .1); border: 2px dashed rgba(255,255,255,.25); background: rgba(0,0,0,.16); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.38); font-size: calc(var(--cw) * .55); box-sizing: border-box; }
+.solslot i { font-style: normal; line-height: 1; }
+.solslot i.red { color: rgba(255,160,160,.42); }
+.solslot.tab i { font-size: calc(var(--cw) * .36); font-weight: 900; font-family: Georgia, serif; }
+.solslot.stock i { opacity: 0; color: #ffe066; }
+.solslot.stock.can i { opacity: 1; }
+.solslot.hl { border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f, 0 0 14px 4px rgba(255,210,63,.8); animation: pulse .5s ease-in-out infinite alternate; }
+.solc { position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.4); touch-action: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1); will-change: transform; }
+.solc .hf, .solc .hb { box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.solc.dn .hf { display: none; }
+.solc.dn .hb { transform: none; backface-visibility: visible; -webkit-backface-visibility: visible; }
+.solc .hcn { font-size: calc(var(--cw) * .27); left: 7%; top: 3%; }
+.solc .hcn.br { display: none; }
+.solc .hace { font-size: calc(var(--cw) * .6); }
+.solc.drag { transition: none; z-index: 1000 !important; filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); }
+.solc.hl .hf { box-shadow: 0 0 0 3px #ffd23f, 0 0 12px 4px rgba(255,210,63,.9); }
+.solc.nope { animation: shake .3s; }
+.solbtns { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.solbtns .btn { padding: 6px 9px; font-size: .82rem; }
+.solbtns .btn:disabled { opacity: .45; filter: grayscale(.5); }
+.solboard .cover { border-radius: 14px; background: rgba(8,28,18,.86); }
+.solboard .winart { height: min(34%, 150px); flex: none; }
+.solboard .wintitle { font-size: 1.4rem; }
+.solboard .ffinal small { opacity: .8; font-size: .75rem; }
+
+/* ===== 猜數字(1A2B):Blender 算圖的奶油色鍵帽、寶石燈號、胡桃木框紀錄板 ===== */
+.play-guess { gap: 6px; background: radial-gradient(circle at 50% 30%, #3a5291, #1a2547 70%); }
+.play-guess .stage { flex: none; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+.play-guess .sin { gap: 0; }
+.play-guess .pad { flex: 1; min-height: 0; display: flex; background: transparent; border: none; box-shadow: none; padding: 0 6px 6px; }
+.play-guess .fseat { background: rgba(14,22,46,.82); }
+.gswrap { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+.gshead { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #fff; font-weight: 800; }
+.gsround, .gscount { padding: 3px 11px; border-radius: 999px; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.16); font-size: .85rem; white-space: nowrap; }
+.gscount b { font-family: "Fredoka", var(--font); color: #ffe066; }
+.gstime { padding: 2px 11px; border-radius: 12px; background: #101a33; color: #ffe066; font: 900 1.2rem "Fredoka", var(--font); border: 2px solid #3c5794; }
+.gstime.low { color: #ff7b7b; animation: pulse .5s ease-in-out infinite alternate; }
+.gsboard { position: relative; flex: 1; min-height: 110px; border-style: solid; border-width: 17px; border-image: url(assets/guess_board.webp) 46 fill / 17px stretch; filter: drop-shadow(0 6px 8px rgba(0,0,0,.4)); }
+.gslist { position: absolute; inset: -4px; overflow-y: auto; padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: none; }
+.gslist::-webkit-scrollbar { display: none; }
+.gsline { display: grid; grid-template-columns: 1.4em auto 1fr auto; align-items: center; gap: 8px; padding: 2px 8px 2px 4px; border-radius: 10px; background: rgba(255,255,255,.06); color: #fff; }
+.gsline.fresh { animation: gsin .35s ease-out; }
+.gsline.win { background: rgba(38,208,124,.22); box-shadow: inset 0 0 0 2px rgba(38,208,124,.7); }
+.gsline em { font-style: normal; font: 800 .8rem "Fredoka", var(--font); color: rgba(255,233,168,.7); text-align: right; }
+.gsline b { font: 900 1rem "Fredoka", var(--font); color: #ffe9a8; letter-spacing: .02em; }
+.gsdig, .gspegs { display: flex; align-items: center; gap: 2px; }
+.gspegs { gap: 3px; justify-content: flex-end; }
+@keyframes gsin { from { transform: translateX(-14px); opacity: 0; } }
+.gsempty { margin: auto; text-align: center; color: rgba(255,255,255,.75); font-weight: 800; font-size: .9rem; line-height: 1.7; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gsempty span { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: rgba(255,255,255,.6); }
+.gkey { display: inline-block; flex: none; width: var(--w, 40px); aspect-ratio: var(--kr, 1.037); background: url(assets/guess_keys.webp) calc(var(--x) * 100% / 5) calc(var(--y) * 100%) / 600% 200% no-repeat; }
+.gkey.gsmini { --w: 25px; }
+.gkey.gsmid { --w: 44px; }
+.gpeg { display: inline-block; flex: none; width: 17px; aspect-ratio: var(--pr, 1.027); background: url(assets/guess_pegs.webp) calc(var(--x) * 50%) 0 / 300% 100% no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.gsinput { display: flex; justify-content: center; gap: 8px; }
+.gkey.slot { --w: min(17vw, 64px); filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); transition: transform .12s; }
+.gkey.slot:not(.on) { opacity: .55; }
+.gkey.slot.next { opacity: .9; filter: drop-shadow(0 0 6px #ffd23f) drop-shadow(0 0 2px #ffd23f); animation: pulse .7s ease-in-out infinite alternate; }
+.gkey.slot.on { animation: gspop .18s ease-out; }
+@keyframes gspop { 50% { transform: scale(1.12); } }
+.gskeys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 6px; justify-items: center; }
+.gkey.key { --w: 100%; position: relative; cursor: pointer; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); transition: transform .08s, filter .08s, opacity .15s; }
+.gkey.key.hit { animation: gspress .16s ease-out; }
+@keyframes gspress { 40% { transform: translateY(4px) scale(.96); filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); } }
+.gkey.key.used { opacity: .35; transform: translateY(3px); }
+.gkey.key.nx::after, .gkey.key.nk::after { position: absolute; right: 4%; top: 2%; width: 34%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font: 900 .8rem "Fredoka", var(--font); border: 2px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.gkey.key.nx::after { content: "✕"; background: #e0483c; }
+.gkey.key.nk::after { content: "✓"; background: #22b864; }
+.gkey.key.nx { filter: grayscale(.6) brightness(.85) drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
+.gsrow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: center; }
+.gsrow .btn { padding: 8px 6px; font-size: .95rem; }
+.gsrow .gsnote.on { --b1: #ffe58a; --b2: #ffb800; color: var(--ink); text-shadow: none; }
+.gsrow .gsgo:disabled { opacity: .45; filter: grayscale(.5); }
+.gsrow .gkey.gsback { --w: 62%; justify-self: center; cursor: pointer; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
+.gsboard .cover { inset: -10px; border-radius: 10px; background: rgba(12,20,42,.9); }
+.gssecret { display: flex; gap: 4px; justify-content: center; margin: 2px 0; }
+.gsboard .winart { height: min(30%, 120px); flex: none; }
+.gsboard .ffinal small { opacity: .8; font-size: .75rem; }
