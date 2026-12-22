@@ -63,7 +63,7 @@ const charFull = c => '<img class="pf" src="assets/chars/' + c.id + '.png" alt="
 /* PLAYERS[座位]:目前這個座位的玩家用的角色;emoji 欄位是文字裡用的小頭像(圖片),畫布遊戲用 CHAR_IMG */
 const PLAYERS = [0, 1, 2, 3].map(i => ({ slot: i, ch: i, ...CHARS[i], file: CHARS[i].id, emoji: charHTML(CHARS[i]), full: charFull(CHARS[i]) }));
 const CHAR_IMG = [0, 1, 2, 3].map(i => CHAR_IMGS[i]);
-const dispName = p => { const c = CHARS[p.ch != null ? p.ch : p.slot]; return p.bot ? '🤖' + c.name : (p.name || c.name); };
+const dispName = p => { const c = CHARS[p.ch != null ? p.ch : p.slot]; return p.bot ? c.name : (p.name || c.name); };
 function applyChars() {
   for (let s = 0; s < 4; s++) {
     const p = NET.players.find(x => x.slot === s);
@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.11.70';
+const APP_VERSION = '2026.12.0';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -151,6 +151,25 @@ function buzz(ms) {
 }
 const buzzTurn = () => { buzz(22); SFX.tick(); }; // 輪到你了:微震一下 + 叮一聲(iPhone 的網頁這時候不能震,只能靠聲音提醒)
 const buzzOther = () => buzz(10); // 換成對方了:更輕的一下(只是提醒換人,手機不用一直盯著畫面)
+
+/* ---------- 介面圖示 ----------
+   ui(名字)   立體圖示:assets/ui_icons.webp(tools/ui_scene.py,6 x 4 拼圖,順序要和這裡一樣)
+   gl(名字)   按鈕上的線條圖示(SVG,顏色跟著文字)
+   gico(遊戲) 遊戲的插圖:assets/game_icons.webp
+   cdHTML(n)  倒數:立體的 3、2、1、GO! */
+const UI_ICON = ['robot', 'mount', 'house', 'trophy', 'star', 'medal1', 'medal2', 'medal3', 'rosette', 'dice', 'glass', 'watch', 'popper', 'tier0', 'tier1', 'tier2', 'tier3', 'tier4', 'tier5', 'tier6', 'bus', 'crown', 'replay', 'scroll'];
+const ui = n => { const k = UI_ICON.indexOf(n); return `<i class="ui" style="--ix:${k % 6};--iy:${Math.floor(k / 6)}"></i>`; };
+const GLYPH = {
+  back: '<path d="M15 4.5 7.5 12l7.5 7.5"/>', next: '<path d="M9 4.5 16.5 12 9 19.5"/>', down: '<path d="M4.5 9 12 16.5 19.5 9"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', pen: '<path d="M5 19l1-4L16.5 4.5l3 3L9 18z"/>',
+  share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20h14v-7.5"/>', play: '<path d="M7.5 5v14L19 12z" fill="currentColor"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.8 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>',
+  mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-5 5-5 12 0 17 5-5 5-12 0-17"/>', wait: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+};
+const gl = n => `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[n]}</svg>`;
+const gico = g => { const k = GAME_ICON.indexOf(g.id); return `<span class="gico" style="--g:${g.color};--ix:${k % 4};--iy:${Math.floor(k / 4)}"></span>`; };
+const cdHTML = n => `<div class="cd3${n > 0 ? '' : ' go'}" role="img" aria-label="${n > 0 ? n : 'GO!'}" style="--n:${n > 0 ? 3 - Math.min(3, n) : 3}"></div>`;
 
 function toast(msg) {
   const t = el('div', 'toast', esc(msg));
@@ -620,25 +639,26 @@ function home() {
   resetView();
   app.innerHTML = '';
   const roomParam = new URLSearchParams(location.search).get('room') || '';
-  const h = el('div', 'screen home2');
+  const h = el('div', 'screen home2'), won = statsTotal(getStats()).w;
   h.innerHTML = `
-    <div class="art">
-      <button class="iconbtn" id="mute" aria-label="音效">${S.muted ? '🔇' : '🔊'}</button>
-      <button class="coin" id="stats" title="我的戰績"><span>${TIERS[tierOf(statsTotal(getStats()).w)].e}</span><b>${statsTotal(getStats()).w}</b><i class="cgo">戰績 ›</i></button>
+    <div class="art">${[[13, 25, 0], [88, 23, .9], [52, 5, 1.7], [70, 62, 2.2], [24, 51, 1.3]].map(([x, y, t]) => `<i class="spark" style="left:${x}%;top:${y}%;animation-delay:${t}s"></i>`).join('')}</div>
+    <div class="htop">
+      <label class="profile"><span class="ava">${charHTML(CHARS[myChar()])}</span>
+        <input id="name" maxlength="8" placeholder="輸入你的暱稱" value="${esc(myName())}">${gl('pen')}</label>
+      <button class="coin" id="stats" aria-label="我的戰績">${ui('tier' + tierOf(won))}<b>${won}</b><small>戰績</small></button>
+      <button class="iconbtn" id="mute" aria-label="音效">${gl(S.muted ? 'mute' : 'sound')}</button>
     </div>
     <div class="hpanel">
-      <label class="profile"><span class="ava">${charHTML(CHARS[myChar()])}</span>
-        <input id="name" maxlength="8" placeholder="輸入你的暱稱" value="${esc(myName())}"></label>
+      <button class="btn big hero orange" id="create"><span class="bi">${ui('house')}</span><span class="bt">建立房間<small>邀請朋友一起玩</small></span>${gl('next')}</button>
       <div class="hrow2">
-        <button class="btn big green" id="solo"><span class="bi">▶</span><span class="bt">單人遊戲<small>對戰電腦</small></span></button>
-        <button class="btn big blue" id="busg"><span class="bi">🚌</span><span class="bt">闖關模式<small>公車 · 停車 · 高樓</small></span></button>
+        <button class="btn big green" id="solo"><span class="bi">${ui('robot')}</span><span class="bt">單人遊戲<small>對戰電腦</small></span></button>
+        <button class="btn big blue" id="busg"><span class="bi">${ui('mount')}</span><span class="bt">闖關模式<small>公車・停車・高樓</small></span></button>
       </div>
-      <button class="btn big orange" id="create"><span class="bi">🏠</span><span class="bt">建立房間<small>邀請朋友一起玩</small></span></button>
       <div class="joinbox">
         <input class="field" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="輸入房號" value="${esc(roomParam)}">
         <button class="btn blue" id="join">加入</button>
       </div>
-      <p class="tip">每人一支手機 · 2~4 人連線 · 建議連同一個 Wi-Fi<br><span class="ver">版本 ${APP_VERSION} · ${GAMES.length} 款遊戲</span></p>
+      <p class="tip">2~4 人各用自己的手機,建議連同一個 Wi-Fi・v${APP_VERSION}</p>
     </div>`;
   app.appendChild(h);
 
@@ -650,10 +670,10 @@ function home() {
   $('#busg', h).addEventListener('click', () => { // 闖關模式:選要玩哪一個
     saveName();
     const m = el('div', 'qmenu');
-    m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">✕</button><h2>🏁 闖關模式</h2>
-      <button class="qopt" data-q="bus"><span class="qe">🚌</span><span><b>公車大塞車</b><small>點公車開出停車場、載乘客</small></span></button>
-      <button class="qopt" data-q="park"><span class="qe">🅿️</span><span><b>停車大師</b><small>3D 開車停進格子 · ${PK_PLAN.length} 關</small></span></button>
-      <button class="qopt" data-q="tower"><span class="qe">🏗️</span><span><b>無限高樓</b><small>一個人一直疊,沒有時間限制${recGet('tower') ? ` · 最高 ${recGet('tower')} 層` : ''}</small></span></button></div>`;
+    m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
+      <button class="qopt" data-q="bus"><span class="qe" style="background:linear-gradient(#bfe6ff,#7cc4ff)">${ui('bus')}</span><span><b>公車大塞車</b><small>點公車開出停車場、載乘客</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="park"><span class="qe">${gico(GAME.parking)}</span><span><b>停車大師</b><small>3D 開車停進格子・${PK_PLAN.length} 關</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="tower"><span class="qe">${gico(GAME.tower)}</span><span><b>無限高樓</b><small>一個人一直疊,沒有時間限制${recGet('tower') ? `・最高 ${recGet('tower')} 層` : ''}</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', e => {
       const o = e.target.closest('.qopt');
       if (o) { m.remove(); if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else parkGame(); }
@@ -668,7 +688,7 @@ function home() {
   $('#mute', h).addEventListener('click', e => {
     S.muted = !S.muted;
     store.set('muted', S.muted);
-    e.currentTarget.textContent = S.muted ? '🔇' : '🔊';
+    e.currentTarget.innerHTML = gl(S.muted ? 'mute' : 'sound');
   });
 }
 
@@ -679,15 +699,15 @@ function waitCard(icon, html, btnText) {
   app.appendChild(d);
   $('button', d).addEventListener('click', () => leaveRoom());
 }
-function showWait(msg) { waitCard('🐾', esc(msg), '取消'); }
+function showWait(msg) { waitCard(ui('glass'), esc(msg), '取消'); }
 
 function playerChipsHTML(withStars) {
   return NET.players.map(p => {
     const P = PLAYERS[p.slot];
     const tags = (p.bot ? '<span class="ptag">電腦</span>' : '') + (p.slot === 0 ? '<span class="ptag">房主</span>' : '') + (p.slot === NET.mySlot ? '<span class="ptag me">我</span>' : '');
     return `<div class="pchip${p.online ? '' : ' off'}" style="--c:${P.color};--soft:${P.soft}">
-      <span class="pemo pface">${P.full}</span><span class="pname">${esc(PLAYERS[p.slot].name)}</span>${tags}
-      ${withStars ? `<span class="pstar">⭐ ${NET.stars[p.slot] || 0}</span>` : ''}</div>`;
+      <span class="pemo pface">${P.emoji}</span><span class="pname">${esc(PLAYERS[p.slot].name)}</span>${tags}
+      ${withStars ? `<span class="pstar">${ui('star')}${NET.stars[p.slot] || 0}</span>` : ''}</div>`;
   }).join('');
 }
 
@@ -697,15 +717,15 @@ function seatHTML(slot) {
   const p = NET.players.find(x => x.slot === slot);
   if (!p) {
     return `<div class="seat empty${isHost ? ' can' : ''}" data-slot="${slot}">
-      <div class="ava-big">${isHost ? '➕' : '💤'}</div><b class="sname">${isHost ? '加電腦' : '等待中'}</b></div>`;
+      <div class="ava-big">${gl(isHost ? 'plus' : 'wait')}</div><b class="sname">${isHost ? '加電腦' : '等待中'}</b></div>`;
   }
   const P = PLAYERS[slot];
   const tags = (p.bot ? '<span class="ptag">電腦</span>' : '') + (slot === 0 ? '<span class="ptag">房主</span>' : '') + (slot === NET.mySlot ? '<span class="ptag me">我</span>' : '');
   return `<div class="seat${p.online ? '' : ' off'}${slot === NET.mySlot ? ' mine' : ''}" style="--c:${P.color};--soft:${P.soft}">
-    ${slot === NET.mySlot ? '<i class="swap">✎</i>' : ''}
-    ${isHost && p.bot ? `<button class="kick" data-slot="${slot}" aria-label="移除電腦">✕</button>` : ''}
+    ${slot === NET.mySlot ? `<i class="swap">${gl('pen')}</i>` : ''}
+    ${isHost && p.bot ? `<button class="kick" data-slot="${slot}" aria-label="移除電腦">${gl('close')}</button>` : ''}
     <div class="sart">${P.full}</div><b class="sname">${esc(PLAYERS[slot].name)}</b>
-    <div class="stags">${tags}</div><div class="sstar">⭐ ${NET.stars[slot] || 0}</div></div>`;
+    <div class="stags">${tags}</div>${NET.stars[slot] ? `<div class="sstar">${ui('star')}${NET.stars[slot]}</div>` : ''}</div>`;
 }
 
 /* ---------- 遊戲分類(房主選遊戲:先選分類,再選遊戲) ---------- */
@@ -724,7 +744,7 @@ const GAME_CATS = { // 一個遊戲可以在好幾個分類裡
   big2: ['card'], seven: ['card'],
   bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'], solitaire: ['puzzle', 'card'], guess: ['puzzle'],
 };
-/* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 4 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
+/* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 6 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
 const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess'];
 const inCat = (g, c) => c === 'all' || (GAME_CATS[g.id] || []).includes(c);
 
@@ -763,7 +783,7 @@ function recChip(g) { // 遊戲卡片上的一行紀錄
   const r = recList().find(x => x.g.id === g.id);
   if (!r) return '';
   const short = g.id === 'schulte' ? (() => { const n = [5, 4, 6, 3, 7].find(x => recGet('schulte', x) != null); return n + '×' + n + ' ' + recSec(recGet('schulte', n)); })() : g.id === 'g2048' ? (() => { const x = [5, 3, 10, 2, 1].map(n => [n, r.v48[n]]).find(a => a[1] != null); return x[0] + ' 分鐘 ' + x[1] + ' 分'; })() : g.id === 'solitaire' ? (() => { const d = [1, 3].find(x => r.vsol[x] != null); return '一次' + d + '張 ' + slTime(r.vsol[d] / 1000); })() : g.id === 'fence' ? (() => { const x = [5, 6, 4, 7, 8].map(n => [n, r.vfn[n]]).find(a => a[1] != null); return x[0] + '×' + x[0] + ' ' + recSec(x[1]); })() : r.text;
-  return `<span class="rec">🏆 ${short}</span>`;
+  return `<span class="rec">${ui('trophy')}${short}</span>`;
 }
 
 function lobbyView() {
@@ -776,25 +796,24 @@ function lobbyView() {
   const d = el('div', 'screen lobby');
   d.innerHTML = `
     <div class="lbar">
-      <button class="iconbtn" id="leave" aria-label="離開房間">◀</button>
-      <div class="roomtag">${NET.solo ? '🤖 單人模式' : `房號<b>${esc(NET.code)}</b>`}</div>
-      ${NET.solo ? '<span class="iconbtn ghost"></span>' : '<button class="iconbtn" id="share" aria-label="邀請朋友">📤</button>'}
+      <button class="iconbtn" id="leave" aria-label="離開房間">${gl('back')}</button>
+      <div class="roomtag">${NET.solo ? ui('robot') + '單人遊戲' : `房號<b>${esc(NET.code)}</b>`}</div>
+      ${NET.solo ? '' : `<button class="iconbtn" id="share" aria-label="邀請朋友">${gl('share')}</button>`}
     </div>
-    <section class="panel seats">${[0, 1, 2, 3].map(seatHTML).join('')}<p class="seathint">👆 點自己的頭像可以換角色</p></section>
+    <section class="panel seats">${[0, 1, 2, 3].map(seatHTML).join('')}<p class="seathint">點自己的角色可以更換</p></section>
     ${isHost && hasBot ? `<div class="lvl">電腦強度<div class="seg">${BOT_LEVELS.map((n, i) => `<button class="lv${i === NET.level ? ' on' : ''}" data-l="${i}">${n}</button>`).join('')}</div></div>` : ''}
-    ${isHost ? `${ribbon(enough ? (NET.cat ? CATS.find(c => c.id === NET.cat).emoji + ' ' + CATS.find(c => c.id === NET.cat).name : '選擇分類') : '至少 2 人才能開始', 'blue')}
-      ${NET.cat ? `<button class="cback">◀ 全部分類</button>
-      <section class="games">${GAMES.filter(g => inCat(g, NET.cat)).map(g => `
+    ${isHost ? `${NET.cat ? `<div class="chead"><button class="iconbtn cback" aria-label="全部分類">${gl('back')}</button>${ribbon(CATS.find(c => c.id === NET.cat).name, 'blue')}</div>` : ribbon(enough ? '選擇遊戲分類' : '至少 2 人才能開始', 'blue')}
+      ${NET.cat ? `<section class="games">${GAMES.filter(g => inCat(g, NET.cat)).map(g => `
         <button class="gcard" data-g="${g.id}" style="--g:${g.color}" ${enough ? '' : 'disabled'}>
-          <span class="gico" style="--ix:${GAME_ICON.indexOf(g.id) % 4};--iy:${Math.floor(GAME_ICON.indexOf(g.id) / 4)}"></span><b>${g.name}</b><span class="tag">${g.tag}</span>${recChip(g)}
+          ${gico(g)}<b>${g.name}</b>${recChip(g) || `<span class="tag">${g.tag}</span>`}
         </button>`).join('')}
       </section>` : `<section class="cats">${CATS.map(c => `
         <button class="ccard" data-c="${c.id}" style="--g:${c.color};--bg:${c.bg};--bd:${c.bd};--tc:${c.tc};--sc:${c.sc};${c.art}" ${enough ? '' : 'disabled'}>
           <span class="cart"></span><b class="cname">${c.name}</b><small class="csub">${GAMES.filter(g => inCat(g, c.id)).length} 款・${c.desc}</small>
         </button>`).join('')}
       </section>`}` : `
-      <section class="panel waiting"><div class="spin">🎲</div><p>等房主選遊戲…</p></section>`}
-    ${!NET.solo && NET.players.length < 4 ? '<p class="tip">把房號告訴朋友,或按 📤 分享邀請連結</p>' : ''}`;
+      <section class="panel waiting"><div class="spin">${ui('dice')}</div><p>等房主選遊戲…</p></section>`}
+    ${!NET.solo && NET.players.length < 4 ? '<p class="tip">把房號告訴朋友,或按右上角分享邀請連結</p>' : ''}`;
   app.appendChild(d);
 
   const sh = $('#share', d);
@@ -818,9 +837,9 @@ function lobbyView() {
   if (reopen) openPicker();
 
   // 內容比螢幕長時,提示「往下滑還有更多遊戲」
-  const hint = el('button', 'scrollhint', '▼ 還有更多遊戲');
+  const hint = el('button', 'scrollhint', gl('down') + (NET.cat ? '還有更多遊戲' : '還有更多分類'));
   d.appendChild(hint);
-  const upd = () => { hint.classList.toggle('on', d.scrollHeight - d.scrollTop - d.clientHeight > 24 && !!$('.gcard', d)); };
+  const upd = () => { hint.classList.toggle('on', isHost && d.scrollHeight - d.scrollTop - d.clientHeight > 24 ); };
   hint.addEventListener('click', () => d.scrollBy({ top: d.clientHeight * 0.7, behavior: 'smooth' }));
   d.addEventListener('scroll', upd);
   setTimeout(upd, 50);
@@ -856,7 +875,7 @@ async function shareRoom() {
   catch (e) { toast('房號:' + NET.code); }
 }
 
-function busyView() { waitCard('🎮', '大家正在玩一局<br>下一局就能一起玩囉!', '🚪 離開房間'); }
+function busyView() { waitCard(ui('dice'), '大家正在玩一局<br>下一局就能一起玩囉!', '離開房間'); }
 
 /* ---------- 規則說明 ---------- */
 function introView(g) {
@@ -867,14 +886,14 @@ function introView(g) {
   d.style.setProperty('--g', g.color);
   d.innerHTML = `
     <div class="icard">
+      <div class="ihero">${gico(g)}</div>
       ${ribbon(g.name)}
-      <div class="iico"><span>${g.emoji}</span></div>
-      <span class="tag">${g.tag}</span>
+      <p class="idesc">${g.desc}</p>
       <ol class="rules">${g.rules.map((r, i) => `<li><i>${i + 1}</i><span>${r}</span></li>`).join('')}</ol>
       <div class="players small-chips"></div>
-      ${isHost ? '<button class="btn big green go"><span class="bi">▶</span><span class="bt">開始遊戲</span></button><button class="btn white sm toback">◀ 換遊戲</button>'
-    : '<p class="waittxt"><span class="spin-s">⏳</span> 等房主按開始…</p>'}
-    </div>`;
+    </div>
+    <div class="ibar">${isHost ? `<button class="iconbtn toback" aria-label="換遊戲">${gl('back')}</button><button class="btn big green go"><span class="bi">${gl('play')}</span><span class="bt">開始遊戲</span></button>`
+    : `<p class="waittxt"><span class="spin-s">${ui('glass')}</span> 等房主按開始…</p>`}</div>`;
   app.appendChild(d);
   introPlayers();
   if (isHost && g.opts) g.opts(d);
@@ -899,7 +918,10 @@ function exitBtn() {
     e.stopPropagation();
     if (armed) {
       clearTimeout(t);
-      if (NET.role === 'host') hostToLobby(); else leaveRoom();
+      // 等手指放開再換畫面:一按下就換的話,同一下會點到新畫面同位置的「離開房間」,直接跳回首頁
+      let left = false;
+      const go = () => { if (left) return; left = true; setTimeout(() => { if (!b.isConnected) return; if (NET.role === 'host') hostToLobby(); else leaveRoom(); }, 60); };
+      addEventListener('pointerup', go, { once: true }); addEventListener('pointercancel', go, { once: true });
       return;
     }
     armed = true;
@@ -957,7 +979,7 @@ function playView(m) {
       if (chip) chip.classList.add('bump');
     },
     countdown(n) {
-      v.stage(n > 0 ? `<div class="big cdn pulse">${n}</div>` : '<div class="big cdn go">GO!</div>');
+      v.stage(cdHTML(n));
       if (n > 0) SFX.tick(); else SFX.go();
     },
     pop(text, neg) {
@@ -990,38 +1012,40 @@ function resultsView(m) {
   const isHost = NET.role === 'host';
   const sc = m.players.map(s => m.scores[s]);
   const order = m.players.map(s => ({ s, v: m.scores[s] })).sort((a, b) => b.v - a.v);
-  const medal = v => ['🥇', '🥈', '🥉', '🎀'][sc.filter(x => x > v).length];
+  const medal = v => ui(['medal1', 'medal2', 'medal3', 'rosette'][sc.filter(x => x > v).length]);
   const iWon = m.winners.includes(NET.mySlot);
   if (iWon) store.set('wins', store.get('wins', 0) + 1);
   const rec = recordResult(m);
   if (rec) cloudSync();
   const tb = statsTotal(getStats()).w - (rec && rec.r === 'w' ? 1 : 0);
   const tierUp = rec && rec.r === 'w' && tierOf(tb + 1) > tierOf(tb) ? TIERS[tierOf(tb + 1)] : null;
-  const title = m.winners.length === 0 ? '沒有贏家 😆'
-    : m.winners.length > 1 ? `平手!${m.winners.map(s => PLAYERS[s].emoji).join(' ')} 都贏了`
+  const stand = order.slice().sort((a, b) => m.winners.includes(b.s) - m.winners.includes(a.s)); // 頒獎台:贏家站最高
+  const title = m.winners.length === 0 ? '這一局沒有贏家'
+    : m.winners.length > 1 ? `${m.winners.map(s => PLAYERS[s].emoji).join(' ')} 一起獲勝!`
       : `${PLAYERS[m.winners[0]].emoji} ${esc(pinfo(m.winners[0]).name)} 獲勝!`;
 
   const d = el('div', 'screen result');
   d.innerHTML = `
-    <div class="rhead"><div class="sunburst${iWon ? '' : ' dim'}"></div><div class="trophy">${iWon ? '🏆' : m.winners.length ? '👏' : '🤪'}</div></div>
-    ${ribbon(iWon ? '勝利!' : '遊戲結束', iWon ? 'gold' : 'blue')}
-    <h1 class="rtitle">${title}</h1>
-    ${iWon ? '<p class="youwin">你好棒!獲得一顆 ⭐</p>' : ''}
-    ${tierUp ? `<p class="tierup">🎉 升級為 ${tierUp.e} ${tierUp.n}!</p>` : ''}
-    ${rec ? `<p class="myrec">我的${g.emoji}${g.name}戰績:${rec.x.w} 勝 / ${rec.x.p} 場 · 勝率 ${pct(rec.x.w, rec.x.p)}</p>` : ''}
+    <div class="rtitle3" role="img" aria-label="${iWon ? '勝利' : '遊戲結束'}" style="--n:${!m.winners.length ? 3 : m.winners.length > 1 && iWon ? 2 : iWon ? 0 : 1}"></div>
+    <div class="podium"><div class="rays${iWon ? '' : ' dim'}"></div><div class="pbase">${[[50, 79, 138], [26.1, 64.5, 116], [73.9, 54.5, 116]].map(([px, by, h], k) => (stand[k] ? `
+      <div class="pwho p${k}" style="--px:${px};--h:calc(${h}px * var(--ps, 1));--by:${by};animation-delay:${[.5, .3, .15][k]}s">${k === 0 && m.winners.length ? ui('crown') : ''}${PLAYERS[stand[k].s].full}</div>` : '')).join('')}</div></div>
+    <h1 class="rname1">${title}</h1>
+    ${iWon ? `<p class="youwin">${ui('star')}獲得一顆星星</p>` : ''}
+    ${tierUp ? `<p class="tierup">${ui('tier' + TIERS.indexOf(tierUp))}升級為${tierUp.n}!</p>` : ''}
+    ${rec ? `<p class="myrec">我的${g.name}戰績:${rec.x.w} 勝 / ${rec.x.p} 場 · 勝率 ${pct(rec.x.w, rec.x.p)}</p>` : ''}
     <div class="ranks">${order.map(({ s, v }, k) => {
     const p = pinfo(s);
     return `<div class="rank${s === NET.mySlot ? ' mine' : ''}" style="--c:${p.color};animation-delay:${k * 0.12}s">
         <span class="medal">${medal(v)}</span><span class="remo">${p.emoji}</span><span class="rname">${esc(p.name)}</span>
-        <span class="rsc">${v} 分</span><span class="rstar">⭐${m.stars[s] || 0}</span>
+        <span class="rsc">${v}<small>分</small></span><span class="rstar">${ui('star')}${m.stars[s] || 0}</span>
       </div>`;
   }).join('')}
     </div>
-    <div class="rbtns">${isHost ? `
-      <button class="btn big green again"><span class="bi">🔁</span><span class="bt">再玩一次</span></button>
-      <button class="btn big blue other"><span class="bi">🎲</span><span class="bt">選其他遊戲</span></button>` : `
-      <p class="waittxt"><span class="spin-s">⏳</span> 等房主決定下一局…</p>
-      <button class="btn white sm leave">🚪 離開房間</button>`}
+    <div class="rbtns${isHost ? '' : ' guest'}">${isHost ? `
+      <button class="btn big blue other"><span class="bi">${ui('dice')}</span><span class="bt">換遊戲</span></button>
+      <button class="btn big green again"><span class="bi">${ui('replay')}</span><span class="bt">再玩一次</span></button>` : `
+      <p class="waittxt"><span class="spin-s">${ui('glass')}</span> 等房主決定下一局…</p>
+      <button class="btn white sm leave">離開房間</button>`}
     </div>`;
   app.appendChild(d);
   if (isHost) {
@@ -1042,16 +1066,17 @@ function statsView() {
   const lost = tot.p - tot.w - tot.d;
   const rows = GAMES.map(g => ({ g, x: st.g[g.id] || { p: 0, w: 0, d: 0 } }))
     .sort((a, b) => (b.x.p > 0) - (a.x.p > 0) || (b.x.w / (b.x.p || 1)) - (a.x.w / (a.x.p || 1)) || b.x.w - a.x.w);
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['medal1', 'medal2', 'medal3'].map(ui);
   const mark = { w: ['勝', 'w'], l: ['敗', 'l'], d: ['平', 'd'] };
   const d = el('div', 'screen stats');
   d.innerHTML = `
-    ${ribbon('我的戰績', 'gold')}
+    <div class="shdr"><button class="iconbtn shome" aria-label="回首頁">${gl('back')}</button>${ribbon('我的戰績', 'gold')}</div>
     <div class="tiercard">
-      <div class="tem">${tier.e}</div>
+      <div class="tem">${ui('tier' + ti)}</div>
       <div class="tinfo"><b>${tier.n}</b>
         <div class="tbarx"><i style="width:${nx ? Math.min(100, (tot.w - tier.w) / (nx.w - tier.w) * 100) : 100}%"></i></div>
-        <small>${nx ? `再贏 ${nx.w - tot.w} 場升 ${nx.e} ${nx.n}` : '已經是最高等級!'}</small></div>
+        <small>${nx ? `再贏 ${nx.w - tot.w} 場升上${nx.n}` : '已經是最高等級!'}</small></div>
+      <div class="troad">${TIERS.map((t, i) => `<span class="${i > ti ? 'no' : i === ti ? 'now' : ''}">${ui('tier' + i)}${t.n}</span>`).join('')}</div>
     </div>
     <div class="sgrid">
       <div><b>${tot.p}</b><small>總場次</small></div>
@@ -1059,27 +1084,27 @@ function statsView() {
       <div><b>${pct(tot.w, tot.p)}</b><small>勝率</small></div>
       <div><b>${st.best}</b><small>最高連勝</small></div>
     </div>
-    <p class="ssub">${tot.w} 勝 · ${lost} 敗 · ${tot.d} 平手${st.streak > 1 ? ` · 目前連勝 🔥${st.streak}` : ''}</p>
-    <h2 class="shead">🏆 遊戲排名(依勝率)</h2>
+    <p class="ssub">${tot.w} 勝 · ${lost} 敗 · ${tot.d} 平手${st.streak > 1 ? ` · 目前 ${st.streak} 連勝` : ''}</p>
+    <h2 class="shead">${ui('trophy')}遊戲排名(依勝率)</h2>
     <div class="glist">${rows.map(({ g, x }, k) => `
       <div class="grow${x.p ? '' : ' none'}">
-        <span class="gk">${x.p ? medals[k] || k + 1 : '·'}</span>
-        <span class="ge">${g.emoji}</span><span class="gn">${g.name}</span>
+        <span class="gk">${x.p ? medals[k] || k + 1 : ''}</span>
+        <span class="ge">${gico(g)}</span><span class="gn">${g.name}</span>
         <span class="gw">${x.p ? `${x.w}勝 / ${x.p}場` : '還沒玩過'}</span>
         <b class="gp">${pct(x.w, x.p)}</b>
       </div>`).join('')}</div>
-    ${recList().length ? `<h2 class="shead">⏱ 我的最佳紀錄</h2><div class="reclist">${recList().map(r => `<div class="recrow"><span class="ge">${r.g.emoji}</span><span class="gn">${r.g.name}</span><small>${r.label}</small><b>${r.text}</b></div>`).join('')}</div>` : ''}
-    <h2 class="shead">📜 最近紀錄</h2>
+    ${recList().length ? `<h2 class="shead">${ui('watch')}我的最佳紀錄</h2><div class="reclist">${recList().map(r => `<div class="recrow"><span class="ge">${gico(r.g)}</span><span class="gn">${r.g.name}</span><small>${r.label}</small><b>${r.text}</b></div>`).join('')}</div>` : ''}
+    <h2 class="shead">${ui('scroll')}最近紀錄</h2>
     <div class="llist">${st.log.length ? st.log.slice(0, 10).map(e => {
     const g = GAME[e.g], dt = new Date(e.t);
-    return `<div class="lrow"><i class="lm ${mark[e.r][1]}">${mark[e.r][0]}</i><span>${g ? g.emoji + g.name : e.g}</span>
+    return `<div class="lrow"><i class="lm ${mark[e.r][1]}">${mark[e.r][0]}</i>${g ? `<span class="ge">${gico(g)}</span>` : ''}<span>${g ? g.name : esc(e.g)}</span>
         <small>${e.m === 's' ? '對電腦' : e.n ? `${e.n + 1} 人房` : '房間'} · ${dt.getMonth() + 1}/${dt.getDate()}</small></div>`;
   }).join('') : '<p class="lempty">還沒有紀錄,去玩一場吧!</p>'}</div>
     <p class="snote">${CLOUD_URL ? '戰績會同步到雲端,別人也能查到你。' : '戰績只存在這支手機裡;換手機或清除瀏覽器資料就會歸零。'}</p>
-    <div class="sbtns">${CLOUD_URL ? '<button class="btn big green cloud"><span class="bi">🌐</span><span class="bt">全部玩家</span></button>' : ''}<button class="btn big blue back"><span class="bi">◀</span><span class="bt">回首頁</span></button>
+    <div class="sbtns">${CLOUD_URL ? `<button class="btn big green cloud"><span class="bi">${gl('globe')}</span><span class="bt">全部玩家排行</span></button>` : ''}<button class="btn big blue back"><span class="bi">${gl('back')}</span><span class="bt">回首頁</span></button>
       ${tot.p ? '<button class="btn white sm reset">清除戰績</button>' : ''}</div>`;
   app.appendChild(d);
-  $('.back', d).addEventListener('click', () => home());
+  $$('.back, .shome', d).forEach(b => b.addEventListener('click', () => home()));
   const cb = $('.cloud', d);
   if (cb) cb.addEventListener('click', () => cloudView());
   const rs = $('.reset', d);
@@ -1101,12 +1126,12 @@ async function cloudView(pid) {
   resetView();
   app.innerHTML = '';
   const d = el('div', 'screen stats');
-  d.innerHTML = `${ribbon('玩家戰績', 'gold')}<p class="lempty"><span class="spin-s">⏳</span> 讀取中…</p>`;
+  d.innerHTML = `${ribbon('玩家戰績', 'gold')}<p class="lempty"><span class="spin-s">${ui('glass')}</span> 讀取中…</p>`;
   app.appendChild(d);
   let all = null;
   try { all = await (await fetch(CLOUD_URL + '/players.json')).json() || {}; } catch (e) { /* 下面顯示失敗 */ }
   if (!d.isConnected) return;
-  const back = () => `<div class="sbtns"><button class="btn big blue back"><span class="bi">◀</span><span class="bt">${pid ? '回排行榜' : '回我的戰績'}</span></button></div>`;
+  const back = () => `<div class="sbtns"><button class="btn big blue back"><span class="bi">${gl('back')}</span><span class="bt">${pid ? '回排行榜' : '回我的戰績'}</span></button></div>`;
   const bind = () => $('.back', d).addEventListener('click', () => (pid ? cloudView() : statsView()));
   if (!all) { d.innerHTML = `${ribbon('玩家戰績', 'gold')}<p class="lempty">連不上雲端,晚點再試試</p>${back()}`; return bind(); }
   const mark = { w: ['勝', 'w'], l: ['敗', 'l'], d: ['平', 'd'] };
@@ -1116,27 +1141,27 @@ async function cloudView(pid) {
     const log = Object.values(x.log || {});
     d.innerHTML = `${ribbon(esc(x.name), 'gold')}
       <div class="tiercard"><div class="tem"><img src="assets/chars/head_${c.id}.png" alt="" style="height:1.1em"></div>
-        <div class="tinfo"><b>${TIERS[tierOf(x.w)].e} ${TIERS[tierOf(x.w)].n}</b><small>${x.w} 勝 · ${lost} 敗 · ${x.d} 平 · 最高連勝 ${x.best || 0}</small></div></div>
+        <div class="tinfo"><b>${ui('tier' + tierOf(x.w))}${TIERS[tierOf(x.w)].n}</b><small>${x.w} 勝 · ${lost} 敗 · ${x.d} 平 · 最高連勝 ${x.best || 0}</small></div></div>
       <div class="sgrid"><div><b>${x.p}</b><small>總場次</small></div><div><b>${x.w}</b><small>勝場</small></div><div><b>${pct(x.w, x.p)}</b><small>勝率</small></div><div><b>${x.best || 0}</b><small>最高連勝</small></div></div>
-      <h2 class="shead">🎮 各遊戲</h2>
-      <div class="glist">${rows.map(g => { const y = x.g[g.id]; return `<div class="grow"><span class="ge">${g.emoji}</span><span class="gn">${g.name}</span><span class="gw">${y.w}勝 / ${y.p}場</span><b class="gp">${pct(y.w, y.p)}</b></div>`; }).join('') || '<p class="lempty">還沒有紀錄</p>'}</div>
-      <h2 class="shead">📜 最近對戰</h2>
+      <h2 class="shead">${ui('dice')}各遊戲</h2>
+      <div class="glist">${rows.map(g => { const y = x.g[g.id]; return `<div class="grow"><span class="ge">${gico(g)}</span><span class="gn">${g.name}</span><span class="gw">${y.w}勝 / ${y.p}場</span><b class="gp">${pct(y.w, y.p)}</b></div>`; }).join('') || '<p class="lempty">還沒有紀錄</p>'}</div>
+      <h2 class="shead">${ui('scroll')}最近對戰</h2>
       <div class="llist">${log.map(e => { const g = GAME[e.g], dt = new Date(e.t), o = e.o ? Object.values(e.o) : [];
-        return `<div class="lrow"><i class="lm ${(mark[e.r] || mark.d)[1]}">${(mark[e.r] || mark.d)[0]}</i><span>${g ? g.emoji + g.name : esc(e.g)}${o.length ? ' · 對 ' + o.map(esc).join('、') : ''}</span><small>${dt.getMonth() + 1}/${dt.getDate()}</small></div>`; }).join('') || '<p class="lempty">還沒有紀錄</p>'}</div>
+        return `<div class="lrow"><i class="lm ${(mark[e.r] || mark.d)[1]}">${(mark[e.r] || mark.d)[0]}</i>${g ? `<span class="ge">${gico(g)}</span>` : ''}<span>${g ? g.name : esc(e.g)}${o.length ? ' · 對 ' + o.map(esc).join('、') : ''}</span><small>${dt.getMonth() + 1}/${dt.getDate()}</small></div>`; }).join('') || '<p class="lempty">還沒有紀錄</p>'}</div>
       ${back()}`;
     return bind();
   }
   const list = Object.entries(all).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.w - a.w || b.p - a.p);
   d.innerHTML = `${ribbon('全部玩家', 'gold')}
-    <input class="csearch" type="search" maxlength="8" placeholder="🔍 輸入名字查詢" style="width:calc(100% - 20px);margin:0 10px;padding:10px 14px;border:3px solid var(--ink);border-radius: 999px;font:inherit;font-weight:800">
+    <input class="csearch" type="search" maxlength="8" placeholder="輸入名字查詢">
     <div class="glist clist"></div>
     <p class="snote">共 ${list.length} 位玩家 · 點名字看詳細戰績</p>
-    <div class="sbtns"><button class="btn big blue back"><span class="bi">◀</span><span class="bt">回我的戰績</span></button></div>`;
+    <div class="sbtns"><button class="btn big blue back"><span class="bi">${gl('back')}</span><span class="bt">回我的戰績</span></button></div>`;
   const box = $('.clist', d);
   const draw = q => {
     const rs = list.filter(x => !q || String(x.name).includes(q));
     box.innerHTML = rs.map((x, k) => { const c = CHARS[x.ch] || CHARS[0];
-      return `<div class="grow" data-id="${x.id}" style="cursor:pointer"><span class="gk">${!q && k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1}</span><span class="ge"><img src="assets/chars/head_${c.id}.png" alt="" style="height:1.4em;vertical-align:middle"></span><span class="gn">${esc(x.name)}${x.id === myPid() ? '(我)' : ''}</span><span class="gw">${x.w}勝 / ${x.p}場</span><b class="gp">${pct(x.w, x.p)}</b></div>`; }).join('') || '<p class="lempty">找不到這位玩家</p>';
+      return `<div class="grow" data-id="${x.id}" style="cursor:pointer"><span class="gk">${!q && k < 3 ? ui('medal' + (k + 1)) : k + 1}</span><span class="ge"><img src="assets/chars/head_${c.id}.png" alt="" style="height:1.4em;vertical-align:middle"></span><span class="gn">${esc(x.name)}${x.id === myPid() ? '(我)' : ''}</span><span class="gw">${x.w}勝 / ${x.p}場</span><b class="gp">${pct(x.w, x.p)}</b></div>`; }).join('') || '<p class="lempty">找不到這位玩家</p>';
     $$('.grow', box).forEach(r => r.addEventListener('click', () => cloudView(r.dataset.id)));
   };
   draw('');
@@ -1144,15 +1169,13 @@ async function cloudView(pid) {
   bind();
 }
 
-function confetti() {
-  const bits = ['🎉', '⭐', '💙', '🍀', '🍬', '✨', '🎈'];
-  for (let i = 0; i < 28; i++) {
-    const c = el('div', 'confetti', pick(bits));
-    c.style.left = Math.random() * 100 + 'vw';
-    c.style.animationDuration = 2 + Math.random() * 2.5 + 's';
-    c.style.animationDelay = Math.random() * 0.8 + 's';
+function confetti() { // 彩色紙片(用 transform 動,手機比較順)
+  const cs = ['#ff5d6c', '#ffd23f', '#4fb8ff', '#6fdc7a', '#a884ff', '#ff8fd0'];
+  for (let i = 0; i < 46; i++) {
+    const c = el('div', 'confetti' + (i % 4 === 0 ? ' r' : ''));
+    c.style.cssText = `left:${Math.random() * 100}vw;--cc:${pick(cs)};--dx:${rand(-70, 70)}px;--ax:${(Math.random() * 2 - 1).toFixed(2)};animation-duration:${(2.2 + Math.random() * 2.4).toFixed(2)}s;animation-delay:${(Math.random() * .9).toFixed(2)}s`;
     document.body.appendChild(c);
-    setTimeout(() => c.remove(), 5500);
+    setTimeout(() => c.remove(), 5800);
   }
 }
 
@@ -2298,7 +2321,7 @@ function canvasStage(V, aspect, fill) {
     if (ms) setTimeout(() => { if (tok === ovTok) ov.classList.remove('on'); }, ms);
   };
   V.countdown = n => {
-    C.overlay(n > 0 ? `<div class="big cdn pulse">${n}</div>` : '<div class="big cdn go">GO!</div>', n > 0 ? 0 : 700);
+    C.overlay(cdHTML(n), n > 0 ? 0 : 700);
     if (n > 0) SFX.tick(); else SFX.go();
   };
   return C;
@@ -3878,7 +3901,7 @@ function vBomb(V) {
       ctx.save();
       ctx.globalAlpha = 1 - age / f.life;
       if (f.text) {
-        ctx.font = `900 ${0.42}px "Fredoka","Noto Sans TC",sans-serif`;
+        ctx.font = `900 ${0.42}px "Fredoka","Chiron GoRound TC",sans-serif`;
         ctx.textAlign = 'center';
         ctx.lineWidth = 0.1; ctx.strokeStyle = '#1f3864'; ctx.fillStyle = '#fff';
         ctx.strokeText(f.text, f.x, f.y - age / 900);
@@ -4683,7 +4706,7 @@ function vFlood(V) {
   palEl.addEventListener('pointerdown', e => { const b = e.target.closest('.fc'); if (b) { e.preventDefault(); pickColor(+b.dataset.c); } });
 
   V.countdown = k => { // 倒數顯示在棋盤上,不要蓋掉上面的對手區
-    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.innerHTML = cdHTML(k);
     cover.classList.add('on');
     if (k > 0) SFX.tick(); else SFX.go();
   };
@@ -5602,7 +5625,7 @@ function busGame() {
     if (win) {
       store.set('busMax', Math.max(realMax(), level + 1));
       SFX.win(); confetti(); buzz([60, 60, 120]);
-      ov.innerHTML = `<div class="bgcard"><div class="bgbig">🎉</div><h2>第 ${level} 關 過關!</h2><p>開走了 ${G.buses.length} 台公車 · 載了 ${G.buses.reduce((t, b) => t + b.cap, 0)} 位乘客</p>
+      ov.innerHTML = `<div class="bgcard"><div class="bgbig">${ui('popper')}</div><h2>第 ${level} 關 過關!</h2><p>開走了 ${G.buses.length} 台公車 · 載了 ${G.buses.reduce((t, b) => t + b.cap, 0)} 位乘客</p>
         <button class="btn big green bgnext"><span class="bi">▶</span><span class="bt">下一關</span></button><button class="btn white sm bgagain">再玩一次</button></div>`;
     } else {
       SFX.bad(); buzz([100, 60, 160]);
@@ -5851,7 +5874,7 @@ function busGame() {
     if (!G || G.level !== level) start(level);
     G.state = 'menu';
     lvEl.textContent = level;
-    ov.innerHTML = `<div class="bgcard"><div class="bgbig">🚌</div><h2>公車大塞車</h2>
+    ov.innerHTML = `<div class="bgcard"><div class="bgbig">${ui('bus')}</div><h2>公車大塞車</h2>
       <p>點公車,它會往箭頭的方向開出停車場(被擋住會彈回來),停進上面的候車格;排隊的乘客會坐上<b>同顏色</b>的公車!<br>候車格塞滿、又沒人能上車就輸了</p>
       <div class="bglvsel"><button class="bgprev" ${level <= 1 ? 'disabled' : ''}>‹</button><span>第 <b>${level}</b> 關<i class="bgtier" data-t="${G.tier}">${G.tier}</i></span><button class="bgnextlv" ${level >= maxLv() ? 'disabled' : ''}>›</button></div>
       ${unlocked() ? `<div class="bgjumprow"><input class="bgjump" type="number" inputmode="numeric" min="1" max="999" value="${level}" aria-label="跳到第幾關"><button class="btn white sm bgjumpgo">跳關</button></div>` : ''}
@@ -6292,7 +6315,7 @@ function pkView3D(LD, L, host) {
   g.save(); g.translate(L.spot.x, L.spot.y);
   g.font = '900 1.5px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.9)';
   g.fillText('P', 0, L.spot.rev ? -0.45 : 0.05);
-  if (L.spot.rev) { g.font = '900 0.62px "Noto Sans TC", sans-serif'; g.fillText('倒車入庫', 0, 0.75); }
+  if (L.spot.rev) { g.font = '900 0.62px "Chiron GoRound TC", sans-serif'; g.fillText('倒車入庫', 0, 0.75); }
   g.restore();
   const gtex = new THREE.CanvasTexture(gcv);
   gtex.colorSpace = THREE.SRGBColorSpace;
@@ -6387,7 +6410,7 @@ function pkView3D(LD, L, host) {
     thiefObj = model('Van', -50, -50, 0, { paint: new THREE.MeshStandardMaterial({ color: '#ff6fae', roughness: 0.3 }) });
     const c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = 256; c.height = 64;
-    x.font = '900 34px "Noto Sans TC", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 34px "Chiron GoRound TC", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.lineWidth = 8; x.strokeStyle = '#1f2433'; x.strokeText('🛒 搶位阿姨', 128, 34); x.fillStyle = '#ff6fae'; x.fillText('🛒 搶位阿姨', 128, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
@@ -6414,7 +6437,7 @@ function pkView3D(LD, L, host) {
     if (label) {
       const c = document.createElement('canvas'), x = c.getContext('2d');
       c.width = 256; c.height = 64;
-      x.font = '900 34px "Noto Sans TC", Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '900 34px "Chiron GoRound TC", Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.lineWidth = 8; x.strokeStyle = '#1f2433'; x.strokeText(label, 128, 34); x.fillStyle = color; x.fillText(label, 128, 34);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
@@ -6823,7 +6846,7 @@ function parkGame() {
     <div class="pkpadw"></div>`;
   app.appendChild(scr);
   const stage = $('.pkstage', scr), ov = $('.pkov', scr), padW = $('.pkpadw', scr), tipEl = $('.pktip', scr);
-  ov.innerHTML = '<div class="bgcard"><div class="bgbig">🅿️</div><h2>停車大師</h2><p>載入 3D 停車場中…</p></div>';
+  ov.innerHTML = '<div class="bgcard"><div class="bgbig">' + ui('glass') + '</div><h2>停車大師</h2><p>載入 3D 停車場中…</p></div>';
   ov.classList.add('on');
   function start(n, quiet) {
     level = n;
@@ -6866,7 +6889,7 @@ function parkGame() {
   function showMenu() {
     if (sess) sess.stop();
     const s = stars(), mx = maxLv(), total = s.reduce((a, b) => a + (b || 0), 0);
-    ov.innerHTML = `<div class="bgcard pkmenuc"><h2>🅿️ 停車大師</h2>
+    ov.innerHTML = `<div class="bgcard pkmenuc"><h2>停車大師</h2>
       <p>左邊搖桿指向要去的方向(上下左右是畫面上的方向),右邊按「前進」或「倒車」,把車停進<b>發光的格子</b>!撞車、撞鴨子會扣時間 🦆</p>
       <div class="pkgrid">${Array.from({ length: NL }, (_, i) => { const n = i + 1, lock = n > mx; return `<button class="pkl${lock ? ' lock' : ''}${n === level ? ' cur' : ''}" data-n="${n}" ${lock ? 'disabled' : ''}><b>${lock ? '🔒' : n}</b><small>${lock ? '' : '★'.repeat(s[i] || 0) + '☆'.repeat(3 - (s[i] || 0))}</small></button>`; }).join('')}</div>
       <p class="pktot">⭐ ${total} / ${NL * 3}</p>
@@ -6971,7 +6994,7 @@ function vParking(V) {
     }).join('');
   }
   V.countdown = k => {
-    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.innerHTML = cdHTML(k);
     cover.classList.add('on');
     if (k > 0) SFX.tick(); else SFX.go();
   };
@@ -7609,7 +7632,7 @@ function vSchulte(V) {
   gridEl.addEventListener('pointerdown', e => { const b = e.target.closest('.sch'); if (b) { e.preventDefault(); tap(b); } });
 
   V.countdown = k => { // 倒數顯示在方格上,先把數字蓋住(不能偷看)
-    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.innerHTML = cdHTML(k);
     cover.classList.add('on');
     if (k > 0) SFX.tick(); else SFX.go();
   };
@@ -8052,7 +8075,7 @@ function vTower(V) {
     ctx.textAlign = 'center';
     pops.forEach(p => {
       ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
-      ctx.font = '900 24px Fredoka, "Noto Sans TC", sans-serif';
+      ctx.font = '900 24px Fredoka, "Chiron GoRound TC", sans-serif';
       ctx.lineWidth = 5; ctx.strokeStyle = ink; ctx.fillStyle = p.col;
       const y = p.y - p.t * 40;
       ctx.strokeText(p.text, p.x, y); ctx.fillText(p.text, p.x, y);
@@ -8074,7 +8097,7 @@ function vTower(V) {
       const cols = [null, ['#fff3a0', '#ffc400'], ['#ffe38a', '#ff9d1a'], ['#ffd0a0', '#ff6a3d'], ['#ffc2e0', '#ff3d8e'], ['#e6c8ff', '#9b5cff']][b.mu];
       const g = ctx.createLinearGradient(0, -24, 0, 22);
       g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
-      ctx.font = `900 ${b.mu >= 4 ? 46 : 40}px Fredoka, "Noto Sans TC", sans-serif`;
+      ctx.font = `900 ${b.mu >= 4 ? 46 : 40}px Fredoka, "Chiron GoRound TC", sans-serif`;
       ctx.shadowColor = cols[1]; ctx.shadowBlur = 18;
       ctx.lineWidth = 9; ctx.strokeStyle = ink; ctx.strokeText(b.text, 0, 0);
       ctx.shadowBlur = 0;
@@ -8088,12 +8111,12 @@ function vTower(V) {
     const ps = 1 + ptsPulse * 0.28;
     ctx.save();
     ctx.translate(12, 36); ctx.scale(ps, ps);
-    ctx.font = '900 28px Fredoka, "Noto Sans TC", sans-serif';
+    ctx.font = '900 28px Fredoka, "Chiron GoRound TC", sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = ink; ctx.fillStyle = ptsPulse > 0.5 ? '#ffe066' : '#fff'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
     const ptxt = Math.round(shownPts) + ' 分';
     ctx.strokeText(ptxt, 0, 0); ctx.fillText(ptxt, 0, 0);
     ctx.restore();
-    ctx.font = '900 16px Fredoka, "Noto Sans TC", sans-serif';
+    ctx.font = '900 16px Fredoka, "Chiron GoRound TC", sans-serif';
     ctx.lineWidth = 4; ctx.strokeStyle = ink; ctx.fillStyle = '#dfe9ff'; ctx.textAlign = 'left';
     ctx.strokeText(fl + ' 層', 13, 58); ctx.fillText(fl + ' 層', 13, 58);
     if (combo > 0) { // 下一層完美會拿到的加乘
@@ -8102,11 +8125,11 @@ function vTower(V) {
       ctx.translate(bx0 + 34, 52); ctx.scale(pulse, pulse);
       ctx.fillStyle = combo >= 3 ? '#ff6a3d' : '#ffb400'; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-34, -11, 68, 22, 11); else ctx.rect(-34, -11, 68, 22); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '900 13px Fredoka, "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '900 13px Fredoka, "Chiron GoRound TC", sans-serif';
       ctx.fillText(`下一層 ×${nm}`, 0, 5);
       ctx.restore();
     }
-    ctx.font = '900 26px Fredoka, "Noto Sans TC", sans-serif';
+    ctx.font = '900 26px Fredoka, "Chiron GoRound TC", sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = ink; ctx.fillStyle = '#fff';
     if (endAt) {
       const left = Math.max(0, Math.ceil((endAt - performance.now()) / 1000));
@@ -8245,7 +8268,7 @@ function vG2048(V) {
   const W = 360, B = 340, me = V.me, N = 4;
   const C = canvasStage(V, 9 / 16, true), ctx = C.ctx;
   V.pad.innerHTML = '';
-  const ink = '#5a3a1e', FONT = '"Fredoka", "Noto Sans TC", sans-serif';
+  const ink = '#5a3a1e', FONT = '"Fredoka", "Chiron GoRound TC", sans-serif';
   let live = false, out = false, order = [], endAt = 0, rng = null, total = G2048.T;
   let grid, tiles, ghosts, score, mx, moveT, now = 0, parts = [], pops = [], lastSec = -1, WH = 640, shake = 0;
   const others = {}; // 每個座位:{ sc, mx, out }
@@ -9250,7 +9273,7 @@ function vFence(V) {
     }
     // 數字木牌 + 數字
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 ${Math.round(CS * 0.5)}px Fredoka, "Noto Sans TC", sans-serif`;
+    ctx.font = `900 ${Math.round(CS * 0.5)}px Fredoka, "Chiron GoRound TC", sans-serif`;
     for (let i = 0; i < n * n; i++) {
       if (clues[i] < 0) continue;
       const px = cx(i % n + 0.5), py = cy(Math.floor(i / n) + 0.5), cnt = slCellCount(g, ln, i);
@@ -9403,7 +9426,7 @@ function vFence(V) {
   quitB.addEventListener('click', () => { if (!live || !confirm('放棄這一局?這局就沒有分數喔')) return; live = false; clearTimeout(timerT); V.send({ e: 'quit' }); updBtns(); cover.innerHTML = '<div class="big">🏳️</div><div>你放棄了這一局</div><div class="small">等其他人…</div>'; cover.classList.add('on'); });
 
   V.countdown = k => { // 倒數顯示在棋盤上(先蓋住,不能偷看題目)
-    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.innerHTML = cdHTML(k);
     cover.classList.add('on');
     if (k > 0) SFX.tick(); else SFX.go();
   };
@@ -9826,7 +9849,7 @@ function vSolitaire(V) {
     timeEl.textContent = slTime(left); timeEl.classList.toggle('low', left <= 30);
   };
   V.countdown = k => {
-    cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>';
+    cover.innerHTML = cdHTML(k);
     cover.classList.add('on');
     if (k > 0) SFX.tick(); else SFX.go();
   };
@@ -10018,7 +10041,7 @@ function vGuess(V) {
   noteB.addEventListener('click', () => { noteMode = !noteMode; SFX.tap(); renderInput(); });
   goB.addEventListener('click', () => { if (!live || waiting || cur.length !== n) return; waiting = true; V.send({ e: 'g', d: cur }); renderInput(); });
   const tick = () => { const left = Math.max(0, T - (performance.now() - t0) / 1000); timeEl.textContent = slTime(left); timeEl.classList.toggle('low', left <= 20); };
-  V.countdown = k => { cover.innerHTML = k > 0 ? `<div class="big cdn pulse">${k}</div>` : '<div class="big cdn go">GO!</div>'; cover.classList.add('on'); if (k > 0) SFX.tick(); else SFX.go(); };
+  V.countdown = k => { cover.innerHTML = cdHTML(k); cover.classList.add('on'); if (k > 0) SFX.tick(); else SFX.go(); };
   V.on = m => {
     if (m.e === 'prep') {
       n = m.n; rd = m.rd; live = false; cur = ''; hist = []; notes = {}; waiting = false; clearInterval(timerT);
