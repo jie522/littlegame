@@ -2531,3 +2531,64 @@ body:has(.play-bubble) .sky { background: #7d78bd url(assets/bubble_bg.webp) 50%
   .play-nw { display: grid; grid-template: "top top" auto "stage pad" minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, .9fr); }
   .play-nw .topbar { grid-area: top; padding: 2px; } .play-nw .stage { grid-area: stage; } .play-nw .pad { grid-area: pad; justify-content: center; }
 }
+
+/* ===== 風鰩:浮島之歌(3D) ===== */
+#app:has(.play-wr) { width: 100%; }
+.qmenu { overflow-y: auto; touch-action: pan-y; }
+.qmenu .qcard { flex: none; margin: 34px auto 18px; } /* 選項變多:整個選單可以上下捲,標題緞帶不會被切掉 */
+.wrico { background: url(assets/wr_icon.webp) center/cover, linear-gradient(#2f74d8, #ffe0b0); }
+.play.play-wr { display: block; padding: 0; background: #16305c; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.wrc, .wrvig, .wrui { position: absolute; inset: 0; }
+.wrc canvas { display: block; width: 100% !important; height: 100% !important; }
+.wrvig { pointer-events: none; opacity: 0; background: radial-gradient(ellipse, transparent 48%, rgba(8, 14, 50, .72) 100%); }
+.wrhud, .wrseed, .wrdir, .wrstick, .wrboost { opacity: 0; pointer-events: none; transition: opacity .35s; }
+.fly .wrhud, .fly .wrseed, .fly .wrdir { opacity: 1; }
+.wrhud { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; }
+.wrx { pointer-events: auto; width: 42px; height: 42px; border-radius: 50%; background: rgba(10, 24, 62, .5); color: #fff; font-size: 1.05rem; }
+.play-wr:not(.fly) .wrx { pointer-events: none; }
+.wrsun { flex: 1; max-width: 260px; margin-right: 44px; height: 14px; position: relative; border-radius: 99px; background: rgba(10, 24, 62, .5); }
+.wrsun i { position: absolute; left: 2px; top: 2px; bottom: 2px; border-radius: 99px; background: linear-gradient(90deg, #ff7a4a, #ffe08a); }
+.wrsun b { position: absolute; left: calc(100% + 8px); top: -7px; font-size: 1.25rem; text-shadow: 0 1px 5px rgba(8, 20, 60, .8); }
+.wrsun.low i { background: #ff4f4f; animation: pulse .4s infinite alternate; }
+.free .wrsun { visibility: hidden; }
+.wrbells { margin-left: auto; display: flex; gap: 7px; }
+.wrbells i { width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px; background: rgba(10, 24, 62, .5); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); }
+.wrbells i.on { background: #ffe08a; box-shadow: 0 0 12px #ffc85a; }
+.wrseed { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 52px); text-shadow: 0 2px 8px rgba(8, 20, 60, .75); }
+.wrseed b { font-size: 2.3rem; line-height: 1; } .wrseed small { font-size: 1.1rem; margin-left: 4px; opacity: .85; }
+.wrseed.full b, .wrseed.full small { color: #ffe08a; opacity: 1; }
+.wrdir { position: absolute; left: 0; top: 0; }
+.wrdir i { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 2.5px solid #ffe08a; box-shadow: 0 0 9px rgba(255, 190, 80, .8); }
+.wrdir.bell i { border-color: #8fffe6; width: 42px; height: 42px; margin: -21px; box-shadow: 0 0 14px #5fffe0; }
+.wrdir.off i { border: none; box-shadow: none; width: 0; height: 0; margin: -13px 0 0 -8px; border-left: 24px solid #ffe08a; border-top: 13px solid transparent; border-bottom: 13px solid transparent; filter: drop-shadow(0 0 6px rgba(255, 180, 60, .9)); }
+.wrdir.off.bell i { border-left-color: #8fffe6; }
+.wrdir b { position: absolute; top: 22px; left: -40px; width: 80px; text-align: center; font-size: .82rem; text-shadow: 0 1px 5px rgba(8, 20, 60, .9); }
+.wrmsg { position: absolute; left: 50%; top: 21%; width: min(86%, 420px); transform: translate(-50%, -8px); text-align: center; font-size: 1.12rem; line-height: 1.6; text-shadow: 0 1px 3px #0c1c46, 0 2px 12px rgba(8, 20, 60, .9); opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; }
+.wrmsg.on { opacity: 1; transform: translate(-50%, 0); } .wrmsg b { font-size: 1.35rem; color: #ffe9b0; }
+.play-wr:not(.fly) .wrmsg, .play-wr:not(.fly) .wrcombo { display: none; }
+.wrcombo { position: absolute; left: 50%; bottom: 27%; transform: translateX(-50%); font-size: 1.5rem; color: #a6ffe9; text-shadow: 0 0 14px #28c8b0, 0 2px 6px #0c1c46; opacity: 0; pointer-events: none; }
+.wrcombo.on { animation: wrcombo 1.1s ease-out; }
+@keyframes wrcombo { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 18% { opacity: 1; transform: translateX(-50%) scale(1.12); } 100% { opacity: 0; transform: translateX(-50%) translateY(-26px); } }
+.wrstick { position: absolute; width: 124px; height: 124px; margin: -62px; border-radius: 50%; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); }
+.wrstick i { position: absolute; left: 38px; top: 38px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, .65); }
+.fly .wrstick.on { opacity: 1; transition: none; }
+.wrboost { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 14px); width: 92px; height: 92px; border-radius: 50%; color: #fff; }
+.fly .wrboost { opacity: 1; pointer-events: auto; }
+.wrboost svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: rgba(10, 24, 62, .42); stroke: rgba(255, 255, 255, .25); stroke-width: 7; }
+.wrboost .e { fill: none; stroke: #7fffe0; stroke-linecap: round; }
+.wrboost b { position: relative; font-size: 1.05rem; } .wrboost.on { transform: scale(.93); } .wrboost.on svg { fill: rgba(80, 230, 210, .5); }
+.wrui { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: max(26px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
+.fly .wrui { display: none; }
+.wrtitle { text-align: center; text-shadow: 0 2px 18px rgba(8, 30, 90, .75); margin-top: 3vh; }
+.wrtitle small { font-size: .9rem; } .wrtitle h1 { font-size: min(24vw, 6.2rem); line-height: 1.05; letter-spacing: .1em; margin-right: -.1em; } .wrtitle p { font-size: 1.35rem; letter-spacing: .3em; margin-right: -.3em; }
+.wrlist { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 9px; }
+.wrreg { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px 18px; border-radius: 18px; text-align: left; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 6px 18px rgba(8, 20, 60, .3); }
+.wrreg.r0 { background: linear-gradient(100deg, rgba(46, 108, 200, .88), rgba(232, 158, 84, .85)); } .wrreg.r1 { background: linear-gradient(100deg, rgba(78, 46, 130, .88), rgba(222, 96, 96, .85)); } .wrreg.r2 { background: linear-gradient(100deg, rgba(10, 24, 66, .9), rgba(34, 128, 128, .85)); }
+.wrreg b { font-size: 1.2rem; } .wrreg small { grid-row: 2; font-size: .86rem; } .wrreg span { grid-row: 1 / 3; grid-column: 2; font-size: 1.1rem; }
+.wrreg:disabled { filter: saturate(.35) brightness(.72); } .wrreg:active:not(:disabled) { transform: scale(.98); }
+.wrreg em, .wrst em { font-style: normal; color: rgba(255, 255, 255, .32); } .wrreg em.on, .wrst em.on { color: #ffe06a; }
+.wrrow { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr; gap: 8px; } .wrrow button { padding: 12px 4px; border-radius: 14px; background: rgba(10, 24, 62, .62); color: #fff; font-size: .95rem; }
+.wrload { margin: auto; font-size: 1.3rem; } 
+.wrcard { margin: auto; width: min(92%, 340px); display: flex; flex-direction: column; align-items: center; gap: 11px; padding: 24px 20px; border-radius: 26px; background: rgba(10, 24, 62, .78); text-align: center; }
+.wrcard h2 { font-size: 1.8rem; } .wrcard p { line-height: 1.75; } .wrcard p b { color: #ffe08a; font-size: 1.15em; } .wrcard .btn { width: 100%; justify-content: center; } .wrst { font-size: 3rem; line-height: 1; }
+@media (orientation: landscape) and (max-height: 560px) { .wrui { flex-direction: row; align-items: center; } .wrtitle { flex: 1; margin: 0; } .wrtitle h1 { font-size: 4.4rem; } .wrlist { flex: 1.15; gap: 6px; } .wrreg { padding: 7px 16px; } .wrrow button { padding: 9px 4px; } .wrcard { padding: 14px 18px; gap: 7px; } }
