@@ -10368,7 +10368,7 @@ function vBubble(V) {
       for (let i = 0; i < Math.min(10, all); i++) note(i + Math.min(3, res.combo - 1), 0.08);
       if (v === 9) { shake = 0.4; rings.push({ x: lx, y: ly, t: 0, r: 2.4, col: '#ffd25a' }); beep(90, 0.35, 'sawtooth', 0.12); buzz(40); } else buzz(Math.min(40, 8 + all * 3));
       cheer = T + 1;
-      const my = Math.min(8.4, ly + 0.2), mx = Math.max(1.7, Math.min(6.3, lx));
+      const my = Math.min(8.4, ly + 0.2), mx = Math.max(2.5, Math.min(5.5, lx)); // 靠邊時往中間移,字才不會被切到
       if (res.clear) say('全部清空!', 4, 5, 1.25, '#ffe14a');
       else if (all >= 6) say((all >= 14 ? '太神啦!' : all >= 9 ? '超厲害!' : '漂亮!') + ' ' + all + ' 顆', mx, my, 0.8, '#ffe14a');
       if (res.combo >= 2) say('連消 ×' + res.combo, mx, my + 0.95, 0.62, '#ffffff');
