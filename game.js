@@ -2382,6 +2382,8 @@ function keyCtl(cv, map) {
    座標:寬 240 x 高 320;平台種類 0 一般 1 尖刺 2 左輸送帶 3 右輸送帶 4 彈簧 5 會碎
    ========================================================= */
 const SHAFT = { W: 240, H: 320, PW: 16, PH: 20, LW: 60, LH: 8, TICK: 40 };
+/* 素材(tools/shaft_stitch.py):平台 2x4 格,每格 320x150 = 64x30 單位,平台表面在第 7 單位;特效 4 格:愛心、星星、撞擊、煙 */
+const SHAFT_PLATS = loadImg('assets/shaft_plats.webp'), SHAFT_BG = loadImg('assets/shaft_bg.webp'), SHAFT_SPIKES = loadImg('assets/shaft_spikes.webp'), SHAFT_FX = loadImg('assets/shaft_fx.webp');
 
 function hShaft(H) {
   const { W, PW, PH, LW, LH } = SHAFT, VH = SHAFT.H, dt = SHAFT.TICK / 1000;
@@ -2553,88 +2555,114 @@ function vShaft(V) {
   keyCtl(C.cv, { ArrowLeft: k(-1), ArrowRight: k(1), a: k(-1), d: k(1) });
 
   let prev = new Map(), cur = new Map(), prevP = new Map(), st = null, curAt = 0, hudTxt = '';
+  let scr = 0, rise = 0; // 背景已經捲了多少、最近一格捲多少
   const faceOf = new Map(), moving = new Map(); // 每位玩家目前面向哪邊、是不是在走
-  const fxs = [];
+  const fxs = [], squash = new Map(); // squash:哪個彈簧平台剛被踩、什麼時候
 
-  function drawPlat(x, y, w, type, now) {
-    if (type === 0) {
-      ctx.fillStyle = '#5fc46a'; C.rr(x, y, w, 8, 3);
-      ctx.fillStyle = '#a5ec9b'; ctx.fillRect(x + 3, y + 1.5, w - 6, 2);
-    } else if (type === 1) {
-      ctx.fillStyle = '#9aa3b8'; C.rr(x, y + 2, w, 6, 2);
-      ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#1f3864'; ctx.lineWidth = 0.8;
-      for (let i = 0; i + 6 <= w; i += 6) {
-        ctx.beginPath(); ctx.moveTo(x + i, y + 3); ctx.lineTo(x + i + 3, y - 5); ctx.lineTo(x + i + 6, y + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-    } else if (type === 2 || type === 3) {
-      ctx.fillStyle = '#4f5a78'; C.rr(x, y, w, 8, 4);
-      ctx.fillStyle = '#ffd23f';
-      const s = type === 2 ? -1 : 1, off = ((now / 25) % 10) * s;
-      ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y, w - 4, 8); ctx.clip();
-      for (let i = -10; i < w + 10; i += 10) {
-        const cx = x + i + off;
-        ctx.beginPath(); ctx.moveTo(cx - 2 * s, y + 1.5); ctx.lineTo(cx + 2 * s, y + 4); ctx.lineTo(cx - 2 * s, y + 6.5); ctx.lineTo(cx - 0.5 * s, y + 4); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    } else if (type === 4) {
-      ctx.strokeStyle = '#c47400'; ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let i = 0; i <= w; i += 6) { ctx.moveTo(x + i, y + 4); ctx.lineTo(x + i + 3, y + 10); ctx.lineTo(x + i + 6, y + 4); }
-      ctx.stroke();
-      ctx.fillStyle = '#ffd23f'; C.rr(x, y, w, 5, 2);
-    } else {
-      ctx.fillStyle = '#d9a066'; C.rr(x, y, w, 8, 2);
-      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.moveTo(x + w * 0.3, y); ctx.lineTo(x + w * 0.38, y + 4); ctx.lineTo(x + w * 0.3, y + 8);
-      ctx.moveTo(x + w * 0.7, y); ctx.lineTo(x + w * 0.62, y + 4); ctx.lineTo(x + w * 0.7, y + 8); ctx.stroke();
+  const cell = (k, x, y, w, h) => ctx.drawImage(SHAFT_PLATS, (k % 2) * 320, (k >> 1) * 150, 320, 150, x, y, w, h);
+  function drawPlat(id, x, y, w, type, now) {
+    if (!imgOk(SHAFT_PLATS)) {
+      ctx.fillStyle = ['#5fc46a', '#c7cfde', '#6b7690', '#6b7690', '#ffd23f', '#d9a066'][type]; C.rr(x, y, w, 8, 3);
+      return;
     }
+    if (w > SHAFT.LW) { // 起點比較寬:左半邊和鏡射的右半邊接起來
+      const sw = 72, cut = (w + 4) / 2;
+      for (const m of [1, -1]) {
+        ctx.save();
+        ctx.translate(x + w / 2, 0); ctx.scale(m, 1);
+        ctx.drawImage(SHAFT_PLATS, 0, 0, 320 * cut / sw, 150, -cut, y - 7, cut + 0.3, 30);
+        ctx.restore();
+      }
+      return;
+    }
+    let k = [0, 1, 2, 2, 4, 6][type];
+    if (type === 0 && (id * 0.618) % 1 < Math.min(0.6, id / 60)) k = 3; // 越深,越多草皮平台換成水晶
+    if (type === 4) { // 被踩的那一下彈簧壓扁
+      const age = now - (squash.get(id) || -1e4);
+      if (age < 150) { k = 5; y += 3 * (1 - age / 150); }
+    }
+    if (type === 5 && st.ps.some(q => q[4] && Math.abs(q[2] + PH - y) < 4 && q[1] + PW > x && q[1] < x + w)) x += Math.sin(now / 14) * 0.9; // 有人站在上面:快碎了,一直抖
+    cell(k, x - 2, y - 7, 64, 30);
+    if (type === 2 || type === 3) { // 輸送帶上會跑的箭頭
+      const s = type === 2 ? -1 : 1, off = ((now / 25) % 12) * s;
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(x + 8, y); ctx.lineTo(x + w - 8, y); ctx.lineTo(x + w - 3, y + 4.8); ctx.lineTo(x + 3, y + 4.8); ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = -12; i < w + 12; i += 12) {
+        const cx = x + i + off;
+        ctx.moveTo(cx - 1.5 * s, y + 0.8); ctx.lineTo(cx + 1.5 * s, y + 2.4); ctx.lineTo(cx - 1.5 * s, y + 4);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function drawBg(a) { // 豎井:寬度放大一點,兩側石柱只露出一半;跟著平台慢慢往上捲,越深越暗
+    if (!imgOk(SHAFT_BG)) { ctx.fillStyle = '#2b3350'; ctx.fillRect(0, 0, W, VH); return; }
+    const w = 288, h = w * SHAFT_BG.naturalHeight / SHAFT_BG.naturalWidth;
+    for (let y = -(((scr - rise * (1 - a)) * 0.5) % h); y < VH; y += h) ctx.drawImage(SHAFT_BG, (W - w) / 2, y, w, h + 0.4);
+    const dark = Math.min(0.42, (st ? st.fl : 0) / 150);
+    if (dark) { ctx.fillStyle = `rgba(16,8,44,${dark})`; ctx.fillRect(0, 0, W, VH); }
+  }
+  function drawFx(f, age) {
+    const p = age / 600;
+    ctx.save();
+    ctx.globalAlpha = 1 - p * p;
+    if (f.k === 'c' && imgOk(SHAFT_PLATS)) { // 木板斷成兩半往下掉
+      for (const m of [0, 1]) {
+        ctx.save();
+        ctx.translate(f.x + (m ? 15 : -15), f.y + 4 + p * p * 60); ctx.rotate((m ? 1 : -1) * p * 0.7);
+        ctx.drawImage(SHAFT_PLATS, 320 + m * 160, 450, 160, 150, -16, -11, 32, 30);
+        ctx.restore();
+      }
+    }
+    if (imgOk(SHAFT_FX)) {
+      const k = { s: 1, h: 2, x: 2, c: 3, u: 0 }[f.k], z = f.k === 'u' ? 11 : (f.k === 'x' ? 40 : 24) * (0.6 + 0.6 * Math.sqrt(p));
+      if (f.k === 'x') { ctx.save(); ctx.globalAlpha *= 0.9; ctx.drawImage(SHAFT_FX, 480, 0, 160, 160, f.x - z * 0.7, f.y - z * 0.7, z * 1.4, z * 1.4); ctx.restore(); }
+      ctx.drawImage(SHAFT_FX, k * 160, 0, 160, 160, f.x - z / 2, f.y - z / 2 - (f.k === 'u' ? p * 16 : 0), z, z);
+    }
+    ctx.restore();
   }
   function draw() {
     C.size(W);
-    const now = performance.now();
-    const g = ctx.createLinearGradient(0, 0, 0, VH);
-    g.addColorStop(0, '#ffeacc'); g.addColorStop(1, '#ffd9a8');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, VH);
-    ctx.fillStyle = 'rgba(255,255,255,.35)';
-    for (let y = 0; y < VH; y += 24) for (let x = (y / 24) % 2 ? 0 : 20; x < W; x += 40) ctx.fillRect(x, y, 18, 10);
+    const now = performance.now(), a = st ? Math.min(1, (now - curAt) / TICK) : 1;
+    drawBg(a);
     if (!st) return;
-    const a = Math.min(1, (now - curAt) / TICK);
     cur.forEach(q => {
       const p = prev.get(q[0]);
       const y = p ? p[2] + (q[2] - p[2]) * a : q[2];
-      drawPlat(q[1], y, q[4], q[3], now);
+      drawPlat(q[0], q[1], y, q[4], q[3], now);
     });
-    st.ps.forEach(q => {
+    [...st.ps].sort((q, r) => (q[0] === V.me) - (r[0] === V.me)).forEach(q => { // 自己最後畫,才不會被別人擋住
       if (!q[4]) return;
       const p = prevP.get(q[0]);
       let x = q[1], y = q[2];
       if (p && Math.abs(p[1] - x) + Math.abs(p[2] - y) < 30) { x = p[1] + (x - p[1]) * a; y = p[2] + (y - p[2]) * a; }
       const P = PLAYERS[q[0]];
-      if (q[0] === V.me) {
-        ctx.fillStyle = 'rgba(255,214,60,.45)';
-        ctx.beginPath(); ctx.arc(x + PW / 2, y + PH / 2, 14, 0, Math.PI * 2); ctx.fill();
+      if (q[0] === V.me) { // 自己身後有一圈光
+        const g = ctx.createRadialGradient(x + PW / 2, y + PH / 2 - 3, 4, x + PW / 2, y + PH / 2 - 3, 25);
+        g.addColorStop(0, 'rgba(255,220,90,.75)'); g.addColorStop(1, 'rgba(255,220,90,0)');
+        ctx.fillStyle = g; ctx.fillRect(x + PW / 2 - 25, y + PH / 2 - 28, 50, 50);
       }
       ctx.fillStyle = P.color;
-      ctx.beginPath(); ctx.ellipse(x + PW / 2, y + PH - 1, 8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + PW / 2, y + PH + 1.5, 9, 2.4, 0, 0, Math.PI * 2); ctx.fill();
       if (p && Math.abs(q[1] - p[1]) > 0.15) { faceOf.set(q[0], q[1] > p[1] ? 'r' : 'l'); moving.set(q[0], now); }
       const walking = now - (moving.get(q[0]) || 0) < 140;
       const bob = walking && q[2] === (p ? p[2] : q[2]) ? Math.abs(Math.sin(now / 75)) * 1.8 : 0; // 走路時輕輕跳動
-      C.walk(q[0], faceOf.get(q[0]) || 'r', x + PW / 2, y + PH + 3 - bob, 33);
+      C.walk(q[0], faceOf.get(q[0]) || 'r', x + PW / 2, y + PH + 4 - bob, 35);
     });
-    // 天花板尖刺
-    ctx.fillStyle = '#7d879f';
-    ctx.fillRect(0, 0, W, 5);
-    ctx.fillStyle = '#c7cfde'; ctx.strokeStyle = '#1f3864'; ctx.lineWidth = 0.8;
-    for (let x = 0; x < W; x += 10) {
-      ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x + 5, 14); ctx.lineTo(x + 10, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
+    // 天花板尖刺:一張圖左右鏡射接成一整排,尖端在第 15 單位左右
+    if (imgOk(SHAFT_SPIKES)) {
+      const h = 122 * SHAFT_SPIKES.naturalHeight / SHAFT_SPIKES.naturalWidth;
+      const g = ctx.createLinearGradient(0, 8, 0, 34);
+      g.addColorStop(0, 'rgba(8,6,28,.5)'); g.addColorStop(1, 'rgba(8,6,28,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 8, W, 26);
+      ctx.drawImage(SHAFT_SPIKES, W / 2 - 122, -2, 122.2, h);
+      ctx.save(); ctx.translate(W / 2, 0); ctx.scale(-1, 1); ctx.drawImage(SHAFT_SPIKES, -122, -2, 122, h); ctx.restore();
+    } else { ctx.fillStyle = '#7d879f'; ctx.fillRect(0, 0, W, 12); }
     for (let i = fxs.length - 1; i >= 0; i--) {
-      const f = fxs[i], age = now - f.t;
-      if (age > 600) { fxs.splice(i, 1); continue; }
-      ctx.save();
-      ctx.globalAlpha = 1 - age / 600;
-      C.emoji({ x: '💫', h: '💢', s: '✨', c: '💨' }[f.k] || '✨', f.x, f.y - age / 30, 14 + age / 60);
-      ctx.restore();
+      const age = now - fxs[i].t;
+      if (age > 600) fxs.splice(i, 1); else drawFx(fxs[i], age);
     }
   }
   const loop = () => { if (!C.alive()) return; draw(); requestAnimationFrame(loop); };
@@ -2644,7 +2672,7 @@ function vShaft(V) {
     const me = st.ps.find(p => p[0] === V.me);
     let txt = `<span class="floor">B${st.fl}</span>`;
     if (me && me[4]) txt += `<span>${PLAYERS[V.me].emoji}<span class="hpbar"><i style="width:${me[3] * 10}%"></i></span></span>`;
-    else if (me) txt += '<span class="dead">👻 你掉下去了,幫大家加油!</span>';
+    else if (me) txt += '<span class="dead">👻 掉下去了,幫大家加油!</span>';
     const alive = st.ps.filter(p => p[4]).length;
     if (st.ps.length > 1) txt += `<span>存活 ${alive}/${st.ps.length}</span>`;
     if (txt !== hudTxt) { hudTxt = txt; C.hud.innerHTML = txt; }
@@ -2658,13 +2686,19 @@ function vShaft(V) {
       prevP = st ? new Map(st.ps.map(p => [p[0], p])) : new Map();
       st = m;
       curAt = performance.now();
+      rise = 0;
+      for (const [id, q] of cur) { const p = prev.get(id); if (p) { rise = p[2] - q[2]; break; } }
+      scr += rise;
+      const mp = prevP.get(V.me), mq = m.ps.find(p => p[0] === V.me);
+      if (mp && mq && mq[4] && mq[3] > mp[3]) fxs.push({ k: 'u', x: mq[1] + PW / 2 + 11, y: mq[2], t: curAt }); // 自己補到血:冒一顆愛心
       m.fx.forEach(f => {
         fxs.push({ k: f[0], x: f[1], y: f[2], t: performance.now() });
+        if (f[0] === 's') { const q = m.pl.find(q => q[3] === 4 && Math.abs(q[2] - f[2]) < 1); if (q) squash.set(q[0], curAt); }
         if (f[0] === 'h') { beep(200, 0.15, 'square', 0.06); }
         else if (f[0] === 's') beep(880, 0.12, 'sine', 0.1);
       });
       const me = m.ps.find(p => p[0] === V.me);
-      if (me && wasAlive && !me[4]) { wasAlive = false; SFX.bad(); buzz(200); }
+      if (me && wasAlive && !me[4]) { wasAlive = false; SFX.bad(); buzz(200); V.root.classList.add('used'); }
       updateHud();
     } else if (m.e === 'over') {
       const myFl = V.scores[V.me] != null ? V.scores[V.me] : m.fl, nbFl = recBest('shaft', myFl, true);

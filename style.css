@@ -1230,7 +1230,9 @@ button:disabled { cursor: not-allowed; }
 .rrow span .pe { height: 1.3em; }
 .vsline .pe { height: 1.3em; }
 .play-shaft .stage { background: transparent; border-color: transparent; box-shadow: none; }
-.play-shaft .hud { color: #fff; text-shadow: var(--ol-sm); }
+.play-shaft .hud { color: #fff; text-shadow: var(--ol-sm); flex-wrap: nowrap; white-space: nowrap; align-items: center; min-height: 28px; }
+.play-shaft .hud .dead { width: auto; color: #ffd84d; }
+@media (max-height: 500px) and (orientation: landscape) { .play-shaft .shint { left: 8px; right: auto; bottom: 40%; width: 120px; } }
 
 /* 九子棋 */
 .play-morris { gap: 7px; padding-top: max(8px, env(safe-area-inset-top)); }
