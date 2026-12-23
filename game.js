@@ -3342,10 +3342,12 @@ const BOMB_ITEMS = [
 const BOMB_CURSE = { slow: '🐢 變超慢', fast: '⚡ 停不下來', rev: '🔄 方向顛倒', auto: '💣 一直放炸彈', nob: '🚫 不能放炸彈' };
 const BOMB_DX = [0, 0, 1, 0, -1], BOMB_DY = [0, -1, 0, 1, 0]; // 方向:0 停 1 上 2 右 3 下 4 左
 const BOMB_SPAWN = [[1, 1], [13, 9], [13, 1], [1, 9]];
-/* Blender 算圖(tools/bomb_scene.py):斜俯視,每張小圖 1 格寬 x 1.5 格高(上面多 0.5 格給牆、木箱的頂),畫在 (格子左, 中心 y - 1)
-   assets/bomb_sprites.webp 4 x 3 格(128 x 192):0 石牆、1 外圍石牆、2 木箱、3 炸彈、4 紅炸彈、5~11 道具底座;assets/bomb_floor.webp 整片草地 */
-const BOMB_IMG = loadImg('assets/bomb_sprites.webp'), BOMB_FLOOR = loadImg('assets/bomb_floor.webp');
-const bombImgOk = () => BOMB_IMG.complete && BOMB_IMG.naturalWidth > 0;
+/* AI 繪圖,用 tools/bomb_stitch.py 去背裁切。斜俯視,方塊類每張小圖 1 格寬 x 1.5 格高(上面多 0.5 格給牆、木箱的頂)
+   bomb_sprites 3 x 2 格(160 x 240):0 石牆、1 外圍城牆、2 木箱、3 炸彈、4 紅炸彈、5 木箱碎片;bomb_items 4 x 2 格(160 x 160):七種道具(順序同 BOMB_ITEMS)、7 幽靈
+   bomb_flame:(0,0) 320 x 320 爆炸中心、y 320 火柱中段(6 格循環,多 1 格重複)、y 480 火柱尾端(往右變尖);bomb_floor:整片草地 */
+const BOMB_IMG = loadImg('assets/bomb_sprites.webp'), BOMB_FLOOR = loadImg('assets/bomb_floor.webp'), BOMB_ITM = loadImg('assets/bomb_items.webp'), BOMB_FLM = loadImg('assets/bomb_flame.webp');
+const bombImgOk = () => [BOMB_IMG, BOMB_ITM, BOMB_FLM].every(i => i.complete && i.naturalWidth > 0);
+const bombIco = k => `<i class="bico" style="background-position:${k % 4 / 3 * 100}% ${k > 3 ? 100 : 0}%"></i>`; // 狀態列用的道具小圖
 
 function hBomb(H) {
   const GW = BOMB.W, GH = BOMB.H, dt = BOMB.TICK / 1000;
@@ -3624,7 +3626,7 @@ function vBomb(V) {
   V.root.classList.add('bombui');
   V.pad.innerHTML = `
     <div class="bdpad"><i class="u">▲</i><i class="r">▶</i><i class="d">▼</i><i class="l">◀</i><b class="knob"></b></div>
-    <div class="bside"><div class="bstats"></div><button class="bbomb"><span>💣</span><small>放炸彈</small></button></div>`;
+    <div class="bside"><div class="bstats"></div><button class="bbomb"><span></span><small>放炸彈</small></button></div>`;
   const dpad = $('.bdpad', V.pad), knob = $('.knob', dpad), bombBtn = $('.bbomb', V.pad), statsEl = $('.bstats', V.pad);
   // 直的拿手機時提醒轉成橫的
   let rotHidden = false;
@@ -3733,24 +3735,24 @@ function vBomb(V) {
   V.root.addEventListener('pointercancel', zEnd);
 
   let st = null, prevP = new Map(), prevB = new Map(), curAt = 0, grid = '', hudTxt = '', statTxt = '';
-  const fxs = [], crumbs = [];
+  const fxs = [], crumbs = [], flameAt = new Map();
   const deadAt = new Map();
 
   const bspr = (i, x, y, k) => { // 第 i 張小圖,(x, y) 是這一格的中心,k 是縮放
     k = k || 1;
-    ctx.drawImage(BOMB_IMG, (i % 4) * 128, Math.floor(i / 4) * 192, 128, 192, x - 0.5 * k, y - 1 * k, k, 1.5 * k);
+    ctx.drawImage(BOMB_IMG, (i % 3) * 160, Math.floor(i / 3) * 240, 160, 240, x - 0.5 * k, y - 1 * k, k, 1.5 * k);
   };
+  const ispr = (i, x, y, k) => ctx.drawImage(BOMB_ITM, (i % 4) * 160, Math.floor(i / 4) * 160, 160, 160, x - k / 2, y - k / 2, k, k); // 道具,(x, y) 是中心
   function drawCell(c, r, g, now) {
     if (bombImgOk() && (g === '1' || g === '2')) {
       bspr(g === '2' ? 2 : c === 0 || r === 0 || c === GW - 1 || r === GH - 1 ? 1 : 0, c + 0.5, r + 0.5);
       return;
     }
     if (bombImgOk() && g >= 'a') {
-      const k = g.charCodeAt(0) - 97, it = BOMB_ITEMS[k], bob = Math.sin(now / 220 + c + r) * 0.04;
+      const k = g.charCodeAt(0) - 97, bob = Math.sin(now / 220 + c + r) * 0.04;
       ctx.fillStyle = 'rgba(0,0,0,.2)';
       ctx.beginPath(); ctx.ellipse(c + 0.5, r + 0.82, 0.3, 0.08, 0, 0, Math.PI * 2); ctx.fill();
-      bspr(5 + k, c + 0.5, r + 0.5 + bob);
-      C.emoji(it.e, c + 0.5, r + 0.33 + bob, 0.44);
+      ispr(k, c + 0.5, r + 0.42 + bob, 0.86);
       return;
     }
     if (g === '1') {
@@ -3791,7 +3793,7 @@ function vBomb(V) {
       ctx.fillStyle = 'rgba(0,0,0,.25)';
       ctx.beginPath(); ctx.ellipse(x, y + 0.3, 0.3 * pul, 0.08, 0, 0, Math.PI * 2); ctx.fill();
       bspr(hurry && Math.floor(now / 90) % 2 ? 4 : 3, x, y + 0.08, pul);
-      const sp = 0.06 + Math.random() * 0.06, fx = x + 0.2 * pul, fy = y + 0.08 - 0.43 * pul; // 引信的火花
+      const sp = 0.06 + Math.random() * 0.06, fx = x + 0.24 * pul, fy = y + 0.08 - 0.64 * pul; // 引信的火花
       ctx.save();
       ctx.shadowColor = '#ffb52e'; ctx.shadowBlur = 10;
       ctx.fillStyle = Math.random() < 0.5 ? '#ffd23f' : '#ff7a1a';
@@ -3818,7 +3820,30 @@ function vBomb(V) {
     ctx.beginPath(); ctx.arc(x - 0.12, y - 0.08, 0.07, 0, Math.PI * 2); ctx.fill();
   }
   function drawFlame(i, k, now) {
-    const c = i % GW, r = Math.floor(i / GW), fl = 0.9 + Math.sin(now / 40 + i) * 0.08;
+    const c = i % GW, r = Math.floor(i / GW);
+    if (bombImgOk()) {
+      const w = Math.sin(now / 38 + i * 0.7);
+      ctx.save();
+      ctx.translate(c + 0.5, r + 0.5);
+      if (!k) { // 爆炸中心:輕輕縮放、左右翻,看起來一直在燒
+        const z = 1.62 + w * 0.09;
+        if (Math.floor(now / 90) % 2) ctx.rotate(Math.PI / 4);
+        ctx.drawImage(BOMB_FLM, 0, 0, 320, 320, -z / 2, -z / 2, z, z);
+      } else { // 火柱:一格一格接起來,最外面那格收成尖的
+        const d = k === 1 ? 1 : GW, on = j => flameAt.has(j) && (flameAt.get(j) === k || !flameAt.get(j)), a = on(i - d), b = on(i + d), h = 1.12 + w * 0.08;
+        if (k === 2) ctx.rotate(Math.PI / 2);
+        if (a !== b) {
+          if (b) ctx.scale(-1, 1);
+          ctx.drawImage(BOMB_FLM, 0, 480, 160, 160, -0.51, -h / 2, 1.02, h);
+        } else {
+          const f = (k === 1 ? c : r) + Math.floor(now / 80) * 2.37; // 每 80 毫秒跳到另一段,同一條火柱一起跳,接縫才對得上
+          ctx.drawImage(BOMB_FLM, (f % 6) * 160, 320, 160, 160, -0.51, -h / 2, 1.02, h);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    const fl = 0.9 + Math.sin(now / 40 + i) * 0.08;
     const outer = '#ff6d1f', mid = '#ffb52e', core = '#fff6c2';
     const layer = (col, w) => {
       ctx.fillStyle = col;
@@ -3855,7 +3880,7 @@ function vBomb(V) {
     if (f & 2) {
       ctx.fillStyle = `rgba(140,40,200,${0.25 + Math.sin(now / 90) * 0.15})`;
       ctx.beginPath(); ctx.arc(x, y - 0.05, 0.55, 0, Math.PI * 2); ctx.fill();
-      C.emoji('💀', x + 0.34, y - 0.5, 0.32);
+      if (bombImgOk()) ispr(5, x + 0.36, y - 0.5, 0.36); else C.emoji('💀', x + 0.34, y - 0.5, 0.32);
     }
   }
   function draw() {
@@ -3887,6 +3912,7 @@ function vBomb(V) {
       const k = crumbs[i], age = (now - k.t) / 450;
       if (age >= 1) { crumbs.splice(i, 1); continue; }
       ctx.globalAlpha = 1 - age;
+      if (img) { bspr(5, k.c + 0.5, k.r + 0.5, 0.95 + age * 0.15); ctx.globalAlpha = 1; continue; }
       ctx.fillStyle = '#c47a3a';
       for (let j = 0; j < 5; j++) {
         const ang = j * 1.3 + k.c, d = age * 0.6;
@@ -3900,6 +3926,8 @@ function vBomb(V) {
       const x = p ? p[1] + (b[1] - p[1]) * a : b[1], y = p ? p[2] + (b[2] - p[2]) * a : b[2];
       put(y, () => drawBomb(x, y, b[3] / 10, now));
     });
+    flameAt.clear();
+    st.fl.forEach(([i, k]) => flameAt.set(i, k));
     st.fl.forEach(([i, k]) => put(Math.floor(i / GW) + 0.49, () => drawFlame(i, k, now)));
     st.ps.slice().sort((p, q) => p[2] - q[2]).forEach(q => {
       if (!q[3]) return;
@@ -3920,7 +3948,8 @@ function vBomb(V) {
         ctx.lineWidth = 0.1; ctx.strokeStyle = '#1f3864'; ctx.fillStyle = '#fff';
         ctx.strokeText(f.text, f.x, f.y - age / 900);
         ctx.fillText(f.text, f.x, f.y - age / 900);
-      } else C.emoji(f.e, f.x, f.y - age / 700, f.size + age / 2000);
+      } else if (f.i != null && img) ispr(f.i, f.x, f.y - age / 700, f.size * 1.1 + age / 2000);
+      else C.emoji(f.e, f.x, f.y - age / 700, f.size + age / 2000);
       ctx.restore();
     }
     if (st.sd) { // 場地縮小中:畫面邊緣紅光
@@ -3938,13 +3967,13 @@ function vBomb(V) {
     const meP = st.ps.find(p => p[0] === me);
     let txt = `<span>第 <b>${st.rd}</b> / ${st.R} 局</span><span>⏱ ${mm}:${ss}</span><span>存活 ${alive}/${st.ps.length}</span>`;
     if (st.sd) txt += '<span class="bwarn">⚠️ 場地縮小中!</span>';
-    if (meP && !meP[3]) txt += '<span class="dead">👻 你被炸飛了,看大家對決!</span>';
+    if (meP && !meP[3]) txt += '<span class="dead">👻 觀戰中</span>';
     if (txt !== hudTxt) { hudTxt = txt; C.hud.innerHTML = txt; }
     let s2 = '';
     if (meP) {
       const f = meP[5];
-      s2 = `<span>💣<b>${meP[6]}</b></span><span>🔥<b>${meP[7]}</b></span><span>👟<b>${Math.round((meP[8] - 30) / 5) + 1}</b></span>`
-        + (f & 1 ? '<span class="on">🛡️</span>' : '') + (f & 4 ? '<span class="on">🦶</span>' : '')
+      s2 = `<span>${bombIco(0)}<b>${meP[6]}</b></span><span>${bombIco(1)}<b>${meP[7]}</b></span><span>${bombIco(2)}<b>${Math.round((meP[8] - 30) / 5) + 1}</b></span>`
+        + (f & 1 ? `<span class="on">${bombIco(3)}</span>` : '') + (f & 4 ? `<span class="on">${bombIco(4)}</span>` : '')
         + (meP[9] ? `<span class="cur">${BOMB_CURSE[meP[9]]}</span>` : '');
     }
     if (s2 !== statTxt) { statTxt = s2; statsEl.innerHTML = s2; }
@@ -3972,13 +4001,13 @@ function vBomb(V) {
           fxs.push({ text: f[3] === me && f[5] ? BOMB_CURSE[f[5]] : it.n, x: f[1], y: f[2] - 0.6, t: now, life: 1100 });
           if (f[3] === me) { if (it.k === 'skull') SFX.bad(); else SFX.good(); buzz(25); }
         } else if (k === 'd') {
-          fxs.push({ e: '👻', x: f[1], y: f[2] - 0.2, size: 0.8, t: now, life: 1400 });
+          fxs.push({ e: '👻', i: 7, x: f[1], y: f[2] - 0.2, size: 0.8, t: now, life: 1400 });
           fxs.push({ e: '💥', x: f[1], y: f[2], size: 1, t: now, life: 500 });
           if (f[3] === me) { SFX.bad(); buzz([120, 60, 200]); }
         } else if (k === 'sh') {
-          fxs.push({ e: '🛡️', x: f[1], y: f[2] - 0.4, size: 0.7, t: now, life: 800 });
+          fxs.push({ e: '🛡️', i: 3, x: f[1], y: f[2] - 0.4, size: 0.7, t: now, life: 800 });
           beep(990, 0.12, 'sine', 0.12);
-        } else if (k === 'cu') fxs.push({ e: '💀', x: f[1], y: f[2] - 0.5, size: 0.6, t: now, life: 900 });
+        } else if (k === 'cu') fxs.push({ e: '💀', i: 5, x: f[1], y: f[2] - 0.5, size: 0.6, t: now, life: 900 });
         else if (k === 'w') beep(150, 0.05, 'square', 0.04);
       });
       updateHud();

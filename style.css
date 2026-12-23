@@ -1566,6 +1566,7 @@ button:disabled { cursor: not-allowed; }
 .play-bomb .hud { color: #fff; font-size: .78rem; font-weight: 800; text-shadow: var(--ol-sm); gap: 2px 12px; }
 .play-bomb .hud b { color: #ffe066; }
 .play-bomb .hud .bwarn { color: #ff8a8a; animation: pulse .4s ease-in-out infinite alternate; }
+.play-bomb .hud .dead { width: auto; color: #ff8a8a; }
 .play-bomb .pad { flex: 0 0 auto; height: 30%; min-height: 140px; padding: 6px 12px; justify-content: space-between; background: rgba(255,255,255,.06); border-color: #0f1730; box-shadow: none; overflow: visible; }
 .play-bomb .tov { background: rgba(15,23,48,.72); color: #fff; text-shadow: var(--ol-sm); }
 
@@ -1607,7 +1608,8 @@ button:disabled { cursor: not-allowed; }
   color: #fff; text-shadow: var(--ol-sm);
   touch-action: none;
 }
-.bbomb span { font-size: 2.4em; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
+.bbomb span { width: 50%; aspect-ratio: 160 / 176; background: url(assets/bomb_sprites.webp) 0 100% / 300% auto no-repeat; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
+.bico { width: 1.5em; height: 1.5em; background: url(assets/bomb_items.webp) 0 0 / 400% 200% no-repeat; }
 .bbomb small { font-size: .8rem; font-weight: 900; }
 .bbomb.hit { animation: bhit .16s ease-out; }
 @keyframes bhit { 50% { transform: translateY(5px) scale(.94); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 1px 0 var(--line); } }
