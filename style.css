@@ -2168,6 +2168,7 @@ button:disabled { cursor: not-allowed; }
 .twbtns .btn.big { justify-content: center; }
 
 /* 泡泡龍對戰:畫布是透明的,露出後面的天空 */
+body:has(.play-bubble) .sky { background: #7d78bd url(assets/bubble_bg.webp) 50% 50% / cover no-repeat; }
 .play-bubble .stage { padding: 0; }
 .play-bubble .twrap .tcv { border: none; border-radius: 0; cursor: crosshair; }
 .play-bubble .tov { border-radius: 24px; }
