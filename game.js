@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.5';
+const APP_VERSION = '2026.12.6';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -7729,11 +7729,12 @@ function vSchulte(V) {
    每支手機自己算物理(網路慢也公平),只把「蓋到幾層、剩幾顆愛心」傳給房主
    座標:寬 360;地面 y = 0,往上是負的;第 k 層(0 是一樓大廳)佔 y = -(k+1)*BH ~ -k*BH
    ========================================================= */
-const TOWER = { PTS: 10, T: 100, LIVES: 3, W: 360, BW: 104, BH: 50, PERF: 6, OK: 0.62, R: 330, AMP: 118, HOOK: 112 };
-const TOWER_COLORS = ['#ef4b4b', '#33b864', '#3b82f6', '#f5b301', '#8b5cf6', '#fb8c3a', '#14b8a6', '#ec5c9b'];
-/* Blender 算圖的樓層(tools/tower_scene.py):4 x 3 格,每格 384 x 168 像素 = 128 x 56 單位;0~7 樓層、8 一樓大廳、9 吊具
-   樓層本體(BW x BH)在格子正中間;吊具的底(碰到樓層頂的地方)在格子底往上 3 單位 */
-const TOWER_IMG = loadImg('assets/tower_floors.webp');
+const TOWER = { PTS: 10, T: 100, LIVES: 3, W: 360, BW: 104, BH: 60, PERF: 6, OK: 0.62, R: 330, AMP: 118, HOOK: 132 };
+const TOWER_COLORS = ['#ea5a5e', '#eceff2', '#2f7fc4', '#fbd257', '#9a68b8', '#f58c33', '#6fbfec', '#f8a6c4']; // 甜點店、花店、水族館、貓咪咖啡、音樂教室、書店、遊戲間、臥室
+/* AI 繪圖,用 tools/tower_stitch.py 去背裁切:tower_floors 4 x 3 格,每格 384 x 192 像素 = 128 x 64 單位:0~7 樓層、8 一樓大廳、9 和 10 雲
+   tower_hook 吊架(84 x 75.7 單位);tower_bg 1000 x 3356:高空(星空、晚霞)往下接到街景,第 3159 列是大樓站的人行道 */
+const TOWER_IMG = loadImg('assets/tower_floors.webp'), TOWER_HOOK = loadImg('assets/tower_hook.webp'), TOWER_BG = loadImg('assets/tower_bg.webp');
+const TOWER_SKY = { w: 460, k: 0.46, base: 3159 }; // 背景寬 460 單位(每像素 0.46 單位)
 const towerMult = combo => Math.min(5, 1 + combo); // 連續完美的加乘:第 1 次 ×2、第 2 次 ×3…最多 ×5
 const towerPeriod = fl => Math.max(1.15, 2.5 - fl * 0.045); // 吊車擺一趟(來回)的秒數,越高越快
 function towerRng(a) { // 有種子的亂數:大家拿到一樣的樓層顏色順序
@@ -7823,7 +7824,7 @@ function towerEndless() {
 }
 
 function vTower(V) {
-  const { W, BW, BH, R, HOOK } = TOWER, me = V.me;
+  const { W, BW, BH, R } = TOWER, me = V.me;
   const C = canvasStage(V, 9 / 16, true), ctx = C.ctx;
   V.pad.innerHTML = '';
   const ink = '#1f2a44';
@@ -7834,9 +7835,6 @@ function vTower(V) {
   let WH = 640, camTop = -(640 - 90), camX = 0, lastSec = -1, now = 0;
   const who = s => (s === me ? '你' : esc(pinfo(s).name));
 
-  // 遠方的城市剪影和雲(固定的,每次畫一樣)
-  const far = [];
-  for (let x = -40; x < W + 40;) { const w = rand(26, 52); far.push([x, w, rand(50, 150)]); x += w + rand(2, 8); }
   const hash = i => { const v = Math.sin(i * 127.1 + 31.7) * 43758.5453; return v - Math.floor(v); };
 
   // 大樓往左右擺:越高擺越大(擺幅只跟樓層高度有關,蓋新的一層時不會跳一下)
@@ -7937,7 +7935,7 @@ function vTower(V) {
     if (hang) {
       if (hang.st === 'in' || hang.st === 'swing') {
         ph += dt * Math.PI * 2 / towerPeriod(fl);
-        const th = Math.asin(TOWER.AMP / R) * Math.sin(ph), px = W / 2 + camX, py = camTop + HOOK - R;
+        const th = Math.asin(TOWER.AMP / R) * Math.sin(ph), px = W / 2 + camX, py = camTop + Math.min(TOWER.HOOK, WH * 0.56 - 60) - R; // 畫面很矮時吊高一點,才有落下的距離
         if (hang.st === 'in') { hang.a = Math.min(1, hang.a + dt * 3.5); if (hang.a >= 1) hang.st = 'swing'; }
         const lift = (1 - hang.a) * (1 - hang.a) * 220;
         hang.x = px + R * Math.sin(th);
@@ -7973,14 +7971,14 @@ function vTower(V) {
     const A = p(a), B = p(b);
     return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
   };
-  const sprite = (i, x, y) => ctx.drawImage(TOWER_IMG, (i % 4) * 384, Math.floor(i / 4) * 168, 384, 168, x, y, 128, 56);
+  const sprite = (i, x, y) => ctx.drawImage(TOWER_IMG, (i % 4) * 384, Math.floor(i / 4) * 192, 384, 192, x, y, 128, 64);
   function drawBlock(cx, cy, c, rot, glow) { // (cx, cy) 是中心
     ctx.save();
     ctx.translate(cx, cy);
     if (rot) ctx.rotate(rot);
     const x = -BW / 2, y = -BH / 2;
-    if (TOWER_IMG.complete && TOWER_IMG.naturalWidth) { // Blender 算圖的樓層
-      sprite(c < 0 ? 8 : c, -64, y - 3);
+    if (imgOk(TOWER_IMG)) {
+      sprite(c < 0 ? 8 : c, -64, y - 2);
       if (glow) { // 完美:金色外框 + 一層金光
         ctx.save();
         ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 24 * glow;
@@ -8029,10 +8027,12 @@ function vTower(V) {
     ctx.translate(h.x, h.y);
     ctx.rotate(h.rot);
     const top = -BH / 2;
-    if (TOWER_IMG.complete && TOWER_IMG.naturalWidth) {
-      ctx.strokeStyle = '#3a3f4f'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, top - 50); ctx.lineTo(0, top - 50 - R - 300); ctx.stroke();
-      sprite(9, -64, top - 53);
+    if (imgOk(TOWER_HOOK)) {
+      [['#3a3f4f', 3.4], ['#8f98ab', 1.4]].forEach(([c, w]) => { // 鋼索
+        ctx.strokeStyle = c; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(0, top - 71); ctx.lineTo(0, top - 71 - R - 300); ctx.stroke();
+      });
+      ctx.drawImage(TOWER_HOOK, -42, top - 74.7, 84, 75.7);
       ctx.restore();
       drawBlock(h.x, h.y, h.c, h.rot);
       return;
@@ -8055,43 +8055,43 @@ function vTower(V) {
   function draw() {
     C.size(W);
     WH = C.cv.height / C.sc;
-    const alt = Math.max(0, Math.min(1, (-camTop - (WH - 90)) / 3200));
-    const g = ctx.createLinearGradient(0, 0, 0, WH);
-    g.addColorStop(0, alt < 0.5 ? mix('#4fb0ff', '#3a63d8', alt * 2) : mix('#3a63d8', '#1a1747', alt * 2 - 1));
-    g.addColorStop(1, alt < 0.5 ? mix('#cdeeff', '#ffb58a', alt * 2) : mix('#ffb58a', '#6a4bc2', alt * 2 - 1));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, WH);
-    if (alt > 0.45) { // 很高的地方看得到星星
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (alt - 0.45) * 2.5)})`;
-      for (let i = 0; i < 40; i++) ctx.fillRect(hash(i) * W, hash(i + 99) * WH * 0.8, 1.6, 1.6);
-    }
+    // 背景是一整條長圖:剛開始跟著鏡頭一起往下(大樓站在人行道上),離開地面後慢慢捲到晚霞、星空,大約 30 層到頂
+    const d = Math.max(0, -(WH - 90) - camTop), SK = TOWER_SKY, top = SK.base * SK.k - (WH - 90);
+    const down = Math.min(top, d < 200 ? d : 200 + (d - 200) * 0.42), alt = Math.max(0, Math.min(1, down / top));
     const sh = shake > 0 ? (Math.random() - 0.5) * shake * 16 : 0;
     ctx.save();
     ctx.translate(sh, 0);
-    // 雲:跟著鏡頭慢慢移動(視差)
-    const cp = 0.6, c0 = Math.floor((camTop * cp - 80) / 230), c1 = Math.ceil((camTop * cp + WH + 80) / 230);
-    for (let i = c0; i <= c1; i++) {
-      if (i > 0) continue;
-      const cy = i * 230 - camTop * cp, cx = ((hash(i) * (W + 160) + swT * 8 * (0.5 + hash(i + 7))) % (W + 160)) - 80, s = 0.7 + hash(i + 3) * 0.6;
-      ctx.fillStyle = `rgba(255,255,255,${0.85 - alt * 0.5})`;
-      [[0, 0, 22], [20, -8, 18], [38, 2, 16], [-18, 4, 15]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); });
+    if (imgOk(TOWER_BG)) {
+      const near = 1 - 0.75 * Math.max(0, Math.min(1, (d - 150) / 400)), left = W / 2 - camX * near - SK.w / 2; // 越遠的東西左右移動越少
+      const sy = Math.max(0, (top - down) / SK.k), sH = Math.min(TOWER_BG.naturalHeight - sy, WH / SK.k);
+      for (let i = Math.floor((-10 - left) / SK.w); left + i * SK.w < W + 10; i++) { // 左右不夠寬時,用左右相反的圖接下去
+        ctx.save();
+        ctx.translate(left + (i + 0.5) * SK.w, 0);
+        if (i & 1) ctx.scale(-1, 1);
+        ctx.drawImage(TOWER_BG, 0, sy, 1000, sH, -SK.w / 2 - 0.3, 0, SK.w + 0.6, sH * SK.k);
+        ctx.restore();
+      }
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, WH);
+      g.addColorStop(0, mix('#96d3f2', '#1f2450', alt)); g.addColorStop(1, mix('#f6f0dc', '#6d5a9b', alt));
+      ctx.fillStyle = g; ctx.fillRect(-10, 0, W + 20, WH);
+      ctx.fillStyle = '#97999c'; ctx.fillRect(-10, WH - 90 + d, W + 20, 400);
     }
-    // 遠方城市剪影
-    const d = -(WH - 90) - camTop, fb = WH - 90 + d * 0.35 - camX * 0.2;
-    if (fb - 160 < WH) {
-      ctx.fillStyle = '#9cc5ea';
-      far.forEach(([x, w, h]) => ctx.fillRect(x - camX * 0.25, fb - h, w, h + 400));
-      ctx.fillStyle = 'rgba(255,255,255,.45)';
-      far.forEach(([x, w, h]) => { for (let yy = fb - h + 8; yy < fb - 6; yy += 12) for (let xx = x + 5; xx < x + w - 6; xx += 10) ctx.fillRect(xx - camX * 0.25, yy, 4, 5); });
+    if (alt > 0.8) { // 很高的地方:一閃一閃的星星
+      for (let i = 0; i < 26; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${(alt - 0.8) * 5 * (0.35 + 0.65 * Math.abs(Math.sin(swT * (0.8 + hash(i + 5)) + i)))})`;
+        ctx.beginPath(); ctx.arc(hash(i) * W, hash(i + 99) * WH * 0.75, 0.7 + hash(i + 40) * 0.9, 0, Math.PI * 2); ctx.fill();
+      }
     }
+    // 雲:跟著鏡頭慢慢移動(視差),越高越淡
+    const cp = 0.6, c0 = Math.floor((camTop * cp - 80) / 230), c1 = Math.min(0, Math.ceil((camTop * cp + WH + 80) / 230));
+    if (imgOk(TOWER_IMG)) for (let i = c0; i <= c1; i++) {
+      const cy = i * 230 - camTop * cp, cx = ((hash(i) * (W + 200) + swT * 8 * (0.5 + hash(i + 7))) % (W + 200)) - 100, s = 0.75 + hash(i + 3) * 0.5;
+      ctx.globalAlpha = Math.max(0, 0.95 - alt * 0.95);
+      ctx.drawImage(TOWER_IMG, i & 1 ? 384 : 768, 384, 384, 192, cx - 64 * s, cy - 40 * s, 128 * s, 64 * s);
+    }
+    ctx.globalAlpha = 1;
     ctx.translate(-camX, -camTop);
-    // 地面
-    const gx0 = camX - 40, gw = W + 80;
-    ctx.fillStyle = '#6cc04a'; ctx.fillRect(gx0, 0, gw, 14);
-    ctx.fillStyle = '#4f9a36'; ctx.fillRect(gx0, 12, gw, 4);
-    ctx.fillStyle = '#7a8496'; ctx.fillRect(gx0, 16, gw, 400);
-    ctx.fillStyle = '#f2f2f2';
-    for (let x = Math.floor(gx0 / 40) * 40; x < gx0 + gw; x += 40) ctx.fillRect(x, 44, 22, 4);
     // 大樓
     const vis0 = Math.max(0, Math.floor(-(camTop + WH) / BH) - 1), vis1 = Math.min(blocks.length - 1, Math.ceil(-camTop / BH) + 1);
     for (let k = vis0; k <= vis1; k++) drawBlock(bx(k), -k * BH - BH / 2, blocks[k].c, 0, k === blocks.length - 1 ? flash : 0);
