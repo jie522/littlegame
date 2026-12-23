@@ -2508,7 +2508,7 @@ body:has(.play-bubble) .sky { background: #7d78bd url(assets/bubble_bg.webp) 50%
 .nwsell { flex: none; padding: 7px 12px; border-radius: 12px; background: #b8433f; color: #fff; font-size: .84rem; }
 .nwshop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .nwt { display: flex; flex-direction: column; align-items: center; padding: 2px 0 4px; border-radius: 13px; background: rgba(255,255,255,.11); color: #fff; line-height: 1.15; }
-.nwt canvas { width: 44px; height: 44px; margin-bottom: -4px; pointer-events: none; }
+.nwt i { width: 38px; height: 60px; margin: -10px 0 -3px; background: url(assets/nw_towers.webp) calc(var(--i) * 25%) 0 / 500% 100% no-repeat; pointer-events: none; }
 .nwt b { font-size: .76rem; } .nwt small { font-size: .84rem; color: #ffe27a; }
 .nwt.poor { opacity: .42; }
 .nwt.on { background: rgba(255,226,122,.28); box-shadow: 0 0 0 2px #ffe27a; }

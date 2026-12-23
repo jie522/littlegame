@@ -32,7 +32,7 @@ function play(li, kind, hp, maxWave, noise) {
       think = kind === 'good' ? 0.35 : 0.9; shop();
       if (kind !== 'dark' && S.en.length) {
         const val = e => { const left = (e.len - e.s) / e.v, f = 1 / (6 + left); return kind === 'casual' ? f : e.k === 'rage' ? -1.4 * f : f * ({ shell: 2.2, boss: 3, snuff: 1.8, dash: 1.3 }[e.k] || 1); };
-        let b = null; S.en.forEach(e => { const a = Math.atan2(e.y - M.end.y, e.x - M.end.x); let v = 0; S.en.forEach(q => { let d = Math.atan2(q.y - M.end.y, q.x - M.end.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < S.beamW()) v += val(q); }); if (!b || v > b[0]) b = [v, a]; });
+        let b = null; S.en.forEach(e => { const a = Math.atan2(e.y - M.eye.y, e.x - M.eye.x); let v = 0; S.en.forEach(q => { let d = Math.atan2(q.y - M.eye.y, q.x - M.eye.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < S.beamW()) v += val(q); }); if (!b || v > b[0]) b = [v, a]; });
         S.aim = b[1];
         if (S.flash <= 0 && (kind === 'good' ? S.en.some(e => e.len - e.s < 90) : rnd() < 0.05)) S.burst();
       }

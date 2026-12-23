@@ -35,7 +35,7 @@ const NW_LEVELS = [
   { n: '腹背受敵', w: 11, foes: ['mist', 'dash', 'shell', 'fly', 'split', 'rage'], paths: [[[1, -1], [1, 3], [7, 3], [7, 7], [4, 7]], [[7, 14], [7, 11], [1, 11], [1, 7], [4, 7]]] },
   { n: '最長的夜', w: 12, boss: 2, foes: ['mist', 'dash', 'shell', 'fly', 'split', 'snuff', 'rage'], paths: [[[4, -1], [4, 1], [0, 1], [0, 5], [8, 5], [8, 9], [4, 9]], [[8, 14], [8, 12], [0, 12], [0, 9], [4, 9]]] },
 ];
-const NW_HP = [3.3, 4.8, 4.7, 4.8, 4.1, 3.3, 4.6, 4.6, 1.5, 1.7, 2.4]; // 每關血量倍率(最後一個是無盡),由 tools/nw_sim.js 試玩後調出來
+const NW_HP = [3.3, 4.8, 4.7, 4.8, 4.1, 2.4, 4.6, 4.6, 1.5, 1.7, 2.4]; // 每關血量倍率(最後一個是無盡),由 tools/nw_sim.js 試玩後調出來
 const NW_BLESS = { // 每 3 波三選一的強化
   bow: ['銳利弩箭', '弩箭塔傷害 +30%'], fire: ['旺盛火盆', '火盆範圍 +22%'], ice: ['刺骨寒霜', '冰晶塔減速更強、更久'], bell: ['連鎖雷鳴', '雷鐘多電 2 隻'], net: ['深海大網', '漁網多定住 0.5 秒'],
   wide: ['寬闊光束', '光束寬度 +35%'], burn: ['灼熱之光', '被光照到的敵人多受 25% 傷害'], flash: ['快速聚光', '聚光冷卻 -30%'], rich: ['漂流油桶', '立刻獲得 110 燈油'], loot: ['拾荒者', '打倒敵人的燈油 +18%'], life: ['添柴', '燈火 +2'],
@@ -60,7 +60,7 @@ function nwMap(L) { // 把路線換成座標、長度,並在路邊挑出可以�
   cand.sort((a, b) => b.near - a.near || a.r - b.r || a.c - b.c);
   const pads = [];
   cand.forEach(p => { if (pads.length < 15 && pads.every(q => Math.abs(q.c - p.c) + Math.abs(q.r - p.r) >= 2)) pads.push(p); });
-  return { paths, road, pads: pads.map(p => ({ x: p.c * G + 20, y: p.r * G + 20 })), end: { x: end[0] * G + 20, y: end[1] * G + 20 } };
+  return { paths, road, pads: pads.map(p => ({ x: p.c * G + 20, y: p.r * G + 20 })), end: { x: end[0] * G + 20, y: end[1] * G + 20 }, eye: { x: end[0] * G + 20, y: end[1] * G + 20 - 42 } }; // eye 是燈室:光束從這裡射出去
 }
 function nwPos(P, s) {
   for (const g of P.seg) if (s <= g.s + g.d) { const k = Math.max(-1, (s - g.s) / g.d); return [g.a[0] + (g.b[0] - g.a[0]) * k, g.a[1] + (g.b[1] - g.a[1]) * k]; }
@@ -151,7 +151,7 @@ function nwCore(li, opt) { // opt:{ perks, hp, save }
     S.ev.push({ e: 'die', x: e.x, y: e.y, k: e.k, g, r: e.r });
     if (e.k === 'split' && !e.small) for (const o of [-7, 7]) spawn('split', e.p, Math.max(0, e.s + o), true);
   }
-  const inBeam = (e, w) => { let d = Math.atan2(e.y - M.end.y, e.x - M.end.x) - S.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) < w + Math.asin(Math.min(0.9, e.r / Math.max(e.r + 1, Math.hypot(e.x - M.end.x, e.y - M.end.y)))); };
+  const inBeam = (e, w) => { let d = Math.atan2(e.y - M.eye.y, e.x - M.eye.x) - S.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) < w + Math.asin(Math.min(0.9, e.r / Math.max(e.r + 1, Math.hypot(e.x - M.eye.x, e.y - M.eye.y)))); };
   S.burst = () => { // 聚光:光束裡的敵人全部定住,並受到最大血量一定比例的傷害
     if (S.flash > 0 || S.phase !== 'wave') return false;
     S.flash = S.flashCd(); S.ev.push({ e: 'flash' });
@@ -220,6 +220,10 @@ function nwCore(li, opt) { // opt:{ perks, hp, save }
 }
 
 /* ===== 畫面 ===== */
+/* 素材(tools/nw_art.py):霧獸 4 x 2 格、每格 200,面向右;塔 5 格、每格 152 x 240,底座中心在 (76, 190);還沒載好時用程式畫的代替 */
+const nwImg = n => { const i = new Image(); i.src = 'assets/nw_' + n + '.webp'; return i; };
+const NW_IMG = { foes: nwImg('foes'), towers: nwImg('towers'), house: nwImg('house') }, nwOk = i => i.complete && i.naturalWidth > 0;
+const NW_FI = Object.keys(NW_FOES), NW_TI = Object.keys(NW_TOWERS), NW_SIZE = { mist: 3.3, dash: 4.2, shell: 3.5, fly: 3.9, split: 3.2, snuff: 3.7, rage: 3.3, boss: 3.9 };
 const NW_COL = { bow: '#ffd27a', fire: '#ff8a3d', ice: '#8fe4ff', bell: '#c9a4ff', net: '#7fe3b5' };
 const NW_PERK = [[5, '起始燈油 +40', { oil: 40 }], [11, '光束寬度 +15%', { beam: 0.15 }], [17, '燈火 +2', { life: 2 }], [24, '所有塔傷害 +10%', { dmg: 0.1 }]];
 const nwStars = () => { const a = store.get('nwStars', []); return NW_LEVELS.map((_, i) => (Array.isArray(a) && a[i]) || 0); };
@@ -233,6 +237,18 @@ function nwArt() { // 所有東西都用畫的,座標以 (0, 0) 為中心
   const line = (g, c, w, ...q) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); q.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
   A.pad = g => { oval(g, 0, 5, 17, 13, 'rgba(4,10,34,.45)'); oval(g, 0, 2, 16, 13, '#56607f'); oval(g, 0, -1, 16, 12.5, '#8b96b5'); oval(g, 0, -1, 12.5, 9.5, '#737ea0'); };
   A.tower = (g, k, lv, a, t, kick) => {
+    if (nwOk(NW_IMG.towers)) {
+      const s = 0.225 + lv * 0.012, w = 152 * s, h = 240 * s, i = NW_TI.indexOf(k);
+      g.save();
+      if (k === 'bow' && Math.cos(a) < 0) g.scale(-1, 1); // 弩箭轉向敵人那一邊
+      g.translate((k === 'bow' ? -kick * 14 : 0), 2); if (k === 'bell' || k === 'net') g.rotate(Math.sin(t * 26) * kick * 0.35);
+      g.drawImage(NW_IMG.towers, i * 152, 0, 152, 240, -w / 2, -h * 190 / 240, w, h);
+      if (t > 0 && (k === 'fire' || k === 'ice' || kick > 0)) { g.globalCompositeOperation = 'lighter'; const y = { bow: -26, fire: -36, ice: -36, bell: -22, net: -26 }[k], r = k === 'fire' ? 13 + Math.sin(t * 11) * 2 : k === 'ice' ? 11 + Math.sin(t * 2.4) * 2 : 8 + kick * 60, q = g.createRadialGradient(0, y, 0, 0, y, r); q.addColorStop(0, NW_COL[k] + '80'); q.addColorStop(1, NW_COL[k] + '00'); g.fillStyle = q; g.fillRect(-r, y - r, r * 2, r * 2); }
+      g.restore();
+      if (lv >= 3) { g.strokeStyle = NW_COL[k]; g.lineWidth = lv === 4 ? 2.4 : 1.6; g.beginPath(); g.ellipse(0, 4, w * 0.44, w * 0.3, 0, 0, T); g.stroke(); }
+      for (let i = 0; i < lv; i++) { g.fillStyle = '#ffe27a'; g.strokeStyle = '#3a2708'; g.lineWidth = 1; g.beginPath(); g.arc((i - (lv - 1) / 2) * 6.5, 13, 2.3, 0, T); g.fill(); g.stroke(); }
+      return;
+    }
     const s = 0.86 + lv * 0.07;
     g.save(); g.scale(s, s);
     ['#5a5148', '#6f6255', '#7d6a55', '#94784c'].slice(lv - 1, lv).forEach(c => { oval(g, 0, 3, 14, 10, 'rgba(0,0,0,.35)'); oval(g, 0, 1, 13.5, 10, c); oval(g, 0, -2, 12, 8.5, '#a8957c'); });
@@ -247,6 +263,15 @@ function nwArt() { // 所有東西都用畫的,座標以 (0, 0) 為中心
   };
   const eyes = (g, x, y, d, r, c) => { g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 6; [-d, d].forEach(o => { g.beginPath(); g.ellipse(x + o, y, r, r * 1.3, 0, 0, T); g.fill(); }); g.shadowBlur = 0; };
   A.foe = (g, k, r, t, e) => {
+    if (nwOk(NW_IMG.foes)) {
+      const fly = NW_FOES[k].fly, i = NW_FI.indexOf(k), z = r * NW_SIZE[k] * (k === 'rage' && e.lit ? 1.25 : 1), b = Math.sin(t * (fly ? 9 : 5) + e.id), c = Math.cos(e.dir);
+      if (Math.abs(c) > 0.3) e.face = c < 0 ? -1 : 1; // 直走的時候維持原本的方向
+      oval(g, 0, fly ? r * 2.3 : r * 1.1, r, r * 0.32, 'rgba(0,0,20,.35)');
+      g.save(); g.scale(e.face || 1, 1); g.rotate(b * (fly ? 0.12 : 0.05)); g.scale(1 + b * 0.03, 1 - b * 0.03);
+      g.drawImage(NW_IMG.foes, i % 4 * 200, Math.floor(i / 4) * 200, 200, 200, -z / 2, -z / 2 - r * 0.25 + b * (fly ? 2.5 : 1), z, z);
+      g.restore();
+      return;
+    }
     const wob = Math.sin(t * 5 + e.id) * 1.2;
     if (!NW_FOES[k].fly) oval(g, 0, r * 0.85, r * 0.9, r * 0.32, 'rgba(0,0,20,.35)');
     const ghost = (c0, c1, h) => { const q = g.createLinearGradient(0, -r * h, 0, r); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.beginPath(); g.moveTo(-r, r * 0.7); g.bezierCurveTo(-r * 1.1, -r * h, r * 1.1, -r * h, r, r * 0.7); for (let i = 0; i < 4; i++) { const x = r - (i + 0.5) * r / 2; g.quadraticCurveTo(x + r * 0.1, r * (i % 2 ? 1.15 : 0.55) + wob, x - r / 4, r * 0.75); } g.fill(); };
@@ -259,14 +284,15 @@ function nwArt() { // 所有東西都用畫的,座標以 (0, 0) 為中心
     else if (k === 'rage') { const m = e.lit ? 1.35 : 1; for (let i = 0; i < 7; i++) { const a = i / 7 * T + t * 2, h = r * m * (1.3 + 0.2 * Math.sin(t * 11 + i)); poly(g, e.lit ? '#ff3a2a' : '#c43a4a', [Math.cos(a - 0.4) * r * 0.8, Math.sin(a - 0.4) * r * 0.8], [Math.cos(a) * h, Math.sin(a) * h], [Math.cos(a + 0.4) * r * 0.8, Math.sin(a + 0.4) * r * 0.8]); } ball(g, 0, 0, r * 0.9, '#ffc06a', '#a81f34'); line(g, '#3a0713', 2, [-r * 0.55, -r * 0.4], [-r * 0.12, -r * 0.18]); line(g, '#3a0713', 2, [r * 0.55, -r * 0.4], [r * 0.12, -r * 0.18]); eyes(g, 0, 0, r * 0.32, r * 0.13, '#3a0713'); }
     else { g.save(); g.scale(Math.cos(e.dir) < -0.1 ? -1 : 1, 1); poly(g, '#33427f', [-r * 1.1, 0], [-r * 1.9, -r * 0.75 + wob * 2], [-r * 1.6, 0], [-r * 1.9, r * 0.6 + wob * 2]); g.save(); g.scale(1.3, 1); ball(g, 0, 0, r, '#93a9ea', '#26326c'); g.restore(); g.save(); g.beginPath(); g.ellipse(0, 0, r * 1.3, r, 0, 0, T); g.clip(); oval(g, r * 0.2, r * 0.95, r * 1.2, r * 0.5, '#cfdcff'); g.restore(); poly(g, '#2b3870', [-r * 0.2, r * 0.3], [r * 0.3, r * 0.4], [-r * 0.4, r * 1.15 + wob]); oval(g, r * 0.75, -r * 0.12, 3, 4, '#fff2a0'); line(g, 'rgba(210,230,255,.7)', 2.4, [r * 0.1, -r], [r * 0.1 + wob, -r * 1.45]); g.restore(); }
   };
-  A.house = (g, t, ang) => { // 燈塔本體(燈室在 (0, 0))
+  A.house = (g, t, ang) => { // 燈塔本體(燈室在 (0, 0),石頭島的中心在下面 42)
+    if (nwOk(NW_IMG.house)) { const w = 53, h = w * 330 / 240, f = 13 + Math.sin(t * 7) * 1; g.drawImage(NW_IMG.house, -w * 0.497, -h * 0.208, w, h); g.save(); g.globalCompositeOperation = 'lighter'; ball(g, 0, 0, f, 'rgba(255,235,160,.8)', 'rgba(255,190,80,0)'); g.restore(); return; }
     ball(g, 0, 20, 34, '#8c8068', '#3a3a52'); oval(g, 0, 17, 25, 15, '#7d9a62');
     poly(g, '#e9e2d4', [-8, 0], [8, 0], [12, 27], [-12, 27]); poly(g, '#c33f3f', [-9, 7], [9, 7], [10.2, 14], [-10.2, 14]); poly(g, '#c33f3f', [-11, 20], [11, 20], [12, 27], [-12, 27]); poly(g, 'rgba(30,20,60,.25)', [2, 0], [8, 0], [12, 27], [3, 27]);
     oval(g, 0, 0, 11, 4.5, '#39415f'); ball(g, 0, -6, 9, '#fffbe0', '#ffb93d'); line(g, '#39415f', 1.4, [-7, 0], [-7, -11]); line(g, '#39415f', 1.4, [7, 0], [7, -11]); poly(g, '#9c2f35', [-10, -11], [10, -11], [0, -21]); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(0, -22, 2, 0, T); g.fill();
   };
   return Object.assign(A, { ball, oval, line, poly });
 }
-const nwIcon = () => { const c = document.createElement('canvas'); c.width = 276; c.height = 198; const g = c.getContext('2d'), A = nwArt(); g.scale(3, 3); const q = g.createLinearGradient(0, 0, 0, 66); q.addColorStop(0, '#1b2358'); q.addColorStop(1, '#2f6a8a'); g.fillStyle = q; g.fillRect(0, 0, 92, 66); g.fillStyle = 'rgba(255,230,140,.6)'; g.beginPath(); g.moveTo(30, 22); g.lineTo(92, 6); g.lineTo(92, 50); g.fill(); g.save(); g.translate(28, 28); A.house(g, 0, 0); g.restore(); g.save(); g.translate(72, 34); A.foe(g, 'mist', 13, 1, { id: 1, dir: 0 }); g.restore(); return c.toDataURL('image/webp', 0.9); };
+const nwIcon = () => 'assets/nw_icon.webp';
 
 /* ---------- 選關 ---------- */
 function nightwatch() {
@@ -317,8 +343,7 @@ function nwPlay(li, save) {
   const glow = document.createElement('canvas'); glow.width = glow.height = 128; { const g = glow.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(0,0,0,.95)'); q.addColorStop(0.5, 'rgba(0,0,0,.6)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
 
   // ---------- 下方面板 ----------
-  const shot = (k, lv) => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 62); g.scale(2, 2); A.tower(g, k, lv, -0.6, 1, 0); return c; };
-  Object.entries(NW_TOWERS).forEach(([k, t]) => { const b = el('button', 'nwt', `<b>${t.n}</b><small>${t.cost}</small>`); b.dataset.k = k; b.prepend(shot(k, 1)); shop.appendChild(b); });
+  Object.entries(NW_TOWERS).forEach(([k, t]) => { const b = el('button', 'nwt', `<i style="--i:${NW_TI.indexOf(k)}"></i><b>${t.n}</b><small>${t.cost}</small>`); b.dataset.k = k; shop.appendChild(b); });
   const build = (i, k) => { if (S.build(i, k)) { sel = null; return true; } SFX.bad(); say('燈油不夠,先打倒幾隻霧獸'); return false; };
   shop.addEventListener('pointerdown', e => { const b = e.target.closest('.nwt'); if (!b) return; e.preventDefault(); const k = b.dataset.k; if (sel != null && !S.tw[sel]) build(sel, k); else { arm = arm === k ? null : k; sel = null; SFX.tap(); } ui2(); });
   const say = t => { tipTxt = t; tipT = 3.2; };
@@ -350,7 +375,7 @@ function nwPlay(li, save) {
   // ---------- 棋盤上的手勢:點石台、拖塔、按住拖曳轉光束 ----------
   const at = e => { const r = C.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const padAt = (x, y, r) => { let b = -1, d = r; M.pads.forEach((p, i) => { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; b = i; } }); return b; };
-  const turn = (x, y) => { S.aim = Math.atan2(y - M.end.y, x - M.end.x); };
+  const turn = (x, y) => { S.aim = Math.atan2(y - M.eye.y, x - M.eye.x); };
   C.cv.addEventListener('pointerdown', e => {
     e.preventDefault(); try { C.cv.setPointerCapture(e.pointerId); } catch (err) { /* 合成的事件沒有 pointerId */ }
     const [x, y] = at(e), i = padAt(x, y, 21);
@@ -385,7 +410,7 @@ function nwPlay(li, save) {
     else if (v.e === 'net') { fx.push({ k: 'net', x: v.pts[0][0], y: v.pts[0][1], t: 0, life: 0.9, r: 26 + 3 * v.lv }); snd('net', 0.2, () => beep(210, 0.1, 'triangle', 0.08)); }
     else if (v.e === 'die') { spark(v.x, v.y, v.k === 'boss' ? 60 : 8, { mist: '#cfdcff', dash: '#a6fff0', shell: '#ffab8c', fly: '#a493e6', split: '#ffb0e4', snuff: '#9ff3ff', rage: '#ff9a5a', boss: '#dfe8ff' }[v.k], v.k === 'boss' ? 240 : 90); if (pops.length < 24) pops.push({ s: '+' + v.g, x: v.x, y: v.y - 8, t: 0, col: '#ffd27a', sm: 1 }); snd('die', 0.05, () => beep(240 + Math.random() * 90, 0.08, 'square', 0.03)); if (v.k === 'boss') { shake = 0.7; white = 0.6; SFX.win(); buzz([60, 40, 120]); } }
     else if (v.e === 'snuff') { fx.push({ k: 'zap', pts: [[v.x, v.y], [p.x, p.y]], t: 0, life: 0.3, dark: 1 }); beep(180, 0.25, 'sine', 0.09); }
-    else if (v.e === 'leak') { shake = 0.4; pops.push({ s: v.k === 'boss' ? '燈塔倒了…' : '燈火 -1', x: M.end.x, y: M.end.y - 34, t: 0, col: '#ff8a8a' }); beep(120, 0.3, 'square', 0.08); buzz(90); }
+    else if (v.e === 'leak') { shake = 0.4; pops.push({ s: v.k === 'boss' ? '燈塔倒了…' : '燈火 -1', x: M.end.x, y: M.end.y - 72, t: 0, col: '#ff8a8a' }); beep(120, 0.3, 'square', 0.08); buzz(90); }
     else if (v.e === 'flash') { white = 0.85; shake = 0.15; beep(1200, 0.35, 'sine', 0.12); beep(600, 0.4, 'triangle', 0.1); buzz(40); }
     else if (v.e === 'call') { fx.push({ k: 'ring', x: v.x, y: v.y, t: 0, life: 0.6, col: '#cfe0ff' }); beep(90, 0.5, 'sine', 0.14); }
     else if (v.e === 'wave') { fx.push({ k: 'title', s: S.endless ? `第 ${v.w} 波` : v.w === S.waves ? '最後一波!' : `第 ${v.w} 波`, t: 0, life: 1.5 }); SFX.go(); }
@@ -414,7 +439,7 @@ function nwPlay(li, save) {
 
   // ---------- 畫圖 ----------
   const txt = (s, x, y, z, c) => { ctx.font = `900 ${z}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = z * 0.22; ctx.strokeStyle = 'rgba(10,14,44,.9)'; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y); };
-  const cone = (g, w, far) => { g.beginPath(); g.moveTo(M.end.x, M.end.y); g.arc(M.end.x, M.end.y, far, S.ang - w, S.ang + w); g.closePath(); };
+  const cone = (g, w, far) => { g.beginPath(); g.moveTo(M.eye.x, M.eye.y); g.arc(M.eye.x, M.eye.y, far, S.ang - w, S.ang + w); g.closePath(); };
   function draw() {
     C.size(W);
     ctx.save(); if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 14, (Math.random() - 0.5) * shake * 14);
@@ -433,14 +458,14 @@ function nwPlay(li, save) {
     const L = [];
     M.pads.forEach((p, i) => { const t = S.tw[i]; if (t && !(drag && drag.on && drag.i === i)) L.push([p.y, () => { const b = Math.min(1, (S.t - t.born) * 6 + (paused || S.phase !== 'wave' ? now - (t.seen = t.seen ?? now) : 0) * 6), s = b < 1 ? 0.5 + b * 0.5 : 1; ctx.save(); ctx.translate(p.x, p.y - 2); ctx.scale(s, s); if (t.off > 0) ctx.globalAlpha = 0.55; A.tower(ctx, t.k, t.lv, t.a, t.off > 0 ? 0 : now, t.kick || 0); ctx.globalAlpha = 1; if (t.off > 0) txt('熄', 0, -10, 13, '#a9c4ff'); ctx.restore(); }]); });
     S.en.forEach(e => L.push([e.y + (NW_FOES[e.k].fly ? 40 : 0), () => { const dx = e.x - (e.px ?? e.x), dy = e.y - (e.py ?? e.y); if (Math.abs(dx) + Math.abs(dy) > 0.02) e.dir = Math.atan2(dy, dx); e.dir = e.dir || 0; e.px = e.x; e.py = e.y; ctx.save(); ctx.translate(e.x, e.y); if (e.hurt > 0) ctx.scale(1.08, 0.94); A.foe(ctx, e.k, e.r, e.root > 0 || e.stun > 0 ? 0 : now, e); if (e.slow > 0) { ctx.globalAlpha = 0.35; A.oval(ctx, 0, 0, e.r * 1.1, e.r * 1.1, '#8fe4ff'); ctx.globalAlpha = 1; } if (e.root > 0) { ctx.strokeStyle = '#b5f3d6'; ctx.lineWidth = 1.4; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.ellipse(0, 0, e.r * 1.15, e.r * 0.5, k, 0, T); ctx.stroke(); } } ctx.restore(); }]));
-    L.push([M.end.y + 12, () => { ctx.save(); ctx.translate(M.end.x, M.end.y); A.house(ctx, now, S.ang); ctx.restore(); }]);
+    L.push([M.end.y + 12, () => { ctx.save(); ctx.translate(M.eye.x, M.eye.y); A.house(ctx, now, S.ang); ctx.restore(); }]);
     L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     // 夜色:整片壓暗,光束、燈塔、塔的周圍挖亮
-    const g = dark.getContext('2d'), w = S.beamW(); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = `rgba(7,11,42,${S.phase === 'won' ? 0.12 : 0.6})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
+    const g = dark.getContext('2d'), w = S.beamW(); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = `rgba(7,11,42,${S.phase === 'won' ? 0.08 : 0.44})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
     for (const [k, a] of [[1.35, 0.35], [1, 0.6], [0.6, 0.6]]) { g.fillStyle = `rgba(0,0,0,${a})`; cone(g, w * k, 700); g.fill(); }
-    g.drawImage(glow, M.end.x - 85, M.end.y - 85, 170, 170); M.pads.forEach((p, i) => { if (S.tw[i] && !(S.tw[i].off > 0)) { const r = 38 + S.tw[i].lv * 5; g.globalAlpha = 0.75; g.drawImage(glow, p.x - r, p.y - r - 4, r * 2, r * 2); g.globalAlpha = 1; } });
+    g.drawImage(glow, M.end.x - 85, M.end.y - 105, 170, 170); M.pads.forEach((p, i) => { if (S.tw[i] && !(S.tw[i].off > 0)) { const r = 46 + S.tw[i].lv * 6; g.globalAlpha = 0.75; g.drawImage(glow, p.x - r, p.y - r - 4, r * 2, r * 2); g.globalAlpha = 1; } });
     ctx.drawImage(dark, 0, 0, W, H);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const q = ctx.createRadialGradient(M.end.x, M.end.y, 6, M.end.x, M.end.y, 420); q.addColorStop(0, 'rgba(255,226,140,.62)'); q.addColorStop(0.35, 'rgba(255,214,120,.26)'); q.addColorStop(1, 'rgba(255,205,110,.1)'); ctx.fillStyle = q; cone(ctx, w, 700); ctx.fill(); cone(ctx, w * 0.55, 700); ctx.globalAlpha = 0.5; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const q = ctx.createRadialGradient(M.eye.x, M.eye.y, 6, M.eye.x, M.eye.y, 420); q.addColorStop(0, 'rgba(255,226,140,.62)'); q.addColorStop(0.35, 'rgba(255,214,120,.26)'); q.addColorStop(1, 'rgba(255,205,110,.1)'); ctx.fillStyle = q; cone(ctx, w, 700); ctx.fill(); cone(ctx, w * 0.55, 700); ctx.globalAlpha = 0.5; ctx.fill(); ctx.restore();
     S.en.forEach(e => { if (e.hp >= e.max && e.k !== 'boss') return; const bw = e.k === 'boss' ? 58 : 20, y = e.y - e.r - (e.k === 'boss' ? 16 : 8); ctx.fillStyle = 'rgba(8,10,34,.8)'; ctx.fillRect(e.x - bw / 2 - 1, y - 1, bw + 2, 5); ctx.fillStyle = e.lit ? '#ffd84a' : '#ff7d7d'; ctx.fillRect(e.x - bw / 2, y, bw * Math.max(0, e.hp / e.max), 3); });
     fx.forEach(f => {
       const k = f.t / f.life;
@@ -452,10 +477,10 @@ function nwPlay(li, save) {
     });
     parts.forEach(p => { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, T); ctx.fill(); }); ctx.globalAlpha = 1;
     pops.forEach(p => { ctx.globalAlpha = Math.min(1, (1 - p.t) * 3); txt(p.s, p.x, p.y - p.t * 24, p.sm ? 11 : 17, p.col); }); ctx.globalAlpha = 1;
-    if (drag && drag.on && S.tw[drag.i]) { const t = S.tw[drag.i]; ctx.save(); ctx.translate(drag.x, drag.y - 22); ctx.scale(1.2, 1.2); A.tower(ctx, t.k, t.lv, t.a, now, 0); ctx.restore(); }
+    if (drag && drag.on && S.tw[drag.i]) { const t = S.tw[drag.i]; ctx.save(); ctx.translate(drag.x, drag.y - 14); ctx.scale(1.2, 1.2); A.tower(ctx, t.k, t.lv, t.a, now, 0); ctx.restore(); }
     fx.forEach(f => { if (f.k !== 'title') return; const k = f.t / f.life, s = k < 0.12 ? 0.5 + k * 4.2 : 1; ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 4); ctx.translate(W / 2, H * 0.4); ctx.scale(s, s); txt(f.s, 0, 0, 38, '#ffe9b0'); ctx.restore(); });
     if (white > 0) { ctx.globalAlpha = white * 0.6; ctx.fillStyle = '#fff3cf'; cone(ctx, w * 1.6, 800); ctx.fill(); ctx.globalAlpha = 1; }
-    if (paused) { ctx.fillStyle = 'rgba(8,12,40,.35)'; ctx.fillRect(0, 0, W, H); txt('暫停中,可以慢慢蓋塔', W / 2, 30, 17, '#ffffff'); }
+    if (paused) { ctx.fillStyle = 'rgba(8,12,40,.18)'; ctx.fillRect(0, 0, W, H); txt('暫停中,可以慢慢蓋塔', W / 2, 30, 17, '#ffffff'); }
     ctx.restore();
   }
   let last = performance.now();
