@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.1';
+const APP_VERSION = '2026.12.2';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -10102,7 +10102,7 @@ function vGuess(V) {
    場地座標:泡泡直徑 = 1,寬 8,第 r 列的圓心 y = .5 + r * BUB.H;奇數列(加上 par)往右半格、只有 7 顆
    格子的值:0 空、1~6 顏色、7 石頭;要發射的泡泡還有 8 彩虹、9 炸彈
    BubBoard 是純邏輯(不碰畫面):真人的手機和電腦玩家都用同一套,所以電腦是真的在打一盤
-   素材:tools/bubble_scene.py → tools/bubble_stitch.py → assets/bubble_*.webp
+   素材:泡泡、大砲、背景是 AI 畫的原圖,外框是 tools/bubble_scene.py;都用 tools/bubble_stitch.py 裁成 assets/bubble_*.webp
    ========================================================= */
 const BUB = {
   W: 8, H: 0.866, ROWS: 11, CY: 10.85, FH: 11.9, FB: 0.5, // ROWS:泡泡超過這麼多列就出局;CY:砲口圓心;FH / FB:場地高、外框厚(同 tools/bubble_scene.py)
@@ -10110,7 +10110,7 @@ const BUB = {
   ROW0: 14, ROWD: 1, ROWMIN: 4, FEVER: 60, LIMIT: 120, // 每隔幾秒從上面多一列:一開始 14 秒,每次快 1 秒,最快 4 秒;60 秒後攻擊 1.5 倍;一局最多 120 秒
   FUSE: 8, RECV: 7, AMAXN: 12, // 幾秒沒發射就自動發射;一次最多收幾顆;一擊最多丟幾顆
 };
-const BUB_COL = ['', '#ff4a60', '#ffbe1f', '#31c25c', '#2f97ff', '#a35cff', '#ff86c8', '#98a3b8', '#ffffff', '#39456e'];
+const BUB_COL = ['', '#f0453f', '#ffc02e', '#3fae3c', '#35a4ee', '#9a52dd', '#ff8fb4', '#8c8c90', '#ffffff', '#3a3a48'];
 
 class BubBoard {
   constructor(seed, colors) {
@@ -10498,6 +10498,9 @@ function vBubble(V) {
     ctx.save();
     if (shake) ctx.translate((Math.random() - 0.5) * shake * 16, (Math.random() - 0.5) * shake * 16);
     const F = BUB.FB;
+    const pg = ctx.createLinearGradient(0, Y(0), 0, Y(BUB.FH)); // 場地是半透明的,看得到後面的天空島
+    pg.addColorStop(0, 'rgba(52,58,150,.62)'); pg.addColorStop(0.6, 'rgba(44,40,128,.66)'); pg.addColorStop(1, 'rgba(46,30,104,.72)');
+    ctx.fillStyle = pg; box(X(-0.1), Y(-0.1), (BUB.W + 0.2) * u, (BUB.FH + 0.2) * u, u * 0.3); ctx.fill();
     if (has(BUB_FRAME)) ctx.drawImage(BUB_FRAME, X(-F), Y(-F), (BUB.W + 2 * F) * u, (BUB.FH + 2 * F) * u);
     else { ctx.fillStyle = '#2f4fb0'; box(X(-F), Y(-F), (BUB.W + 2 * F) * u, (BUB.FH + 2 * F) * u, 14); ctx.fill(); }
     ctx.save(); box(X(0), Y(0), BUB.W * u, BUB.FH * u, u * 0.3); ctx.clip();
@@ -10534,15 +10537,15 @@ function vBubble(V) {
       }
     }
     // 大砲、角色、下一顆
-    const cx = X(4), cy = Y(BUB.CY), sw = 3.05 * u, hop = T < cheer ? Math.abs(Math.sin(T * 11)) * 0.22 : Math.sin(T * 2.4) * 0.03;
+    const cx = X(4), cy = Y(BUB.CY), sw = 1.95 * u, hop = T < cheer ? Math.abs(Math.sin(T * 11)) * 0.22 : Math.sin(T * 2.4) * 0.03;
     ctx.fillStyle = 'rgba(8,14,60,.35)'; ctx.beginPath(); ctx.ellipse(X(6.75), Y(11.72), u * 0.62, u * 0.13, 0, 0, 6.3); ctx.fill();
     C.char(me, X(6.75), Y(11.75 - hop), u * 2.05, false, true);
     if (has(BUB_BARREL)) {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-      const s = 2.55 * u; ctx.drawImage(BUB_BARREL, -s / 2, -s / 2 + kick * u * 0.22, s, s); ctx.restore();
+      const s = 2.3 * u; ctx.drawImage(BUB_BARREL, -s / 2, -s / 2 + kick * u * 0.22, s, s); ctx.restore();
     }
     if (b && !ball && live) spr(b.cur, X(4 + Math.sin(ang) * 1.12), Y(BUB.CY - Math.cos(ang) * 1.12), u * Math.min(1, 0.6 + (1 - kick) * 0.4));
-    if (has(BUB_BASE)) ctx.drawImage(BUB_BASE, cx - sw / 2, cy - sw * 150 / 440 + u * 0.5, sw, sw * 300 / 440);
+    if (has(BUB_BASE)) { const bh = sw * BUB_BASE.naturalHeight / BUB_BASE.naturalWidth; ctx.drawImage(BUB_BASE, cx - sw / 2, Y(11.88) - bh, sw, bh); }
     if (b && live) {
       ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(X(1.35), Y(11.02), u * 0.66, 0, 6.3); ctx.fill();
       spr(b.next, X(1.35), Y(11.02), u * 0.86); txt('點我交換', X(1.35), Y(11.66), u * 0.3, '#fff');
