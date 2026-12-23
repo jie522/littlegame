@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.4';
+const APP_VERSION = '2026.12.5';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -1604,11 +1604,13 @@ function vColor(V) {
 /* =========================================================
    5. 萌寵翻翻樂 🃏(輪流制,大家看同一副牌)
    ========================================================= */
-const FOODS = ['🍓', '🍰', '🍩', '🍉', '🍭', '🧁', '🍪', '🍦', '🍒', '🍑', '🐶', '🐼'];
+// 12 隻寵物用編號 1~12(AI 繪圖,用 tools/memory_stitch.py 做成 assets/pet_cards.webp:5 x 3 格,左上角是卡背,第 2~5 欄是正面)
+const PETS = Array.from({ length: 12 }, (_, i) => i + 1);
+const petPos = f => `${((f - 1) % 4 + 1) * 25}% ${Math.floor((f - 1) / 4) * 50}%`;
 
 function hMemory(H) {
   const n = H.players.length, pairs = n <= 2 ? 8 : 10;
-  const deck = shuffle(shuffle(FOODS).slice(0, pairs).flatMap(f => [f, f]));
+  const deck = shuffle(shuffle(PETS).slice(0, pairs).flatMap(f => [f, f]));
   const owner = Array(deck.length).fill(null);
   let open = [], turnI = 0, lock = false, matched = 0;
 
@@ -1669,10 +1671,12 @@ function vMemory(V) {
     if (m.e !== 'board') return;
     if (!cards.length) {
       const grid = el('div', 'grid');
-      grid.style.gridTemplateRows = `repeat(${m.cells.length / 4}, 1fr)`;
+      grid.style.setProperty('--r', m.cells.length / 4);
+      grid.style.setProperty('--h', m.cells.length / 2); // 橫拿:排成兩排
       cards = m.cells.map((_, i) => {
-        const c = el('div', 'card', '<div class="in"><div class="face back">🐾</div><div class="face front"></div></div>');
+        const c = el('div', 'card', '<div class="in"><div class="face back"></div><div class="face front"><i class="own"></i></div></div>');
         c.dataset.i = i;
+        c.style.setProperty('--d', i * 35 + 'ms');
         grid.appendChild(c);
         return c;
       });
@@ -1682,12 +1686,12 @@ function vMemory(V) {
     m.cells.forEach((cell, i) => {
       const c = cards[i];
       const wasOpen = c.classList.contains('open');
-      if (cell.f) $('.front', c).textContent = cell.f; // 蓋回去時保留圖案,翻轉動畫才不會變空白
+      if (cell.f) $('.front', c).style.backgroundPosition = petPos(cell.f); // 蓋回去時保留圖案,翻轉動畫才不會變空白
       c.classList.toggle('open', !!cell.f);
       if (cell.m != null && !c.classList.contains('matched')) {
         c.classList.add('matched');
-        c.style.setProperty('--mc', PLAYERS[cell.m].soft);
         c.style.setProperty('--mb', PLAYERS[cell.m].color);
+        $('.own', c).innerHTML = pinfo(cell.m).emoji;
       }
       if (cell.f && !wasOpen && m.turn !== V.me) SFX.tap();
     });
