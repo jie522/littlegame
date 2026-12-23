@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.0';
+const APP_VERSION = '2026.12.1';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -596,6 +596,11 @@ const GAMES = [
     rules: ['房主的手機會藏一組密碼:3 或 4 個「不重複」的數字(0~9,可以是 0 開頭),大家猜同一組', '用鍵盤輸入一組數字,按「猜!」;每次都會告訴你幾 A 幾 B', 'A = 數字對、位置也對(綠燈);B = 數字有、但位置不對(黃燈)。例如密碼 1234,猜 1325 → 1A2B', '「筆記」打開後點數字鍵,可以標記 ✗(一定沒有)或 ✓(一定有),幫你推理', '每局最多猜 10 次、有時間限制;別人只看得到你猜了幾次、幾 A 幾 B,看不到你猜什麼', '共 3 局,用最少次猜中的人得 3 分、第 2 名 2 分、其他猜中的 1 分(次數一樣比快);總分最高的人獲勝'],
     host: hGuess, view: vGuess, opts: guessOpts, noCountdown: true,
   },
+  {
+    id: 'bubble', emoji: '🫧', name: '泡泡龍對戰', tag: '益智+動作', color: '#2f97ff', desc: '瞄準、反彈、連消,把泡泡丟給對手!',
+    rules: ['按住畫面拖曳瞄準,放開就發射;泡泡碰到左右的牆會反彈。3 顆以上同色連在一起就會消掉', '下面沒有東西撐住的泡泡會整串掉下來:一次消越多、掉越多,丟給對手的泡泡就越多', '對手丟來的泡泡(左下角的紅字)會在你「沒消到」的那一發從下面飛上來;趕快消泡泡可以先抵銷', '連續消 3 次、或一次掉 7 顆:送彩虹泡泡(碰到的顏色整片消)或炸彈(炸掉周圍)。灰色石頭要消掉旁邊的泡泡才會碎', '點左下角可以和下一顆交換;點對手的小畫面可以指定要攻擊誰,沒指定就輪流丟', '上面每隔幾秒會多一列,越來越快;8 秒沒發射會自動發射;60 秒後攻擊力變 1.5 倍', '泡泡超過虛線就出局,撐到最後的人贏;一局最多 2 分鐘,時間到比誰剩的泡泡少', '每局的得分 = 你贏過幾個對手;局數由房主選(1 / 3 / 5 局),總分最高的人獲勝'],
+    host: hBubble, view: vBubble, opts: bubOpts, noCountdown: true,
+  },
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 
@@ -743,9 +748,10 @@ const GAME_CATS = { // 一個遊戲可以在好幾個分類裡
   chess: ['board'], morris: ['board'], checkers: ['board'],
   big2: ['card'], seven: ['card'],
   bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'], solitaire: ['puzzle', 'card'], guess: ['puzzle'],
+  bubble: ['puzzle', 'action'],
 };
 /* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 6 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
-const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess'];
+const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess', 'bubble'];
 const inCat = (g, c) => c === 'all' || (GAME_CATS[g.id] || []).includes(c);
 
 /* ---------- 個人最佳紀錄(存在這支手機裡):反應類遊戲要記「最快幾秒」 ---------- */
@@ -769,6 +775,7 @@ function recList() { // [{g, label, text}]:有紀錄的遊戲
   one('tower', '最高', f('tower', v => v + ' 層' + (recGet('towerPts') ? ' · ' + recGet('towerPts') + ' 分' : '')));
   const g48 = G2048_MINS.map(n => [n, n === 2 ? Math.max(recGet('g2048', 2) || 0, recGet('g2048') || 0) || null : recGet('g2048', n)]).filter(x => x[1] != null); // 舊版固定 120 秒,它的紀錄算在 2 分鐘
   if (g48.length) { one('g2048', '最高分', g48.map(([n, v]) => n + ' 分鐘 ' + v + ' 分').join(' · ')); out[out.length - 1].v48 = Object.fromEntries(g48); }
+  one('bubble', '一發最多', f('bubble', v => v + ' 顆'));
   const gss = [3, 4].map(d => [d, recGet('guess', d)]).filter(x => x[1] != null);
   if (gss.length) one('guess', '最少次數', gss.map(([d, v]) => d + ' 位數 ' + v + ' 次').join(' · '));
   const sol = [1, 3].map(d => [d, recGet('solitaire', d)]).filter(x => x[1] != null);
@@ -10091,6 +10098,547 @@ function vGuess(V) {
 }
 
 /* =========================================================
+   泡泡龍對戰 🫧(大家同時開始,各自在手機上打自己的泡泡,消得多、掉得多就丟泡泡給對手)
+   場地座標:泡泡直徑 = 1,寬 8,第 r 列的圓心 y = .5 + r * BUB.H;奇數列(加上 par)往右半格、只有 7 顆
+   格子的值:0 空、1~6 顏色、7 石頭;要發射的泡泡還有 8 彩虹、9 炸彈
+   BubBoard 是純邏輯(不碰畫面):真人的手機和電腦玩家都用同一套,所以電腦是真的在打一盤
+   素材:tools/bubble_scene.py → tools/bubble_stitch.py → assets/bubble_*.webp
+   ========================================================= */
+const BUB = {
+  W: 8, H: 0.866, ROWS: 11, CY: 10.85, FH: 11.9, FB: 0.5, // ROWS:泡泡超過這麼多列就出局;CY:砲口圓心;FH / FB:場地高、外框厚(同 tools/bubble_scene.py)
+  R: 0.86, SPD: 24, INIT: 5, AMAX: 1.38, // R:飛行中的泡泡碰到別顆的距離;AMAX:最大角度(弧度,0 是正上方)
+  ROW0: 14, ROWD: 1, ROWMIN: 4, FEVER: 60, LIMIT: 120, // 每隔幾秒從上面多一列:一開始 14 秒,每次快 1 秒,最快 4 秒;60 秒後攻擊 1.5 倍;一局最多 120 秒
+  FUSE: 8, RECV: 7, AMAXN: 12, // 幾秒沒發射就自動發射;一次最多收幾顆;一擊最多丟幾顆
+};
+const BUB_COL = ['', '#ff4a60', '#ffbe1f', '#31c25c', '#2f97ff', '#a35cff', '#ff86c8', '#98a3b8', '#ffffff', '#39456e'];
+
+class BubBoard {
+  constructor(seed, colors) {
+    this.rng = towerRng(seed); this.colors = colors || 5;
+    this.par = 0; this.rows = []; this.pend = 0; this.combo = 0; this.lines = 0; this.out = false;
+    this.shots = 0; this.sent = 0; this.best = 0; this.special = 0; this.pops = 0;
+    for (let i = 0; i < BUB.INIT; i++) this.addRow();
+    this.cur = this.pickColor(); this.next = this.pickColor();
+  }
+  odd(r) { return (r + this.par) & 1; }
+  cols(r) { return this.odd(r) ? 7 : 8; }
+  x(r, c) { return c + 0.5 + (this.odd(r) ? 0.5 : 0); }
+  y(r) { return 0.5 + r * BUB.H; }
+  at(r, c) { return r >= 0 && r < this.rows.length && c >= 0 && c < this.cols(r) ? this.rows[r][c] : 0; }
+  count() { return this.rows.reduce((t, a) => t + a.reduce((s, v) => s + (v ? 1 : 0), 0), 0); }
+  depth() { let d = this.rows.length; while (d && !this.rows[d - 1].some(v => v)) d--; return d; }
+  addRow() { // 上面多一列:亂數每次都抽 16 個,大家(同一個種子)每一列都一模一樣
+    this.par ^= 1;
+    const n = this.cols(0), row = []; let last = 0;
+    for (let i = 0; i < 8; i++) { const a = this.rng(), b = this.rng(); last = last && a < 0.42 ? last : 1 + Math.floor(b * this.colors); if (i < n) row.push(last); }
+    this.rows.unshift(row); this.lines++;
+    return this.check();
+  }
+  check() { if (this.depth() > BUB.ROWS) this.out = true; return this.out; }
+  present() { const s = new Set(); this.rows.forEach(a => a.forEach(v => { if (v >= 1 && v <= 6) s.add(v); })); return [...s]; }
+  pickColor() { const p = this.present(); return p.length ? p[Math.floor(Math.random() * p.length)] : 1 + Math.floor(Math.random() * this.colors); }
+  nb(r, c) { // 六個鄰居
+    const o = this.odd(r) ? 1 : 0;
+    return [[r, c - 1], [r, c + 1], [r - 1, c - 1 + o], [r - 1, c + o], [r + 1, c - 1 + o], [r + 1, c + o]].filter(([a, b]) => a >= 0 && b >= 0 && b < this.cols(a));
+  }
+  trace(ang, x0, y0, step) { // 模擬飛行:左右牆會反彈,碰到泡泡或天花板就停;回傳 { path, r, c, len }
+    let x = x0 == null ? 4 : x0, y = y0 == null ? BUB.CY : y0, dx = Math.sin(ang), dy = -Math.cos(ang), len = 0;
+    const path = [[x, y]], st = step || 0.08, bot = this.y(this.rows.length) + 0.5;
+    for (let i = 0; i < 900; i++) {
+      x += dx * st; y += dy * st; len += st;
+      if (x < 0.5) { x = 1 - x; dx = -dx; path.push([0.5, y]); } else if (x > 7.5) { x = 15 - x; dx = -dx; path.push([7.5, y]); }
+      if (y <= 0.5) { y = 0.5; break; }
+      if (y > bot) continue; // 還沒飛到最下面一列
+      const r0 = Math.round((y - 0.5) / BUB.H); let hit = false;
+      for (let r = r0 - 1; r <= r0 + 1 && !hit; r++) {
+        if (r < 0 || r >= this.rows.length) continue;
+        const b = Math.round(x - this.x(r, 0));
+        for (let c = b - 1; c <= b + 1; c++) if (this.at(r, c) && Math.hypot(this.x(r, c) - x, this.y(r) - y) < BUB.R) { hit = true; break; }
+      }
+      if (hit) break;
+    }
+    let best = null, bd = 9; // 停在最近、而且有東西可以黏的空格
+    const r0 = Math.round((y - 0.5) / BUB.H);
+    for (let r = Math.max(0, r0 - 2); r <= r0 + 2; r++) for (let c = 0; c < this.cols(r); c++) {
+      if (this.at(r, c)) continue;
+      const d = Math.hypot(this.x(r, c) - x, this.y(r) - y);
+      if (d < bd && (r === 0 || this.nb(r, c).some(([a, b]) => this.at(a, b)))) { bd = d; best = [r, c]; }
+    }
+    if (!best) return null;
+    path.push([this.x(best[0], best[1]), this.y(best[0])]);
+    return { path, r: best[0], c: best[1], len };
+  }
+  put(r, c, v) { while (this.rows.length <= r) this.rows.push(Array(this.cols(this.rows.length)).fill(0)); this.rows[r][c] = v; }
+  group(r, c) { // 相連的同色泡泡
+    const v = this.at(r, c), seen = new Set([r + ',' + c]), q = [[r, c]];
+    for (let i = 0; i < q.length; i++) this.nb(q[i][0], q[i][1]).forEach(([a, b]) => { const k = a + ',' + b; if (!seen.has(k) && this.at(a, b) === v) { seen.add(k); q.push([a, b]); } });
+    return q;
+  }
+  floating() { // 沒有連到天花板的泡泡
+    const seen = new Set(), q = [];
+    (this.rows[0] || []).forEach((v, c) => { if (v) { seen.add('0,' + c); q.push([0, c]); } });
+    for (let i = 0; i < q.length; i++) this.nb(q[i][0], q[i][1]).forEach(([a, b]) => { const k = a + ',' + b; if (this.at(a, b) && !seen.has(k)) { seen.add(k); q.push([a, b]); } });
+    const out = [];
+    this.rows.forEach((row, r) => row.forEach((v, c) => { if (v && !seen.has(r + ',' + c)) out.push([r, c]); }));
+    return out;
+  }
+  land(r, c, v) { // 泡泡停好之後結算;回傳這一發的結果(畫面拿去做動畫)
+    this.put(r, c, v); this.shots++;
+    const del = new Map(), add = (a, b) => { const w = this.at(a, b); if (w) del.set(a + ',' + b, [a, b, w]); };
+    if (v === 9) { // 炸彈:周圍兩圈
+      const x = this.x(r, c), y = this.y(r);
+      this.rows.forEach((row, a) => row.forEach((w, b) => { if (w && Math.hypot(this.x(a, b) - x, this.y(a) - y) < 2.1) add(a, b); }));
+    } else if (v === 8) { // 彩虹:碰到的每一種顏色,整片一起消
+      this.nb(r, c).forEach(([a, b]) => { const w = this.at(a, b); if (w >= 1 && w <= 6) this.group(a, b).forEach(p => add(p[0], p[1])); });
+      add(r, c);
+    } else { const g = this.group(r, c); if (g.length >= 3) g.forEach(p => add(p[0], p[1])); }
+    const nPop = del.size;
+    if (nPop && v !== 9) [...del.values()].forEach(([a, b, w]) => { if (w !== 7) this.nb(a, b).forEach(([p, q]) => { if (this.at(p, q) === 7) add(p, q); }); }); // 旁邊的石頭一起碎
+    del.forEach(([a, b]) => { this.rows[a][b] = 0; });
+    const drop = nPop ? this.floating().map(([a, b]) => [a, b, this.rows[a][b]]) : [];
+    drop.forEach(([a, b]) => { this.rows[a][b] = 0; });
+    const pop = [...del.values()], res = { pop, drop, combo: 0, atk: 0, clear: false, gift: 0, recv: [], cancel: 0 };
+    if (nPop) {
+      this.combo++; this.pops += pop.length + drop.length;
+      res.combo = this.combo;
+      res.clear = this.count() === 0;
+      let n = Math.max(0, pop.length - 3) + drop.length;
+      n = Math.round(n * 0.6) + Math.min(3, this.combo - 1) + (res.clear ? 8 : 0);
+      n = Math.min(BUB.AMAXN, Math.round(n * (this.fever ? 1.5 : 1)));
+      this.best = Math.max(this.best, pop.length + drop.length);
+      res.cancel = Math.min(this.pend, n); this.pend -= res.cancel; // 先抵銷要掉到自己這邊的
+      res.atk = n - res.cancel; this.sent += res.atk;
+      if (this.combo % 3 === 0 || drop.length >= 7) { this.special ^= 1; res.gift = this.special ? 8 : 9; } // 連續消 3 次、或一次掉 7 顆:送彩虹 / 炸彈(輪流)
+      if (res.clear) for (let i = 0; i < 4; i++) this.addRow();
+    } else this.combo = 0;
+    this.cur = this.next; this.next = this.pickColor();
+    if (res.gift) this.next = res.gift;
+    const pr = this.present(); // 場上已經沒有的顏色就換掉
+    if (this.cur <= 6 && pr.length && !pr.includes(this.cur)) this.cur = this.pickColor();
+    if (!nPop && this.pend) res.recv = this.dump();
+    this.check();
+    return res;
+  }
+  dump() { // 對手丟來的泡泡從下面飛上來黏住(這一發沒消到才會來,一次最多 RECV 顆)
+    const n = Math.min(this.pend, BUB.RECV), out = [], xs = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
+    this.pend -= n;
+    for (let i = 0; i < n; i++) {
+      const t = this.trace(0, xs[i % 8] * 0.99 + 0.53, Math.max(BUB.CY, this.y(this.rows.length) + 1));
+      if (!t) continue;
+      const v = Math.random() < 0.18 ? 7 : this.pickColor();
+      this.put(t.r, t.c, v); out.push([t.r, t.c, v]);
+    }
+    return out;
+  }
+  swap() { const t = this.cur; this.cur = this.next; this.next = t; }
+  gap() { return Math.max(BUB.ROWMIN, BUB.ROW0 - (this.lines - BUB.INIT) * BUB.ROWD); } // 下一列還要幾秒
+  str() { return this.par + this.rows.slice(0, 13).map((a, r) => a.join('') + (this.cols(r) === 7 ? '-' : '')).join(''); } // 給對手看的縮圖
+  aim(v, sk) { // 電腦找角度:把一排角度都試打一次,算能消幾顆、會不會變高
+    let best = { s: -1e9, a: 0 };
+    const memo = {}; // 同一個落點只算一次
+    for (let i = -20; i <= 20; i++) {
+      const a = i / 20 * 1.3, t = this.trace(a, 4, BUB.CY, 0.17);
+      if (!t) continue;
+      const k = t.r * 10 + t.c;
+      if (memo[k] == null) {
+        this.put(t.r, t.c, v);
+        const near = this.nb(t.r, t.c).filter(([p, q]) => this.at(p, q)).length, grp = v <= 6 ? this.group(t.r, t.c) : [[t.r, t.c]], g = v <= 6 ? grp.length : 3 + near * 2;
+        if (g >= 3) { // 算會掉幾顆
+          const sv = this.rows.map(x => x.slice());
+          grp.forEach(([p, q]) => { this.rows[p][q] = 0; });
+          memo[k] = 10 + g * 2 + this.floating().length * 3 + t.r * 0.6;
+          this.rows = sv;
+        } else memo[k] = g * 3 - t.r * 1.1;
+        this.rows[t.r][t.c] = 0;
+      }
+      let s = memo[k];
+      s += Math.random() * (1 - sk) * 22 - Math.abs(a) * 0.4;
+      if (s > best.s) best = { s, a };
+    }
+    return best;
+  }
+}
+const BUB_ROUNDS = [1, 3, 5];
+function bubOpts(d) { // 房主在介紹畫面選打幾局
+  let n = +store.get('bubR', 3); if (!BUB_ROUNDS.includes(n)) n = 3;
+  NET.opts = NET.opts || {};
+  const save = () => { NET.opts.bubble = { n }; store.set('bubR', n); };
+  save();
+  const box = el('div', 'schopt');
+  const draw = () => { box.innerHTML = `<div class="schopt-t">比賽局數</div><div class="schrow"><div class="seg">${BUB_ROUNDS.map(x => `<button data-n="${x}" class="${x === n ? 'on' : ''}">${x} 局</button>`).join('')}</div></div>`; };
+  draw();
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; save(); draw(); SFX.tap(); });
+  $('.players', d).before(box);
+}
+const BUB_BALLS = loadImg('assets/bubble_balls.webp'), BUB_BARREL = loadImg('assets/bubble_barrel.webp'), BUB_BASE = loadImg('assets/bubble_base.webp'), BUB_FRAME = loadImg('assets/bubble_frame.webp');
+
+function hBubble(H) {
+  const R = (H.opts && BUB_ROUNDS.includes(H.opts.n) && H.opts.n) || 3;
+  let round = 0, phase = 'idle', tok = 0, ps = {}, outs = 0;
+  const tot = {}, turn = {};
+  H.players.forEach(s => { tot[s] = 0; turn[s] = 0; });
+  const alive = () => H.active().filter(s => !ps[s].out);
+  function startRound() {
+    round++; outs = 0;
+    H.players.forEach(s => { ps[s] = { out: 0, n: 99 }; });
+    phase = 'cd';
+    H.bc({ t: 'g', e: 'prep', rd: round, R, order: H.players });
+    H.s.after(round === 1 ? 2400 : 1300, () => H.countdown(() => {
+      phase = 'play';
+      H.bc({ t: 'g', e: 'go', rd: round, R, seed: rand(1, 1e9), colors: Math.min(6, 4 + round), order: H.players });
+      const my = ++tok;
+      H.s.after(BUB.LIMIT * 1000 + 300, () => { if (my === tok && phase === 'play') endRound('time'); });
+      check();
+    }));
+  }
+  function check() { if (phase === 'play' && alive().length <= (H.players.length > 1 ? 1 : 0)) endRound('last'); }
+  function endRound(reason) {
+    phase = 'rend'; tok++;
+    // 名次:活著的在前(時間到就比誰剩的泡泡少),出局的比誰撐得久;得分 = 贏過幾個對手
+    const val = s => (ps[s].out ? ps[s].out - 1e6 : H.online(s) ? 1000 - (reason === 'time' ? ps[s].n : 0) : -1e6);
+    const pts = {}, rk = [...H.players].sort((a, b) => val(b) - val(a));
+    H.players.forEach(s => { pts[s] = H.players.filter(o => val(o) < val(s)).length; tot[s] += pts[s]; H.scores[s] = tot[s]; });
+    H.bc({ t: 'score', scores: H.scores });
+    H.bc({ t: 'g', e: 'rend', rd: round, R, reason, rk, pts, tot, last: round >= R });
+    H.s.after(5000, () => (round >= R ? H.finish() : startRound()));
+  }
+  return {
+    start() { startRound(); },
+    input(slot, m) {
+      const p = ps[slot];
+      if (phase !== 'play' || !p || p.out) return;
+      if (m.e === 'st') {
+        const b = String(m.b || '');
+        if (!/^[01][0-7-]{0,112}$/.test(b)) return;
+        p.n = Math.max(0, Math.min(200, Math.floor(+m.n) || 0));
+        if (m.o) p.out = ++outs;
+        H.bc({ t: 'g', e: 'st', s: slot, b, p: Math.max(0, Math.min(99, Math.floor(+m.p) || 0)), o: !!m.o });
+        if (m.o) H.s.after(700, check);
+      } else if (m.e === 'atk') {
+        const n = Math.max(0, Math.min(BUB.AMAXN, Math.floor(+m.n) || 0)), al = alive().filter(s => s !== slot);
+        if (!n || !al.length) return;
+        const to = al.includes(m.to) ? m.to : al[turn[slot]++ % al.length]; // 沒有指定對手就輪流丟
+        H.bc({ t: 'g', e: 'atk', s: slot, to, n });
+      }
+    },
+    presence() { check(); },
+  };
+}
+
+function vBubble(V) {
+  const me = V.me, C = canvasStage(V, 9 / 16, true), ctx = C.ctx, FONT = '"Fredoka", "Chiron GoRound TC", sans-serif';
+  V.pad.innerHTML = '';
+  let b = null, live = false, order = [], t0 = 0, rowAt = 0, fuse = 0, ang = 0, aiming = false, cancel = false, queued = null, target = null;
+  let ball = null, rise = [], pops = [], drops = [], parts = [], rings = [], orbs = [], floats = [], wob = [], shift = 0, shake = 0, kick = 0, cheer = 0, guide = null, gKey = '', busy = 0, lastSec = 99, rd = 1, RN = 3, warned = false, hurt = 0;
+  let W = 360, WH = 640, u = 38, fx = 20, fy = 100, cards = {};
+  const opp = {}; // 每個對手:{ b 縮圖字串, p 等著掉下來的, o 出局, hit 被打到的時間 }
+  const who = s => (s === me ? '你' : esc(pinfo(s).name)), now = () => performance.now() / 1000;
+  const X = x => fx + x * u, Y = y => fy + y * u;
+
+  // ---------- 傳給房主 ----------
+  let repT = 0;
+  function report(force) {
+    const send = () => { clearTimeout(repT); repT = 0; if (b) V.send({ e: 'st', b: b.str(), p: b.pend, n: b.count(), o: b.out ? 1 : 0 }); };
+    if (force) send(); else if (!repT) repT = setTimeout(send, 220);
+  }
+  // ---------- 特效 ----------
+  const burst = (x, y, n, col, v) => { for (let i = 0; i < n && parts.length < 260; i++) { const a = Math.random() * 6.28, s = v * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, t: 0, life: 0.4 + Math.random() * 0.4, col, r: 0.05 + Math.random() * 0.09 }); } };
+  const say = (text, x, y, size, col) => floats.push({ text, x, y, size, col, t: 0 });
+  function note(i, vol) { const sc = [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568, 1760]; beep(sc[Math.min(9, i)], 0.12, 'triangle', vol || 0.09, i * 0.035); }
+
+  function fire(a) {
+    if (!live || !b) return;
+    if (ball || busy > now()) { queued = a; return; }
+    const t = b.trace(a);
+    if (!t) return;
+    ang = a; ball = { v: b.cur, path: t.path, r: t.r, c: t.c, d: 0, x: 4, y: BUB.CY }; kick = 1; fuse = now() + BUB.FUSE;
+    let len = 0; ball.seg = t.path.slice(1).map((p, i) => { const l = Math.hypot(p[0] - t.path[i][0], p[1] - t.path[i][1]); len += l; return l; }); ball.len = len;
+    beep(300, 0.07, 'triangle', 0.1); beep(520, 0.06, 'sine', 0.07, 0.03); buzz(8);
+  }
+  function landed() {
+    const { r, c, v } = ball; ball = null;
+    const lx = b.x(r, c), ly = b.y(r), par = b.par, H0 = (rr, cc) => [cc + 0.5 + ((rr + par) & 1 ? 0.5 : 0), 0.5 + rr * BUB.H];
+    b.nb(r, c).forEach(([p, q]) => { if (b.at(p, q)) wob.push({ r: p, c: q, dx: b.x(p, q) - lx, dy: b.y(p) - ly, t: 0 }); });
+    const res = b.land(r, c, v), T = now();
+    res.pop.forEach(([p, q, w]) => { const [x, y] = H0(p, q); pops.push({ x, y, v: w, t: -Math.hypot(x - lx, y - ly) * 0.045 }); });
+    res.drop.forEach(([p, q, w]) => { const [x, y] = H0(p, q); drops.push({ x, y, v: w, vx: (Math.random() - 0.5) * 3, vy: -1.5 - Math.random() * 2.5, t: -0.1 - Math.random() * 0.1, rot: 0, vr: (Math.random() - 0.5) * 8 }); });
+    const all = res.pop.length + res.drop.length;
+    if (res.pop.length) {
+      wob = [];
+      for (let i = 0; i < Math.min(10, all); i++) note(i + Math.min(3, res.combo - 1), 0.08);
+      if (v === 9) { shake = 0.4; rings.push({ x: lx, y: ly, t: 0, r: 2.4, col: '#ffd25a' }); beep(90, 0.35, 'sawtooth', 0.12); buzz(40); } else buzz(Math.min(40, 8 + all * 3));
+      cheer = T + 1;
+      const my = Math.min(8.4, ly + 0.2), mx = Math.max(1.7, Math.min(6.3, lx));
+      if (res.clear) say('全部清空!', 4, 5, 1.25, '#ffe14a');
+      else if (all >= 6) say((all >= 14 ? '太神啦!' : all >= 9 ? '超厲害!' : '漂亮!') + ' ' + all + ' 顆', mx, my, 0.8, '#ffe14a');
+      if (res.combo >= 2) say('連消 ×' + res.combo, mx, my + 0.95, 0.62, '#ffffff');
+      if (res.gift) say(res.gift === 8 ? '獲得彩虹泡泡' : '獲得炸彈', 4, 8.6, 0.6, '#8ff5ff');
+      if (res.cancel) say('擋下 ' + res.cancel + ' 顆', 1.7, 9.2, 0.5, '#9dffb0');
+      if (res.atk) V.send({ e: 'atk', n: res.atk, to: target });
+      busy = T + 0.16;
+    } else { beep(190, 0.06, 'sine', 0.09); if (!res.recv.length) busy = T + 0.05; }
+    if (res.recv.length) {
+      res.recv.forEach(([p, q, w], i) => rise.push({ r: p, c: q, v: w, t: -i * 0.03 }));
+      busy = T + 0.55; shake = 0.25; hurt = 0.5; beep(150, 0.25, 'sawtooth', 0.08); buzz(35);
+    }
+    if (res.clear) shift = 1;
+    report(b.out); gKey = '';
+    if (b.out) die();
+  }
+  function addRow() {
+    b.addRow(); shift = 1; wob = []; gKey = ''; busy = now() + 0.2; rowAt = now() + b.gap();
+    beep(120, 0.12, 'square', 0.05); report(b.out);
+    if (b.out) die();
+  }
+  function die() {
+    live = false; aiming = false; queued = null; shake = 0.5;
+    b.rows.forEach((row, r) => row.forEach((v, c) => { if (v) drops.push({ x: b.x(r, c), y: b.y(r), v, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 3, t: -0.25 - (b.rows.length - r) * 0.05, rot: 0, vr: 3 }); }));
+    b.rows = []; b.pend = 0; rise = [];
+    [400, 320, 250, 180].forEach((f, i) => beep(f, 0.2, 'triangle', 0.12, i * 0.12)); buzz(80);
+    C.overlay(`<div class="big">${ui('hourglass')}</div><div>泡泡滿出來了!</div><div class="small">先休息一下,看看誰撐到最後…</div>`, 2200);
+  }
+
+  function update(dt) {
+    const T = now(), step = (l, f) => l.filter(p => { p.t += dt; return f(p); });
+    shake = Math.max(0, shake - dt); kick = Math.max(0, kick - dt * 6); shift = Math.max(0, shift - dt * 5); hurt = Math.max(0, hurt - dt);
+    if (ball) {
+      ball.d += BUB.SPD * dt;
+      let d = ball.d, i = 0;
+      while (i < ball.seg.length - 1 && d > ball.seg[i]) { d -= ball.seg[i]; i++; }
+      if (ball.i != null && i > ball.i && i < ball.seg.length - 1) beep(700, 0.03, 'sine', 0.05);
+      ball.i = i;
+      const k = Math.min(1, d / (ball.seg[i] || 1)), a = ball.path[i], e = ball.path[i + 1];
+      ball.x = a[0] + (e[0] - a[0]) * k; ball.y = a[1] + (e[1] - a[1]) * k;
+      if (Math.random() < 0.7) parts.push({ x: ball.x, y: ball.y, vx: 0, vy: 0, t: 0, life: 0.25, col: BUB_COL[ball.v], r: 0.16 });
+      if (ball.d >= ball.len) landed();
+    }
+    rise = step(rise, p => p.t < 0.3); wob = step(wob, p => p.t < 0.22);
+    pops = step(pops, p => { if (p.t >= 0 && !p.b) { p.b = 1; burst(p.x, p.y, 7, BUB_COL[p.v], 3.4); rings.push({ x: p.x, y: p.y, t: 0, r: 0.8, col: BUB_COL[p.v] }); } return p.t < 0.16; });
+    drops = step(drops, p => { if (p.t < 0) return true; p.vy += 26 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.x < 0.5 || p.x > 7.5) { p.vx = -p.vx; p.x = Math.max(0.5, Math.min(7.5, p.x)); } if (p.y > 11.6) { burst(p.x, 11.5, 5, BUB_COL[p.v], 3); return false; } return true; });
+    parts = step(parts, p => { p.vy += 7 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t < p.life; });
+    rings = step(rings, p => p.t < 0.3); floats = step(floats, p => p.t < 1.25);
+    orbs = step(orbs, o => { if (o.t < o.life) return true; if (o.to === me) hurt = Math.max(hurt, 0.25); else if (opp[o.to]) opp[o.to].hit = T; return false; });
+    if (!live) return;
+    b.fever = T - t0 > BUB.FEVER;
+    if (b.fever && !warned) { warned = true; say('最後衝刺!', 4, 4.4, 1.15, '#ff8a5a'); say('攻擊力 1.5 倍', 4, 5.6, 0.6, '#ffffff'); SFX.go(); }
+    if (!ball && T > busy) {
+      if (T >= rowAt) addRow();
+      else if (queued != null) { const q = queued; queued = null; fire(q); }
+      else if (T >= fuse) { aiming = false; fire(ang); }
+    }
+    const left = Math.ceil(BUB.LIMIT - (T - t0));
+    if (left !== lastSec) { lastSec = left; if (left <= 5 && left > 0) beep(880, 0.06, 'sine', 0.08); }
+    if (left <= 0) { live = false; aiming = false; report(true); }
+  }
+
+  // ---------- 畫圖 ----------
+  const has = im => im.complete && im.naturalWidth;
+  function spr(v, x, y, d, rot, al) { // 一顆泡泡(x, y 是畫布座標,d 是直徑)
+    if (al != null) ctx.globalAlpha = al;
+    if (has(BUB_BALLS)) {
+      const q = BUB_BALLS.naturalWidth / 3, i = v - 1, s = d * 1.1;
+      if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(BUB_BALLS, (i % 3) * q, Math.floor(i / 3) * q, q, q, -s / 2, -s / 2, s, s); ctx.restore(); }
+      else ctx.drawImage(BUB_BALLS, (i % 3) * q, Math.floor(i / 3) * q, q, q, x - s / 2, y - s / 2, s, s);
+    } else { ctx.fillStyle = BUB_COL[v]; ctx.beginPath(); ctx.arc(x, y, d / 2, 0, 6.3); ctx.fill(); }
+    if (al != null) ctx.globalAlpha = 1;
+  }
+  const txt = (s, x, y, size, col, align, ol) => {
+    ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.26; ctx.strokeStyle = ol || '#1d2f6b'; ctx.fillStyle = col || '#fff';
+    ctx.strokeText(s, x, y); ctx.fillText(s, x, y);
+  };
+  const box = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+
+  function layout() {
+    const cw = C.cv.clientWidth || 360, ch = C.cv.clientHeight || 600, wide = cw > ch * 0.95, n = order.filter(s => s !== me).length;
+    W = wide ? 420 * cw / ch : 360; C.size(W); WH = C.cv.height / C.sc;
+    const FW = BUB.W + 2 * BUB.FB, FHH = BUB.FH + 2 * BUB.FB, foes = order.filter(s => s !== me);
+    cards = {};
+    if (wide) {
+      u = (WH - 4) / FHH; fx = (W - FW * u) / 2 + BUB.FB * u; fy = 2 + BUB.FB * u;
+      const side = Math.min(190, fx - BUB.FB * u - 12), h = Math.min(120, (WH - 80) / Math.max(1, Math.ceil(n / 2)));
+      foes.forEach((s, i) => { const L = i % 2 === 0; cards[s] = { x: L ? W / 2 - FW * u / 2 - side - 6 : W / 2 + FW * u / 2 + 6, y: 70 + Math.floor(i / 2) * (h + 6), w: side, h }; });
+    } else {
+      const top = 70; u = Math.min((W - 2) / FW, (WH - top - 6) / FHH);
+      const h = Math.min(136, WH - FHH * u - 8), cwd = Math.min(h * 1.75, (W - 6) / Math.max(1, n)), pad = Math.max(0, (WH - FHH * u - h - 8) / 3); // 長手機多出來的高度平均分開
+      fx = (W - FW * u) / 2 + BUB.FB * u; fy = pad * 2 + h + 6 + BUB.FB * u;
+      foes.forEach((s, i) => { cards[s] = { x: W / 2 - n * cwd / 2 + i * cwd + 2, y: pad + 1, w: cwd - 4, h }; });
+    }
+  }
+  function card(s, k, T) { // 對手的縮圖卡片
+    const o = opp[s] || {}, hit = o.hit ? Math.max(0, 1 - (T - o.hit) / 0.4) : 0, aimed = target === s;
+    ctx.save();
+    if (hit) ctx.translate((Math.random() - 0.5) * 6 * hit, (Math.random() - 0.5) * 6 * hit);
+    ctx.fillStyle = 'rgba(18,48,120,.72)'; box(k.x, k.y, k.w, k.h, 13); ctx.fill();
+    ctx.lineWidth = aimed ? 3.5 : 2; ctx.strokeStyle = aimed ? '#ffd23f' : hit ? '#ff8a7a' : 'rgba(255,255,255,.85)'; ctx.stroke();
+    const bh = k.h - 8, d = Math.min(bh / 10.2, k.w * 0.56 / 8), bx = k.x + 5, by = k.y + 4 + (bh - d * 10.2) / 2;
+    ctx.fillStyle = 'rgba(10,20,70,.55)'; box(bx, by, d * 8, d * 10.2, 4); ctx.fill();
+    if (o.b && !o.o) {
+      let r = 0, c = 0; const par = +o.b[0];
+      for (let i = 1; i < o.b.length; i++) {
+        const od = (r + par) & 1, v = +o.b[i];
+        if (v && r < 11) { ctx.fillStyle = BUB_COL[v]; ctx.beginPath(); ctx.arc(bx + (c + 0.5 + (od ? 0.5 : 0)) * d, by + (0.5 + r * BUB.H) * d, d * 0.48, 0, 6.3); ctx.fill(); }
+        c++; if (c >= 8) { c = 0; r++; }
+      }
+    }
+    const rx = bx + d * 8, cx = rx + (k.x + k.w - rx) / 2, hs = Math.min(k.h * 0.52, k.w * 0.36);
+    const im = CHAR_IMG[s].head, hh = Math.min(hs, (k.x + k.w - rx - 6) * (im.naturalHeight || 1) / (im.naturalWidth || 1)); // 寬的角色縮小一點,不要超出卡片
+    ctx.globalAlpha = o.o ? 0.45 : 1; C.char(s, cx, k.y + k.h * 0.36, hh, true); ctx.globalAlpha = 1;
+    const nm = pinfo(s).name; txt(nm.length > 4 ? nm.slice(0, 4) : nm, cx, k.y + k.h * 0.77, Math.min(12, k.w * 0.115), '#fff');
+    if (o.o) txt('出局', bx + d * 4, by + d * 5, d * 2.6, '#ff9d92');
+    else if (o.p) txt('+' + o.p, bx + d * 4, by + d * 9, d * 2.4, '#ffdf6a', 'center', '#a02525');
+    if (aimed) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, k.y + k.h * 0.36, hs * 0.62, 0, 6.3); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function draw() {
+    layout();
+    const T = now(); ctx.clearRect(0, 0, W, WH);
+    for (const s in cards) card(+s, cards[s], T);
+    ctx.save();
+    if (shake) ctx.translate((Math.random() - 0.5) * shake * 16, (Math.random() - 0.5) * shake * 16);
+    const F = BUB.FB;
+    if (has(BUB_FRAME)) ctx.drawImage(BUB_FRAME, X(-F), Y(-F), (BUB.W + 2 * F) * u, (BUB.FH + 2 * F) * u);
+    else { ctx.fillStyle = '#2f4fb0'; box(X(-F), Y(-F), (BUB.W + 2 * F) * u, (BUB.FH + 2 * F) * u, 14); ctx.fill(); }
+    ctx.save(); box(X(0), Y(0), BUB.W * u, BUB.FH * u, u * 0.3); ctx.clip();
+    const dep = b ? b.depth() : 0, dead = 0.5 + (BUB.ROWS - 1) * BUB.H + 0.5, danger = live && dep >= BUB.ROWS - 2;
+    if (danger || hurt) { const g = ctx.createLinearGradient(0, Y(5), 0, Y(11.9)); g.addColorStop(0, 'rgba(255,60,60,0)'); g.addColorStop(1, `rgba(255,60,60,${Math.max(hurt, danger ? 0.3 + 0.15 * Math.sin(T * 8) : 0)})`); ctx.fillStyle = g; ctx.fillRect(X(0), Y(0), 8 * u, 11.9 * u); }
+    ctx.setLineDash([u * 0.24, u * 0.2]); ctx.lineWidth = 2.5; ctx.strokeStyle = danger ? '#ff6b5e' : 'rgba(255,255,255,.4)'; // 死亡線
+    ctx.beginPath(); ctx.moveTo(X(0.1), Y(dead)); ctx.lineTo(X(7.9), Y(dead)); ctx.stroke(); ctx.setLineDash([]);
+    if (b) {
+      const off = shift ? -BUB.H * shift * shift : 0, hid = new Set(rise.map(p => p.r + ',' + p.c)), wm = {};
+      wob.forEach(w => { wm[w.r + ',' + w.c] = Math.sin(Math.PI * Math.min(1, w.t / 0.22)) * 0.13; });
+      const near = live && rowAt - T < 1.6 && shift === 0 ? Math.sin(T * 45) * 0.03 : 0; // 快要多一列時微微震動
+      b.rows.forEach((row, r) => row.forEach((v, c) => {
+        if (!v || hid.has(r + ',' + c)) return;
+        let x = b.x(r, c), y = b.y(r) + off; const w = wm[r + ',' + c];
+        if (w) { const q = wob.find(o => o.r === r && o.c === c); x += q.dx * w; y += q.dy * w; }
+        spr(v, X(x + near), Y(y), u);
+      }));
+      rise.forEach(p => { const k = Math.max(0, Math.min(1, p.t / 0.28)), y1 = b.y(p.r); spr(p.v, X(b.x(p.r, p.c)), Y(12.5 + (y1 - 12.5) * (1 - Math.pow(1 - k, 2))), u); });
+      // 瞄準線
+      if (live && !ball) {
+        const key = ang.toFixed(3) + b.shots + ',' + b.lines + b.cur;
+        if (key !== gKey) { gKey = key; guide = b.trace(ang); }
+        if (guide) {
+          const al = aiming && !cancel ? 0.95 : 0.35, P = guide.path; let left = 1.7 - (T * 2.4 % 0.52), first = true;
+          ctx.fillStyle = BUB_COL[b.cur];
+          for (let i = 0; i < P.length - 1; i++) {
+            const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], L = Math.hypot(dx, dy); let d = first ? left : left; first = false;
+            for (; d < L; d += 0.52) { const x = X(P[i][0] + dx * d / L), y = Y(P[i][1] + dy * d / L); ctx.globalAlpha = al; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, u * 0.1, 0, 6.3); ctx.fill(); ctx.fillStyle = BUB_COL[b.cur]; ctx.beginPath(); ctx.arc(x, y, u * 0.065, 0, 6.3); ctx.fill(); }
+            left = d - L;
+          }
+          ctx.globalAlpha = 1;
+          if (aiming && !cancel) { const gx = X(b.x(guide.r, guide.c)), gy = Y(b.y(guide.r)); spr(b.cur, gx, gy, u * 0.96, 0, 0.45); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, u * 0.47, 0, 6.3); ctx.stroke(); }
+        }
+      }
+    }
+    // 大砲、角色、下一顆
+    const cx = X(4), cy = Y(BUB.CY), sw = 3.05 * u, hop = T < cheer ? Math.abs(Math.sin(T * 11)) * 0.22 : Math.sin(T * 2.4) * 0.03;
+    ctx.fillStyle = 'rgba(8,14,60,.35)'; ctx.beginPath(); ctx.ellipse(X(6.75), Y(11.72), u * 0.62, u * 0.13, 0, 0, 6.3); ctx.fill();
+    C.char(me, X(6.75), Y(11.75 - hop), u * 2.05, false, true);
+    if (has(BUB_BARREL)) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      const s = 2.55 * u; ctx.drawImage(BUB_BARREL, -s / 2, -s / 2 + kick * u * 0.22, s, s); ctx.restore();
+    }
+    if (b && !ball && live) spr(b.cur, X(4 + Math.sin(ang) * 1.12), Y(BUB.CY - Math.cos(ang) * 1.12), u * Math.min(1, 0.6 + (1 - kick) * 0.4));
+    if (has(BUB_BASE)) ctx.drawImage(BUB_BASE, cx - sw / 2, cy - sw * 150 / 440 + u * 0.5, sw, sw * 300 / 440);
+    if (b && live) {
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(X(1.35), Y(11.02), u * 0.66, 0, 6.3); ctx.fill();
+      spr(b.next, X(1.35), Y(11.02), u * 0.86); txt('點我交換', X(1.35), Y(11.66), u * 0.3, '#fff');
+      const fl = fuse - T; if (fl < 3 && !ball) txt(String(Math.max(1, Math.ceil(fl))), cx, Y(11.35), u * 0.85, '#ffe14a', 'center', '#a02525');
+      if (b.pend) { const j = Math.sin(T * 12) * 0.04; spr(7, X(0.55 + j), Y(10.05), u * 0.7); txt('+' + b.pend, X(1.3 + j), Y(10.07), u * 0.62, '#ffdf6a', 'center', '#a02525'); }
+    }
+    if (ball) spr(ball.v, X(ball.x), Y(ball.y), u);
+    pops.forEach(p => { if (p.t < 0) spr(p.v, X(p.x), Y(p.y), u); else { const k = p.t / 0.16; spr(p.v, X(p.x), Y(p.y), u * (1 + k * 0.45), 0, 1 - k); } });
+    drops.forEach(p => spr(p.v, X(p.x), Y(p.y), u, p.rot));
+    rings.forEach(p => { const k = p.t / 0.3; ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.col; ctx.lineWidth = u * 0.14 * (1 - k) + 0.5; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), u * (0.3 + p.r * k), 0, 6.3); ctx.stroke(); });
+    parts.forEach(p => { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), u * p.r, 0, 6.3); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    if (live) { // 上緣的進度條:滿了就多一列
+      const k = Math.max(0, Math.min(1, 1 - (rowAt - T) / b.gap()));
+      ctx.fillStyle = 'rgba(8,14,60,.5)'; ctx.fillRect(X(0), Y(0), 8 * u, u * 0.13); ctx.fillStyle = k > 0.8 ? '#ff6b5e' : '#ffd23f'; ctx.fillRect(X(0), Y(0), 8 * u * k, u * 0.13);
+    }
+    ctx.restore();
+    floats.forEach(p => { const k = p.t / 1.25, s = p.t < 0.15 ? 0.5 + p.t / 0.15 * 0.6 : p.t < 0.25 ? 1.1 - (p.t - 0.15) : 1; ctx.globalAlpha = Math.min(1, (1 - k) * 3); txt(p.text, X(p.x), Y(p.y - p.t * 0.7), p.size * u * s, p.col); });
+    ctx.globalAlpha = 1;
+    if (b) { // 時間、局數:掛在外框上緣中間的小牌子
+      const left = t0 ? Math.max(0, Math.min(BUB.LIMIT, Math.ceil(BUB.LIMIT - (T - t0)))) : BUB.LIMIT, s = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      ctx.fillStyle = left <= 10 ? '#e8452f' : '#233a8c'; box(X(4) - u * 1.75, Y(-0.52), u * 3.5, u * 0.56, u * 0.28); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = `700 ${u * 0.37}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`第 ${rd}/${RN} 局  ${s}`, X(4), Y(-0.225));
+    }
+    ctx.restore();
+    orbs.forEach(o => { // 丟出去的泡泡
+      const k = Math.max(0, Math.min(1, o.t / o.life)), e = k * k * (3 - 2 * k), at = s => (s === me ? [X(4), Y(9)] : cards[s] ? [cards[s].x + cards[s].w * 0.3, cards[s].y + cards[s].h / 2] : [W / 2, 0]);
+      if (o.t < 0) return; const [x0, y0] = at(o.from), [x1, y1] = at(o.to);
+      const x = x0 + (x1 - x0) * e + Math.sin(k * Math.PI) * o.w, y = y0 + (y1 - y0) * e;
+      ctx.globalAlpha = 0.35; ctx.fillStyle = BUB_COL[o.v]; ctx.beginPath(); ctx.arc(x, y, u * 0.42, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; spr(o.v, x, y, u * 0.55);
+    });
+  }
+
+  // ---------- 操作:按住拖曳瞄準、放開發射;點左下角換泡泡;點對手的卡片指定攻擊 ----------
+  const pt = e => { const r = C.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * WH]; };
+  const aimAt = (x, y) => { const dx = x - X(4), dy = Y(BUB.CY) - y; cancel = dy < -0.15 * u; if (!cancel) { ang = Math.max(-BUB.AMAX, Math.min(BUB.AMAX, Math.atan2(dx, Math.max(0.01, dy)))); } };
+  const doSwap = () => { if (!live || ball) return; b.swap(); gKey = ''; beep(640, 0.05, 'triangle', 0.08); beep(820, 0.05, 'triangle', 0.07, 0.05); };
+  let pid = null;
+  V.root.addEventListener('pointerdown', e => {
+    if (e.target !== C.cv || pid != null) return;
+    e.preventDefault();
+    const [x, y] = pt(e);
+    for (const s in cards) { const k = cards[s]; if (x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) { if (!(opp[s] || {}).o) { target = target === +s ? null : +s; SFX.tap(); } return; } }
+    if (!live) return;
+    if (x < X(2.5) && x > X(-0.5) && y > Y(10.3)) return doSwap();
+    pid = e.pointerId; aiming = true; aimAt(x, y);
+  });
+  V.root.addEventListener('pointermove', e => { if (e.pointerId === pid && aiming) { const [x, y] = pt(e); aimAt(x, y); } });
+  V.root.addEventListener('pointerup', e => { if (e.pointerId !== pid) return; pid = null; if (aiming && !cancel && live) fire(ang); aiming = false; });
+  V.root.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; aiming = false; } });
+  const keys = { l: 0, r: 0 };
+  keyCtl(C.cv, { ArrowLeft: [() => { keys.l = 1; }, () => { keys.l = 0; }], ArrowRight: [() => { keys.r = 1; }, () => { keys.r = 0; }], ' ': [() => { if (live) fire(ang); }], ArrowUp: [() => { if (live) fire(ang); }], ArrowDown: [doSwap] });
+
+  let last = performance.now();
+  const loop = t => {
+    if (!C.alive()) { clearTimeout(repT); return; }
+    const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+    if (keys.l || keys.r) ang = Math.max(-BUB.AMAX, Math.min(BUB.AMAX, ang + (keys.r - keys.l) * dt * 1.5));
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  V.on = m => {
+    if (m.e === 'prep') {
+      order = m.order; rd = m.rd; RN = m.R; b = null; live = false; t0 = 0; pops = []; drops = []; rise = []; orbs = []; floats = []; ball = null; queued = null; target = null;
+      order.forEach(s => { opp[s] = {}; });
+      C.overlay(`<div class="bubicon">${gico(GAME.bubble)}</div><div>第 ${m.rd} / ${m.R} 局</div><div class="small">按住拖曳瞄準,放開發射<br>三顆同色就會消掉,消越多丟給對手越多!</div>`);
+    } else if (m.e === 'go') {
+      order = m.order; rd = m.rd; RN = m.R; b = new BubBoard(m.seed, m.colors); opp[me] = {};
+      order.forEach(s => { opp[s] = { b: b.str(), p: 0 }; });
+      live = order.includes(me); ang = 0; ball = null; warned = false; lastSec = 99; gKey = ''; shift = 1; busy = 0; hurt = 0; aiming = false; queued = null;
+      t0 = now(); rowAt = t0 + BUB.ROW0; fuse = t0 + BUB.FUSE + 2;
+      if (!live) { b.rows = []; C.overlay('<div class="small">觀戰中</div>', 1500); }
+    } else if (m.e === 'st') {
+      const o = opp[m.s] || (opp[m.s] = {}), was = o.o;
+      o.b = m.b; o.p = m.p; o.o = m.o;
+      if (m.o && !was && m.s !== me) { say(pinfo(m.s).name + ' 出局!', 4, 6, 0.75, '#ffe14a'); SFX.good(); }
+      if (m.o && target === m.s) target = null;
+    } else if (m.e === 'atk') {
+      const n = Math.min(6, m.n);
+      for (let i = 0; i < n; i++) orbs.push({ from: m.s, to: m.to, t: -i * 0.05, life: 0.5, v: 1 + (i + m.s) % 6, w: (Math.random() - 0.5) * 90 });
+      if (m.to === me && live) { b.pend += m.n; SFX.tick(); report(); } else if (m.s === me) say('攻擊 ' + m.n, 4, 7.7, 0.6, '#ff9d6a');
+    } else if (m.e === 'rend') {
+      live = false; aiming = false;
+      if (order.includes(me) && b) recBest('bubble', b.best, true);
+      const w = m.last ? [...m.rk].sort((a, c) => m.tot[c] - m.tot[a])[0] : m.rk[0];
+      C.overlay(`<div class="winart">${pinfo(w).full}</div><div>${m.last ? who(w) + ' 總分最高!' : who(w) + ' 贏得第 ' + m.rd + ' 局!'}</div>
+        <div class="ffinal">${m.rk.map((s, k) => `<span>${k + 1}. ${pinfo(s).emoji} ${who(s)} <i>+${m.pts[s]}</i><b>${m.tot[s]} 分</b></span>`).join('')}</div>
+        <div class="small">${m.reason === 'time' ? '時間到,剩下泡泡最少的人贏' : '撐到最後的人贏'}${m.last ? '' : ' · 下一局馬上開始'}</div>`);
+      if (w === me) SFX.win();
+    }
+  };
+}
+
+/* =========================================================
    電腦玩家的行為:聽到房主的廣播,就像真人一樣送出操作
    ========================================================= */
 function botsHear(H, m) {
@@ -10509,6 +11057,42 @@ BOTS.tower = (H, s, m, k) => { // 每隔一段時間「蓋好一層」或「掉�
     H.s.after(Math.round(towerPeriod(st.fl) * 1000 * (0.5 + Math.random() * 0.5) * k.spd + 450), step);
   };
   H.s.after(rand(1200, 2200), step);
+};
+
+BOTS.bubble = (H, s, m, k) => { // 電腦真的在打一盤:自己的場地、一樣的上升速度,找角度時依強度加一點失誤
+  if (m.t !== 'g') return;
+  const st = H.bs[s] || (H.bs[s] = { id: 0, b: null });
+  if (m.e === 'atk') { if (m.to === s && st.b) st.b.pend += m.n; return; }
+  if (m.e === 'rend') { st.id++; st.b = null; return; }
+  if (m.e !== 'go' || !m.order.includes(s)) return;
+  const id = ++st.id, b = st.b = new BubBoard(m.seed, m.colors), t0 = performance.now(), sec = () => (performance.now() - t0) / 1000;
+  let rowAt = BUB.ROW0;
+  const alive = () => st.id === id && !b.out;
+  const send = () => botSend(H, s, { e: 'st', b: b.str(), p: b.pend, n: b.count(), o: b.out ? 1 : 0 });
+  const rows = () => {
+    if (!alive()) return;
+    if (sec() >= rowAt) { b.addRow(); rowAt = sec() + b.gap(); send(); }
+    H.s.after(300, rows);
+  };
+  const think = () => {
+    if (!alive()) return;
+    const A = b.aim(b.cur, k.sk);
+    H.s.after(60, () => { // 分兩次算,手機才不會卡一下
+      if (!alive()) return;
+      const B = b.aim(b.next, k.sk); let a = A;
+      if (B.s > A.s + 3) { b.swap(); a = B; }
+      const t = b.trace(a.a + (Math.random() - 0.5) * (1 - k.sk) * 0.2);
+      if (t) {
+        b.fever = sec() > BUB.FEVER;
+        const r = b.land(t.r, t.c, b.cur);
+        if (r.atk) botSend(H, s, { e: 'atk', n: r.atk });
+      } else b.out = true;
+      send();
+      H.s.after(Math.round(rand(1500, 2800) * k.spd), think);
+    });
+  };
+  H.s.after(300, rows);
+  H.s.after(rand(1200, 2200), think);
 };
 
 BOTS.g2048 = (H, s, m, k) => { // 每隔一段時間加一次分數,越後面每步分數越高;最大方塊用分數估
