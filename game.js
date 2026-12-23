@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.3';
+const APP_VERSION = '2026.12.4';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -8572,10 +8572,11 @@ function vG2048(V) {
    星軌郵差 🪐(紙飛機繞著星球轉,點一下沿切線飛出去,接到下一顆星球就送達一封信)
    大家同時開始、星圖一樣,各自在手機上玩,只把「分數、送到第幾顆」傳給房主
    座標:寬 360,往上是負的;starCore 是純邏輯(不碰畫面),starView 負責畫
-   素材:assets/star_planets.webp(tools/star_scene.py):4 x 2 格,每格 256,星球半徑 84;6 是冰晶(會碎)、7 是黃金
+   素材(tools/star_art.py):star_planets.webp 4 x 2 格,每格 256,星球半徑 84,6 是冰晶(會碎)、7 是黃金;star_plane.webp 機頭朝右;star_bg.webp 上下無縫
    ========================================================= */
 const STAR = { T: 90, PTS: 10, LIVES: 3, W: 360, SIDE: 34, CRACK: 2.4, BACK: 0.9 };
-const STAR_IMG = loadImg('assets/star_planets.webp');
+const STAR_IMG = loadImg('assets/star_planets.webp'), STAR_PLANE = loadImg('assets/star_plane.webp'), STAR_BG = loadImg('assets/star_bg.webp');
+const imgOk = i => i.complete && i.naturalWidth > 0;
 const starMult = combo => Math.min(5, 1 + combo); // 連續「正中」的加乘:×2、×3…最多 ×5
 
 function starMap(seed) { // 有種子的星圖:要到第幾顆才產生到第幾顆
@@ -8756,7 +8757,7 @@ function vStar(V) {
   });
   const far = dots(210, 0.4, 1, false), mid = dots(70, 0.8, 1.7, true), near = dots(16, 1.6, 2.6, true);
   const halo = SKIN_GLOW.map(c => layer(128, 128, g => soft(g, 64, 64, 64, c, 0.75)));
-  const tile = (im, k, a) => { const w = Math.max(WW, WH / 2), h = w * 2; let y = -((cam * k) % h); while (y > 0) y -= h; ctx.globalAlpha = a; for (; y < WH; y += h) ctx.drawImage(im, 0, y, w, h); ctx.globalAlpha = 1; };
+  const tile = (im, k, a) => { const w = Math.max(WW, WH / 2), h = w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width); let y = -((cam * k) % h); while (y > 0) y -= h; ctx.globalAlpha = a; for (; y < WH; y += h) ctx.drawImage(im, 0, y, w, h); ctx.globalAlpha = 1; };
 
   const pop = (text, x, y, col, size) => pops.push({ text, x, y, t: 0, col, size: size || 22 });
   function burst(x, y, n, col, v, star) {
@@ -8818,8 +8819,20 @@ function vStar(V) {
   const text = (s, x, y, size, col, align) => { ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = align || 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.2; ctx.strokeStyle = 'rgba(18,14,54,.85)'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); };
   const star4 = (x, y, r, a) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.36 : r, b = a + i * Math.PI / 4; ctx.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } ctx.closePath(); ctx.fill(); };
 
-  function drawPlane(x, y, a, col, s) { // 紙飛機:機頭朝 +x,左右翼明暗不同、中間有摺線,尾翼是玩家的顏色
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s * (1 - bank * 0.6));
+  const dyed = {}; // 每種玩家顏色染好一張:尾翼整片上色,越靠近機頭越白
+  const planeOf = col => dyed[col] || (dyed[col] = layer(STAR_PLANE.naturalWidth, STAR_PLANE.naturalHeight, (g, w, h) => {
+    g.drawImage(STAR_PLANE, 0, 0);
+    const q = g.createLinearGradient(0, 0, w * 0.62, 0); q.addColorStop(0, col); q.addColorStop(0.45, col + 'b0'); q.addColorStop(1, col + '00');
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = q; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(STAR_PLANE, 0, 0);
+  }));
+  function drawPlane(x, y, a, col, s, flat) { // 紙飛機:機頭朝 +x(圖還沒載好時用畫的);剛送達時會側傾一下
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s * (1 - (flat ? 0 : bank) * 0.6));
+    if (imgOk(STAR_PLANE)) {
+      const w = 42, h = w * STAR_PLANE.naturalHeight / STAR_PLANE.naturalWidth;
+      ctx.shadowColor = col; ctx.shadowBlur = 16; ctx.drawImage(planeOf(col), -w * 0.52, -h / 2, w, h); ctx.restore();
+      return;
+    }
     const tri = (c, ...q) => { ctx.fillStyle = c; ctx.beginPath(); q.forEach(([u, v]) => ctx.lineTo(u, v)); ctx.closePath(); ctx.fill(); };
     ctx.shadowColor = col; ctx.shadowBlur = 14;
     tri('#ffffff', [17, 0], [-13, -13], [-7, 0], [-13, 13]);
@@ -8844,7 +8857,7 @@ function vStar(V) {
     }
     const jit = cur && p.kind === 'ice' ? Math.max(0, G.laps / STAR.CRACK - 0.5) * 5 : 0, hop = sentAt[p.i] != null ? 1 + 0.16 * Math.exp(-(now - sentAt[p.i]) * 6) * Math.cos((now - sentAt[p.i]) * 22) : 1;
     const s = p.r / 84 * 256 * hop, dx = (Math.random() - 0.5) * jit, dy = (Math.random() - 0.5) * jit;
-    if (STAR_IMG.complete && STAR_IMG.naturalWidth) ctx.drawImage(STAR_IMG, p.skin % 4 * 256, Math.floor(p.skin / 4) * 256, 256, 256, x - s / 2 + dx, y - s / 2 + dy, s, s);
+    if (imgOk(STAR_IMG)) ctx.drawImage(STAR_IMG, p.skin % 4 * 256, Math.floor(p.skin / 4) * 256, 256, 256, x - s / 2 + dx, y - s / 2 + dy, s, s);
     else { ctx.fillStyle = SKIN_GLOW[p.skin]; ctx.beginPath(); ctx.arc(x, y, p.r, 0, TAU); ctx.fill(); }
     if (on && p.i) { // 已送達:星球上蓋一封信
       const k = Math.min(1, (now - (sentAt[p.i] ?? -9)) * 4), w = 19 * (1.6 - 0.6 * k), h = w * 0.7;
@@ -8867,8 +8880,12 @@ function vStar(V) {
     WW = Math.max(W, 560 * cw / ch); C.size(WW); WH = C.cv.height / C.sc; // 橫拿時把視野拉寬,上下還是看得到下一顆星球
     const h = Math.min(1, Math.max(0, -cam) / 9000), sky = ctx.createLinearGradient(0, 0, 0, WH), hue = 236 + h * 70;
     sky.addColorStop(0, `hsl(${hue},58%,11%)`); sky.addColorStop(0.6, `hsl(${hue + 14},52%,19%)`); sky.addColorStop(1, `hsl(${hue + 40},48%,28%)`);
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, WW, WH);
-    tile(nebula, 0.12, 1); tile(far, 0.2, 0.75 + 0.2 * Math.sin(now * 1.7)); tile(mid, 0.36, 0.9);
+    ctx.fillStyle = sky;
+    if (imgOk(STAR_BG)) { // 夜空圖慢慢往下捲;飛得越高,天色越往洋紅偏
+      tile(STAR_BG, 0.14, 1);
+      ctx.globalAlpha = h * 0.38; ctx.fillRect(0, 0, WW, WH); ctx.globalAlpha = 1;
+    } else { ctx.fillRect(0, 0, WW, WH); tile(nebula, 0.12, 1); }
+    tile(far, 0.2, 0.55 + 0.25 * Math.sin(now * 1.7)); tile(mid, 0.36, 0.8);
     ctx.save();
     ctx.translate((WW - W) / 2 + (Math.random() - 0.5) * shake * 18, -cam + (Math.random() - 0.5) * shake * 18);
     if (G) {
@@ -8898,7 +8915,7 @@ function vStar(V) {
     text(`第 ${G.sent} 封`, 15, 60, 15, '#c9d3ff');
     if (G.combo) { ctx.fillStyle = G.combo >= 3 ? '#ff6fae' : '#ffb52e'; C.rr(14, 69, 74, 22, 11); ctx.font = `900 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(`連擊 ×${starMult(G.combo)}`, 51, 84.5); }
     if (endAt) { const left = Math.max(0, Math.ceil((endAt - performance.now()) / 1000)); text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), WW - 14, 38, 26, left <= 10 ? '#ff8a9a' : '#ffffff', 'right'); }
-    else for (let i = 0; i < STAR.LIVES; i++) { ctx.save(); ctx.globalAlpha = i < G.lives ? 1 : 0.22; bank = 0; drawPlane(WW - 26 - i * 32, 28, -0.6, i < G.lives ? myCol() : '#8890b8', 0.78); ctx.restore(); }
+    else for (let i = 0; i < STAR.LIVES; i++) { ctx.save(); ctx.globalAlpha = i < G.lives ? 1 : 0.22; drawPlane(WW - 26 - i * 34, 28, -0.6, i < G.lives ? myCol() : '#8890b8', 0.72, true); ctx.restore(); }
     if (big) { const t = big.t, s = t < 0.12 ? 0.4 + t * 6 : 1.12 - Math.min(0.12, (t - 0.12)); ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 3.5); ctx.translate(WW / 2, WH * 0.23); ctx.scale(s, s); text(big.text, 0, 0, 40, ['', '#ffffff', '#ffe27a', '#ffb52e', '#ff8ad0', '#9be8ff'][big.m] || '#ffe27a', 'center'); ctx.restore(); }
   }
 

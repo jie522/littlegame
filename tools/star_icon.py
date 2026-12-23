@@ -19,9 +19,8 @@ planet(3, W * .3, H * .6, 660); planet(4, W * .83, H * .24, 290); planet(5, W * 
 d = ImageDraw.Draw(im)
 pts = [(W * .3 + 290 * math.cos(a), H * .6 + 290 * math.sin(a)) for a in [math.radians(v) for v in range(-150, -38, 8)]]
 for i, (x, y) in enumerate(pts): r = 4 + i * .55; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 226, 122, 90 + i * 11))
-px, py, a, k = W * .585, H * .36, math.radians(-28), 9.5
-def tri(c, *q): d.polygon([(px + k * (u * math.cos(a) - v * math.sin(a)), py + k * (u * math.sin(a) + v * math.cos(a))) for u, v in q], fill=c)
-glow(px, py, 90, (255, 240, 180), 150); d = ImageDraw.Draw(im)
-tri('#ffffff', (17, 0), (-13, -13), (-7, -1)); tri('#c6d2f4', (17, 0), (-13, 13), (-7, 1)); tri('#8596cc', (17, 0), (-7, -2), (-10, 0), (-7, 2)); tri('#ff7a59', (-13, -13), (-6, -9.4), (-5.4, -5), (-9.6, -6.6)); tri('#e8603f', (-13, 13), (-6, 9.4), (-5.4, 5), (-9.6, 6.6))
+glow(W * .6, H * .36, 120, (255, 240, 180), 150)
+q = Image.open(os.path.join(A, 'star_plane.webp')).convert('RGBA'); q = q.resize((q.width * 17 // 10, q.height * 17 // 10), Image.LANCZOS).rotate(28, expand=True, resample=Image.BICUBIC)
+im.alpha_composite(q, (int(W * .59 - q.width / 2), int(H * .36 - q.height / 2)))
 f = os.path.join(A, 'game_icons.webp'); sh = Image.open(f).convert('RGB'); assert sh.size == (1344, 1440), sh.size
 sh.paste(im.convert('RGB').resize((336, 240), Image.LANCZOS), (2 * 336, 5 * 240)); sh.save(f, quality=93, method=6)
