@@ -14,7 +14,7 @@ export const dayKey = t => { const d = new Date(t); return d.getFullYear() * 100
 export const need = lv => 50 + 45 * lv; // 從 lv 升到 lv + 1 要的親密度
 export const has = (S, k) => Object.entries(UNLOCK).some(([l, u]) => u[0] === k && S.lv >= +l);
 export const age = S => cl(S.grow / 100, 0, 1);
-export const stage = S => S.grow < 35 ? '幼貓' : S.grow < 80 ? '少年貓' : '成貓';
+export const stage = S => S.grow < 35 ? '幼貓' : S.grow < 80 ? '叛逆期' : Date.now() - S.born > 120 * 864e5 ? '老貓' : '成貓';
 
 export function adopt(name, coat, now = Date.now(), r = Math.random) {
   const tk = Object.keys(TRAITS); const S = { v: 1, name, coat, trait: tk[Math.floor(r() * tk.length)], born: now, last: now, food: 55, water: 60, clean: 70, energy: 85, mood: 60, bowlF: 0, bowlW: 40, lv: 1, exp: 0, grow: 0, fish: 3, collar: '', light: 'auto', q: -1, day: null, days: 0 };
@@ -57,3 +57,21 @@ export const TRICKS = { five: '擊掌', spin: '轉圈圈', roll: '翻肚肚', ba
 export const skill = (S, k) => (S.tr && S.tr[k]) || 0;
 export const stars = (S, k) => { const n = skill(S, k); return n >= 16 ? 3 : n >= 8 ? 2 : n >= 3 ? 1 : 0; };
 export function trick(S, k, r = Math.random) { const n = skill(S, k), ok = r() < Math.min(0.96, 0.45 + n * 0.04 - (S.trait === 'naughty' ? 0.12 : 0)); (S.tr = S.tr || {})[k] = n + (ok ? 2 : 1); return ok; }
+
+/* ---------- 習慣圖鑑:[名稱, 分類, 怎麼遇到, 說明] ---------- */
+export const HABITS = {
+  beg: ['敲碗', '吃飯', '肚子餓、碗又空的時候', '越餓、越被寵,敲得越大聲;不理牠,最後會把碗推下碗架'], fake: ['假裝沒吃過', '吃飯', '剛吃飽的時候留意牠', '裝可憐騙第二餐。上當會變胖,也會更愛討'], wait: ['到點就等飯', '吃飯', '常在同一個時間餵牠', '牠記得你幾點餵飯,會先去碗邊等'], sip: ['偷喝你的水', '吃飯', '小桌上放著水杯時', '自己的水不喝,偏要喝你的'],
+  push: ['把東西推下桌', '任性', '牠跳上小桌的時候', '看著你的眼睛慢慢推。點那個東西可以阻止'], ignore: ['叫了不理', '任性', '多叫牠幾次', '耳朵轉過來,代表有聽到,只是不想理你'], bite: ['摸到翻臉', '任性', '摸太久', '尾巴開始甩就是在說夠了'], read: ['你懂牠', '信任', '尾巴一甩就停手', '看懂預兆及時停手,牠會更信任你'], newbed: ['不睡新窩睡紙箱', '任性', '換一個新的貓窩', '越新的窩越不睡,箱子最好'],
+  blink: ['慢慢眨眼', '信任', '牠看著你慢慢眨眼時,跟著眨', '貓的「我信任你」'], knead: ['踩奶', '信任', '摸到牠非常舒服', '安心、滿足的時候,前腳會輪流踩'], belly: ['露肚子陷阱', '信任', '還不熟就摸肚子', '露肚子是信任,不等於可以摸'], gift: ['送禮物', '信任', '熟了以後每天留意', '叼東西來送你,點一下收下'], cold: ['先冷淡再黏人', '信任', '離開很久再回來', '先背對你,過一會兒才靠過來'], mute: ['無聲喵', '信任', '牠在你面前的時候', '嘴巴張開卻沒有聲音,撒嬌必殺技'],
+  wiggle: ['撲擊前扭屁股', '狩獵', '用玩具逗牠', '扭屁股時揮動玩具,會撲得更漂亮'], zoom: ['半夜暴衝', '狩獵', '晚上,而且白天沒玩夠', '先用玩具消耗體力就不會暴衝'], bird: ['對鳥咔咔叫', '狩獵', '白天窗外有鳥', '看得到抓不到時的聲音'], chasetail: ['追尾巴', '狩獵', '還是小貓的時候', '長大就比較少見了'],
+  sun: ['追著太陽睡', '日常', '白天', '窗邊的光照到哪裡,牠就躺到哪裡'], hot: ['攤成長條', '日常', '夏天', '天氣熱,把自己攤開散熱'], curl: ['縮成一團', '日常', '冬天', '天氣冷,縮起來保暖'], loaf: ['母雞蹲', '日常', '牠放鬆的時候', '手腳收進身體,想休息一下'], scratch: ['磨爪', '日常', '有跳台的時候', '留下記號,也順便伸展'], stretch: ['伸懶腰', '日常', '剛睡醒', '前低後高,再打一個大哈欠'], high: ['愛高處', '日常', '讓牠爬跳台', '站得高,看得遠,最安心'], howl: ['半夜嚎叫', '日常', '晚上', '你去看牠,牠又一臉沒事'], hairball: ['吐毛球', '日常', '太久沒梳毛', '而且偏偏選在地毯上。點一下清掉'],
+  blep: ['舌頭忘了收', '好笑', '看著牠發呆', '可能會忘記好一陣子'], slip: ['跳失敗裝沒事', '好笑', '牠跳沙發的時候', '沒跳上去,立刻舔毛假裝沒發生'], sneeze: ['被噴嚏嚇到', '好笑', '隨時', '自己打的噴嚏,自己嚇一跳'], stare: ['盯著牆角', '好笑', '隨時', '那裡什麼都沒有…吧?'], dream: ['作夢抽動', '好笑', '牠睡著的時候', '可能在夢裡追獵物'], vac: ['怕掃地機器人', '害怕', '打開掃地機器人', '炸毛、逃到高處。嚇過幾次,一聽到聲音就先躲'],
+};
+export const GIFTS = { sock: '一隻襪子', bug: '玩具甲蟲', feather: '羽毛', leaf: '落葉', button: '鈕扣', cap: '瓶蓋', ribbon: '緞帶', star: '星星貼紙' };
+export function see(S, id) { S.bk = S.bk || {}; const n = S.bk[id] || 0; S.bk[id] = n + 1; return n === 0; } // 第一次看到回傳 true
+export const spoil = (S, d) => { S.sp = cl((S.sp ?? 20) + d); }; // 任性值(不顯示):0 很乖、100 被寵壞
+export const sp = S => S.sp ?? 20;
+export const ate = (S, h = new Date().getHours()) => { S.fh = S.fh || {}; S.fh[h] = Math.min(9, (S.fh[h] || 0) + 1); for (const k in S.fh) if (+k !== h && Math.random() < 0.08) S.fh[k] = Math.max(0, S.fh[k] - 1); };
+export const mealTime = (S, h = new Date().getHours()) => !!S.fh && ((S.fh[h] || 0) >= 3 || (S.fh[(h + 1) % 24] || 0) >= 3);
+/* 摸多久會不耐煩(秒):看個性和親密度 */
+export const patience = S => ({ proud: 11, gentle: 40, cling: 34, shy: 14, naughty: 15 }[S.trait] || 20) + S.lv * 1.6 - (S.grow >= 35 && S.grow < 80 ? 4 : 0);
