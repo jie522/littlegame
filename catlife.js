@@ -257,7 +257,7 @@ export async function catLife() {
 
   /* ---- 鏡頭 ---- */
   const cT = V3(P.x, 0.5, P.z), cP = V3(); let cd = 4; function camera(dt, snap) {
-    const s = sz(), k = snap ? 99 : 4, near = tool === 'hand' || tool === 'brush' || tool === 'hug' || tool === 'shake', base = shot ? 3 : isNew ? 3.3 : near ? 1.9 + 1.6 * s : toyOn() ? 5.2 : 4.4; cd = damp(cd, base * zoom, snap ? 99 : 2.6, dt); const hy = P.y + P.lift + (anim === 'lie' || anim === 'sleep' ? 0.36 : 0.52) * s + (toyOn() ? 0.12 : 0);
+    const s = sz(), k = snap ? 99 : 4, near = tool === 'hand' || tool === 'brush' || tool === 'hug' || tool === 'shake', base = shot ? 3 : isNew ? 2.35 : near ? 1.9 + 1.6 * s : toyOn() ? 5.2 : 4.4; cd = damp(cd, base * zoom, snap ? 99 : 2.6, dt); const hy = P.y + P.lift + (anim === 'lie' || anim === 'sleep' ? 0.36 : 0.52) * s + (toyOn() ? 0.12 : 0);
     if (toyOn()) { cT.x = damp(cT.x, lerp(P.x, 0.1, 0.45), 2, dt); cT.z = damp(cT.z, lerp(P.z, 0.5, 0.45), 2, dt); } else { cT.x = damp(cT.x, P.x, k, dt); cT.z = damp(cT.z, P.z, k, dt); } cT.y = damp(cT.y, hy, k, dt);
     const lim = cT.x > 2.2 ? [-1.15, lerp(0.35, -0.3, clamp((cT.x - 2.2) / 0.9, 0, 1))] : cT.x < -2 ? [-0.3, 1.15] : [-1.15, 1.15], a = clamp(cy, ...lim); cP.set(cT.x + Math.sin(a) * Math.cos(cp) * cd, cT.y + 0.22 + Math.sin(cp) * cd, cT.z + Math.cos(a) * Math.cos(cp) * cd); cP.x = clamp(cP.x, -6.1, 6.4); cP.y = clamp(cP.y, 0.3, 7); cP.z = Math.max(cP.z, -2.3); if (snap) cam.position.copy(cP); else cam.position.lerp(cP, 1 - Math.exp(-9 * dt)); cam.lookAt(cT); const w = host.clientWidth, h = host.clientHeight; cam.setViewOffset(w, h, 0, shot ? 0 : h * (isNew ? 0.13 : w > h ? 0.04 : 0.045), w, h);
   }
