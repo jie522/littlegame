@@ -8,6 +8,15 @@ export const LV = ['初次見面', '有點好奇', '慢慢熟悉', '好朋友', 
 export const UNLOCK = { 2: ['ball', '玩具:毛線球'], 3: ['hug', '可以抱抱了'], 4: ['laser', '玩具:雷射筆'], 5: ['belly', '願意讓你摸肚子'], 6: ['shake', '學會握手'], 7: ['red', '紅色鈴鐺項圈'], 8: ['blue', '藍色鈴鐺項圈'], 9: ['green', '綠色鈴鐺項圈'], 10: ['gold', '金色鈴鐺項圈'] };
 export const COLLAR = { red: '#c23b36', blue: '#2f64a8', green: '#2f8a5c', gold: '#d9a63a' };
 export const TRAITS = { cling: ['黏人', '喜歡待在你旁邊'], wild: ['活潑', '一看到玩具就衝'], lazy: ['愛睡', '隨時都能睡著'], foodie: ['貪吃', '聽到飯碗聲就來'], proud: ['傲嬌', '假裝不在意,其實很在意'], shy: ['害羞', '一開始離你遠遠的,熟了就很黏'], chatty: ['話多', '什麼事都要跟你說'], curious: ['好奇', '常常湊過來看你在做什麼'], gentle: ['溫柔', '脾氣好,很容易呼嚕'], naughty: ['調皮', '會突然暴衝,教才藝要多點耐心'] };
+export const SEA = { spring: '春天', summer: '夏天', autumn: '秋天', winter: '冬天' };
+export const WX = { sun: '晴天', cloud: '陰天', rain: '下雨', storm: '雷雨', snow: '下雪' };
+export const season = (t = Date.now()) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((new Date(t).getMonth() + 1) % 12) / 3)];
+// 天氣:每 3 小時換一次,同一天同一段時間都一樣;雷雨多半在夏天下午,雪只在冬天
+export function weather(t = Date.now(), sea = season(t)) {
+  const d = new Date(t), b = Math.floor(d.getHours() / 3); let h = Math.imul(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(), 2654435761) ^ Math.imul(b + 7, 1597334677); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  const q = { spring: [0.45, 0.68, 0.96, 1], summer: b > 3 && b < 7 ? [0.45, 0.58, 0.72, 1] : [0.66, 0.82, 0.95, 1], autumn: [0.62, 0.84, 0.98, 1], winter: [0.42, 0.72, 0.84, 0.84] }[sea];
+  return r < q[0] ? 'sun' : r < q[1] ? 'cloud' : r < q[2] ? 'rain' : r < q[3] ? 'storm' : 'snow';
+}
 export const TASKS = { feed: ['餵牠吃飽一次', 1], water: ['讓牠喝水', 1], pet: ['摸摸牠 40 秒', 40], brush: ['梳毛 15 秒', 15], play: ['陪牠玩,抓到玩具 6 次', 6], photo: ['幫牠拍一張照片', 1], treat: ['給牠吃一個小魚乾', 1], talk: ['跟牠聊天 3 次', 3], trick: ['才藝表演成功 2 次', 2] };
 const cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const dayKey = t => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -66,6 +75,8 @@ export const HABITS = {
   wiggle: ['撲擊前扭屁股', '狩獵', '用玩具逗牠', '扭屁股時揮動玩具,會撲得更漂亮'], zoom: ['半夜暴衝', '狩獵', '晚上,而且白天沒玩夠', '先用玩具消耗體力就不會暴衝'], bird: ['對鳥咔咔叫', '狩獵', '白天窗外有鳥', '看得到抓不到時的聲音'], chasetail: ['追尾巴', '狩獵', '還是小貓的時候', '長大就比較少見了'],
   sun: ['追著太陽睡', '日常', '白天', '窗邊的光照到哪裡,牠就躺到哪裡'], hot: ['攤成長條', '日常', '夏天', '天氣熱,把自己攤開散熱'], curl: ['縮成一團', '日常', '冬天', '天氣冷,縮起來保暖'], loaf: ['母雞蹲', '日常', '牠放鬆的時候', '手腳收進身體,想休息一下'], scratch: ['磨爪', '日常', '有跳台的時候', '留下記號,也順便伸展'], stretch: ['伸懶腰', '日常', '剛睡醒', '前低後高,再打一個大哈欠'], high: ['愛高處', '日常', '讓牠爬跳台', '站得高,看得遠,最安心'], howl: ['半夜嚎叫', '日常', '晚上', '你去看牠,牠又一臉沒事'], hairball: ['吐毛球', '日常', '太久沒梳毛', '而且偏偏選在地毯上。點一下清掉'],
   blep: ['舌頭忘了收', '好笑', '看著牠發呆', '可能會忘記好一陣子'], slip: ['跳失敗裝沒事', '好笑', '牠跳沙發的時候', '沒跳上去,立刻舔毛假裝沒發生'], sneeze: ['被噴嚏嚇到', '好笑', '隨時', '自己打的噴嚏,自己嚇一跳'], stare: ['盯著牆角', '好笑', '隨時', '那裡什麼都沒有…吧?'], dream: ['作夢抽動', '好笑', '牠睡著的時候', '可能在夢裡追獵物'], vac: ['怕掃地機器人', '害怕', '打開掃地機器人', '炸毛、逃到高處。嚇過幾次,一聽到聲音就先躲'],
+  rain: ['聽雨發呆', '天氣季節', '下雨天', '眼睛跟著雨滴往下走。下雨天牠會比較懶'], thunder: ['躲打雷', '天氣季節', '雷雨的時候', '摸摸牠、陪著牠,很快就不怕了'], snow: ['看雪', '天氣季節', '下雪的時候', '隔著玻璃,想抓那些白白的東西'], quilt: ['鑽被窩', '天氣季節', '冬天', '只露出一顆頭。掀被子牠會抗議'],
+  heat: ['烤暖爐', '天氣季節', '冬天', '烤完一面,再翻另一面'], fan: ['吹電風扇', '天氣季節', '夏天', '占住最涼的位子,不讓給你'], petal: ['追花瓣和落葉', '天氣季節', '春天或秋天,天氣好的時候', '窗外飄進來的東西都要抓']
 };
 export const GIFTS = { sock: '一隻襪子', bug: '玩具甲蟲', feather: '羽毛', leaf: '落葉', button: '鈕扣', cap: '瓶蓋', ribbon: '緞帶', star: '星星貼紙' };
 export function see(S, id) { S.bk = S.bk || {}; const n = S.bk[id] || 0; S.bk[id] = n + 1; return n === 0; } // 第一次看到回傳 true
