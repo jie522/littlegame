@@ -26,7 +26,7 @@ const LIGHT_GLSL = `uniform vec3 sunD, sunC, skyC, gndC;
   vec3 furLight(vec3 c, vec3 N, vec3 T, vec3 V, float t, float sh, float ao){ // t:在毛裡的深度(0 根、1 尖),ao:身體自己擋住的光
     float nl = dot(N, sunD), wrap = clamp((nl + .35) / 1.35, 0., 1.); wrap *= wrap; float oc = mix(ao * ao, 1., .12);
     vec3 cs = pow(c, vec3(mix(1.5, 1., mix(t, 1., ao * .4)))); // 越裡面光彈越多次,顏色越飽和
-    vec3 amb = mix(gndC * .8, skyC, smoothstep(-1., .9, N.y)) * oc, col = cs * (amb * mix(.6, 1., t) + sunC * wrap * sh * mix(.62, 1., t) * mix(.55, 1., ao));
+    vec3 amb = mix(gndC * .8, skyC, smoothstep(-1., .9, N.y)) * oc, col = cs * (amb * 1.12 * mix(.66, 1., t) + sunC * .8 * wrap * mix(.14, 1., sh) * mix(.7, 1., t) * mix(.55, 1., ao)); // 窗光:柔一點
     vec3 H = normalize(V + sunD); float th = dot(T, H), s1 = pow(max(1. - th * th, 0.), 60.), th2 = dot(normalize(T + N * .22), H), s2 = pow(max(1. - th2 * th2, 0.), 14.);
     col += sunC * sh * clamp(nl + .3, 0., 1.) * t * (s1 * .045 + s2 * (.13 * c + .014));
     float rim = pow(1. - clamp(dot(N, V), 0., 1.), 3.); col += (c + .012) * rim * t * oc * (skyC * .3 + sunC * 1.1 * sh * pow(clamp(dot(-V, sunD) * .5 + .5, 0., 1.), 2.)); // 逆光時毛邊透光
@@ -73,7 +73,7 @@ const n3 = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.f
 const sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const L3 = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export const COATS = [ // eye:眼睛顏色
-  { id: 'ragdoll', n: '布偶貓', eye: ['#a9bfd6', '#45658c'], sw: ['#f4efe8', '#8f7d74'] },
+  { id: 'ragdoll', n: '布偶貓', eye: ['#5f8fb0', '#1f4260'], sw: ['#f7f3ee', '#75655f'] },
   { id: 'orange', n: '橘貓', eye: ['#e8b04a', '#8f5a18'], sw: ['#eda257', '#c26a24'] },
   { id: 'tabby', n: '虎斑貓', eye: ['#c8cf6a', '#6d7a2a'], sw: ['#a5907a', '#4c4038'] },
   { id: 'calico', n: '三花貓', eye: ['#d9b350', '#7e6220'], sw: ['#f6f1ea', '#d2793a', '#35302f'] },
@@ -94,7 +94,12 @@ function coatFn(id) {
   const belly = (x, y, z, k) => z < -0.4 - 0.25 * (y - 0.4) ? 0 : clamp(sst(0.42, 0.28, y + (n3(x * 6, y * 6, z * 6) - 0.5) * 0.12) * (z > 0.42 ? 0 : 0.8) + sst(0.05, 0.3, z) * sst(0.62, 0.5, y) + (z > 0.52 ? sst(0.79, 0.72, y) * sst(0.15, 0.09, Math.abs(x)) : 0), 0, 1) * k;
   const paws = y => sst(0.13, 0.08, y);
   return {
-    ragdoll: null,
+    ragdoll: (x, y, z) => { // 照真的布偶貓:灰棕色面罩、額頭白色倒 V、深色耳朵和尾巴、背上淡淡的米灰
+      const w = (n3(x * 9, y * 9, z * 9) - 0.5), w2 = n3(x * 26, y * 26, z * 26) - 0.5, ax = Math.abs(x) + w * 0.012 + w2 * 0.008; const tp = L3('#7d6e69'), dk = L3('#463d3c'), W = L3('#efe8e1');
+      if (z < -0.42) return mix(tp, L3('#5a4e4b'), sst(-0.45, -0.7, z)); let c = mix(W, L3('#c4ae9e'), sst(0.4, 0.64, y + w * 0.14) * sst(0.36, 0.1, z + w * 0.12) * 0.72);
+      if (z > 0.36 && y > 0.6) { const b = y > 0.81 ? lerp(0.036, 0.006, clamp((y - 0.81) / 0.125, 0, 1)) : lerp(0.13, 0.036, sst(0.725, 0.8, y)); let m = sst(b - 0.006, b + 0.026, ax + w2 * 0.014) * sst(0.66, 0.755, y + ax * 0.22 + w * 0.05); if (y > 0.94) m = Math.max(m, sst(0.94, 0.965, y)); m *= sst(0.36, 0.48, z) * 0.55 + 0.45;
+        c = mix(c, mix(tp, L3('#978780'), sst(0.13, 0.22, ax) * sst(0.86, 0.74, y)), m); c = mix(c, dk, sst(0.925, 0.985, y) * sst(0.075, 0.11, ax) * 0.92); }
+      return c; },
     orange: (x, y, z) => mix(mix(L3('#e9a25c'), L3('#b9601f'), stripes(x, y, z) * 0.85), L3('#fbe6cc'), belly(x, y, z, 0.85)),
     tabby: (x, y, z) => mix(mix(L3('#a08a74'), L3('#33291f'), stripes(x, y, z) * 0.92), L3('#e2d3c0'), belly(x, y, z, 0.7)),
     calico: (x, y, z) => { const a = n3(x * 3.1 + 7, y * 2.8, z * 2.9 + 3), b = n3(x * 3 + 31, y * 3, z * 2.6 + 11), lo = sst(0.42, 0.56, y); let c = W; const o = sst(0.47, 0.53, a) * lo, k = sst(0.52, 0.57, b) * lo; c = mix(c, L3('#d67f3c'), o); c = mix(c, L3('#2a2524'), z < -0.45 ? 0.95 : k); return mix(c, W, z > 0.55 && y < 0.8 ? sst(0.08, 0.03, Math.abs(x + 0.01)) : 0); },
@@ -132,9 +137,9 @@ export function makeCat(D, coat) {
   const sg = new THREE.BufferGeometry(), s = D.skin; sg.setAttribute('position', attr(s.p, 3, true)); sg.setAttribute('normal', attr(s.n, 3, true)); const sCol = attr(recolor(s.p, 3, s.c, 3, coat), 3, true); sg.setAttribute('acol', sCol); sg.setAttribute('skinIndex', attr(s.j, 4)); sg.setAttribute('skinWeight', attr(s.w, 4, true)); sg.setAttribute('aao', attr(s.ao, 1, true)); sg.setAttribute('ablink', attr(s.b, 3)); sg.setIndex(attr(s.i, 1));
   const DEQ = `vec3 P0 = position * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)});`;
   const SKV = `mat4 mw = boneMat();`;
-  const skinMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS + `attribute vec3 acol, ablink; attribute float aao; varying vec3 vC, vN, vW; varying float vI, vA; void main(){ ${DEQ} vI = inset(P0) / .013; P0 += ablink * blink - normal * inset(P0); ${SKV} vec4 w = mw * vec4(P0, 1.); w.y = max(w.y, floorY); vW = w.xyz; vN = normalize(mat3(mw) * normal); vA = aao; vC = acol * acol; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vC, vN, vW; varying float vI, vA; ${SHADOW_GLSL} ${LIGHT_GLSL} void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float sh = shade(vW + N * .05, .012, .012);
-      vec3 T = normalize(cross(N, vec3(.3, 1., .2))); vec3 c = furLight(vC * mix(1., .86, vI), N, T, V, mix(.62, .5, vI), sh, vA); gl_FragColor = vec4(c, 1.);
+  const skinMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, /* 坐下時皮膚會互相穿插,只畫正面會看穿 */ uniforms: U, vertexShader: VS + `attribute vec3 acol, ablink; attribute float aao; varying vec3 vC, vN, vW; varying float vI, vA; void main(){ ${DEQ} vI = inset(P0) / .013; P0 += ablink * blink - normal * inset(P0); ${SKV} vec4 w = mw * vec4(P0, 1.); w.y = max(w.y, floorY); vW = w.xyz; vN = normalize(mat3(mw) * normal); vA = aao; vC = acol * acol; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vC, vN, vW; varying float vI, vA; ${SHADOW_GLSL} ${LIGHT_GLSL} void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float sh = shade(vW + N * .05, .012, .012), A = vA; if (!gl_FrontFacing) { N = -N; sh = .8; A = .9; } // 接縫裂開看到內側時,用一樣的光
+      vec3 T = normalize(cross(N, vec3(.3, 1., .2))); vec3 c = furLight(vC * mix(1., .86, vI), N, T, V, mix(.62, .5, vI), sh, A); gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -165,30 +170,33 @@ export function makeCat(D, coat) {
   const f = D.fur, fg = new THREE.InstancedBufferGeometry(); const ST = [], SI = []; [0, 0.36, 0.7, 1].forEach((t, k) => { ST.push(t, -1, 0, t, 1, 0); if (k) SI.push(...[0, 1, 2, 2, 1, 3].map(i => i + k * 2 - 2)); });
   fg.setAttribute('position', attr(new Float32Array(ST), 3)); fg.setIndex(SI);
   fg.setAttribute('ip', iattr(f.p, 4, true)); fg.setAttribute('id', iattr(f.d, 4, true)); fg.setAttribute('ik', iattr(f.k, 4, true)); fg.setAttribute('inn', iattr(f.n, 4, true)); const fCol = iattr(recolor(f.p, 4, f.c, 4, coat), 4, true); fg.setAttribute('ic', fCol); fg.setAttribute('skinIndex', iattr(f.j, 4)); fg.setAttribute('skinWeight', iattr(f.w, 4, true)); fg.setAttribute('iao', iattr(f.ao, 1, true)); fg.setAttribute('ib', iattr(f.b, 4, true));
-  const furMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, /* 透明度只拿來做邊緣柔化,不能寫進畫布(會跟網頁底色混在一起發亮) */ uniforms: { ...U, furT: { value: D.furT } }, vertexShader: VS + `attribute vec4 ip, id, ik, inn, ic, ib; attribute float iao; uniform vec4 touch; uniform vec3 touchV; uniform float touchR, wid, time, wet, furL, collar; varying vec3 vC, vN, vT, vW, vS3; varying vec2 vU; varying float vt, vS, vR, vA; ${SHADOW_GLSL}
-      void main(){ vec3 R = ip.xyz * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}), d = id.xyz * .25; float len = length(d), t = position.x; R += ib.xyz * .05 * blink;
+  const furMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, /* 透明度只拿來做邊緣柔化,不能寫進畫布(會跟網頁底色混在一起發亮) */ uniforms: { ...U, furT: { value: D.furT }, halo: { value: 0 } }, vertexShader: VS + `attribute vec4 ip, id, ik, inn, ic, ib; attribute float iao; uniform vec4 touch; uniform vec3 touchV; uniform float touchR, wid, time, wet, furL, collar, halo; varying vec3 vC, vN, vT, vW, vS3; varying vec2 vU; varying float vt, vS, vR, vA; ${SHADOW_GLSL}
+      void main(){ vec3 R = ip.xyz * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}), d = id.xyz * .25;  float len = length(d), t = position.x; R += ib.xyz * .05 * blink;
         vec3 cc = d * .5 + ik.xyz * len; vec3 q = 2. * t * (1. - t) * cc + t * t * d, tg = 2. * (1. - 2. * t) * cc + 2. * t * d;
-        ${SKV} vec3 rw = (mw * vec4(R, 1.)).xyz, N = normalize(mat3(mw) * inn.xyz), o = mat3(mw) * q * furL, T = mat3(mw) * tg, T0 = mat3(mw) * d; float l = length(mat3(mw) * d) * furL;
+        ${SKV} vec3 rw = (mw * vec4(R, 1.)).xyz, r0 = rw, N = normalize(mat3(mw) * inn.xyz), o = mat3(mw) * q * furL, T = mat3(mw) * tg, T0 = mat3(mw) * d; float l = length(mat3(mw) * d) * furL;
         float rnd = fract(sin(dot(ip.xyz, vec3(917.3, 311.7, 553.1))) * 43758.5), j1 = fract(rnd * 57.3) - .5, longH = smoothstep(.022, .05, len);
-        vec3 bt = normalize(cross(N, T0 + N * .001)); o *= mix(1.25, 1.12, longH) * (.86 + .3 * rnd); o += (bt * j1 * .2 + N * (.03 + .08 * fract(rnd * 19.1))) * l * t * t;
+        vec3 bt = normalize(cross(N, T0 + N * .001)); o *= mix(1.25, 1.12, longH) * (.86 + .3 * rnd) * (1. + halo * (.12 + .5 * fract(rnd * 71.3)) * step(R.y, .9)); o += N * l * halo * .12 * t; o += (bt * j1 * .2 + N * (.03 + .08 * fract(rnd * 19.1))) * l * t * t;
         { float up = dot(o, N), need = (.13 + .1 * rnd) * l; o += N * max(0., need - up) * t; rw += N * .004 * max(0., need - up) / l; } // 毛至少要翹離皮膚一點,關節彎起來才不會埋進去
         float dt = length(rw - touch.xyz), k = touch.w * exp(-dt * dt / (touchR * touchR)); // 手摸到的地方:毛順著手的方向倒、貼近皮膚
         vec3 push = (touchV * 1.1 - N * .75) * l * k * t * t; push += vec3(sin(time * 1.3 + rw.z * 5. + rnd), 0., cos(time * 1.1 + rw.x * 6.)) * l * .025 * t * t; push -= N * l * .5 * wet * t;
         if (collar > 0.) { vec3 cq = R - vec3(0., .65, .43); float cs = dot(cq, vec3(0., .813, .582)), cu = step(length(cq), .34); o *= 1. - cu * (.9 * smoothstep(.045, .02, abs(cs)) + .5 * smoothstep(.16, .045, cs) * step(.045, cs)); } // 項圈壓住的毛
         o += push; T += push * 2. / max(t, .2); o *= l / max(l, mix(l, length(o), t));
         vec3 w = rw + o; w.y = max(w.y, floorY + .012 * (1. - t)); vec3 V = normalize(cameraPosition - w); T = normalize(T + N * 1e-4); vec3 sd = cross(T, V); float sl = length(sd); sd /= max(sl, .05);
-        float hw = mix(.0019, clamp(len * .08, .0026, .0046), longH) * wid * l / max(len, 1e-4); w += sd * position.y * hw * mix(1., .55, t); // 半寬
+        float hw = mix(.0019, clamp(len * .08, .0026, .0046), longH) * wid * l / max(len, 1e-4) * (1. - .3 * halo); w += sd * position.y * hw * mix(1., .55, t); // 半寬
         float ci = floor(fract(rnd * 91.7) * 4.) + (1. - longH > fract(rnd * 7.7) ? 4. : 0.); float sp = mix(.13, .17, longH); vU = vec2((ci + mix(.13 + sp, .87 - sp, fract(rnd * 233.1)) + position.y * sp * (rnd > .5 ? 1. : -1.)) / 8., t * .985); // 每片只取毛束裡的 3 到 4 根,縮小後才不會糊成一塊
-        vC = ic.rgb * ic.rgb; vR = mix(.5 + (rnd - .5) * .35, rnd, longH); vA = iao; vN = normalize(N + (fract(rnd * vec3(7.13, 13.7, 31.9)) - .5) * mix(.15, .3, longH)); vS3 = sd * position.y; vT = T; vt = t; vW = w; if (dot(N, normalize(cameraPosition - rw)) < -.4) { gl_Position = vec4(2., 2., 2., 1.); vS = 1.; return; } // 背對鏡頭的毛看不到,不畫
+        vC = ic.rgb * ic.rgb; vR = mix(.5 + (rnd - .5) * .35, rnd, longH); vA = iao; vN = normalize(N + (fract(rnd * vec3(7.13, 13.7, 31.9)) - .5) * mix(.15, .3, longH)); vS3 = sd * position.y; vT = T; vt = t; vW = w; if (dot(N, normalize(cameraPosition - r0)) < -.25) { gl_Position = vec4(2., 2., 2., 1.); vS = 1.; return; } // 背對鏡頭的毛看不到,不畫(要用根部判斷,整根一起;每個點各自判斷會拉出長線)
         vS = shade3(rw + N * .06, .012, .011); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-    fragmentShader: `varying vec3 vC, vN, vT, vW, vS3; varying vec2 vU; varying float vt, vS, vR, vA; uniform sampler2D furT; ${LIGHT_GLSL} void main(){ vec3 m = texture2D(furT, vU).rgb; float a = clamp((m.b - .38) / max(fwidth(m.b), .22) + .5, 0., 1.); a *= smoothstep(1., .93, vt) * smoothstep(.0, .1, vt - .22 * m.r); if (a < .06) discard;
+    fragmentShader: `varying vec3 vC, vN, vT, vW, vS3; varying vec2 vU; varying float vt, vS, vR, vA; uniform sampler2D furT; uniform float halo; ${LIGHT_GLSL} void main(){ vec3 m = texture2D(furT, vU).rgb; float a = clamp((m.b - .38) / max(fwidth(m.b), .22) + .5, 0., 1.); a *= smoothstep(1., .93, vt) * smoothstep(.0, .1, vt - .22 * m.r); if (a < .06) discard;
       vec3 V = normalize(cameraPosition - vW); float st = m.r + vR * .7; vec3 c = vC * (.82 + .22 * m.r + .08 * vR); vec3 N = vN / max(length(vN), 1e-3) + vS3 * .35, T = vT + vS3 * (m.r - .5) * .5; N /= max(length(N), 1e-3); T /= max(length(T), 1e-3); // 不用 normalize:剛好抵消成 0 會變黑點
-      float dep = smoothstep(-.45, .75, vt) * mix(.78, 1.08, m.g); c = furLight(c, N, T, V, clamp(dep, 0., 1.), vS, vA); gl_FragColor = vec4(c, a);
+      float dep = smoothstep(-.45, .75, vt) * mix(.78, 1.08, m.g); c = furLight(c, N, T, V, clamp(dep, 0., 1.), vS, vA); gl_FragColor = vec4(c, a * (1. - halo * .62) * (1. - halo * .6 * vt));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
   const fur = new THREE.Mesh(fg, furMat); fur.frustumCulled = false; root.add(fur);
-  const setFur = n => { n = Math.min(n, f.N); fg.instanceCount = n; U.wid.value = Math.pow(150000 / n, 0.5); };
+  // 絨毛層:同一批毛抽一部分,拉長、半透明再畫一次,輪廓才會朦朧蓬鬆
+  const hg = new THREE.InstancedBufferGeometry(); for (const k in fg.attributes) hg.setAttribute(k, fg.attributes[k]); hg.setIndex(fg.index); const hm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...furMat.uniforms, halo: { value: 1 } }, vertexShader: furMat.vertexShader, fragmentShader: furMat.fragmentShader });
+  const fluff = new THREE.Mesh(hg, hm); fluff.frustumCulled = false; fluff.renderOrder = 2; root.add(fluff);
+  const setFur = n => { n = Math.min(n, f.N); fg.instanceCount = n; hg.instanceCount = Math.round(n * 0.4); U.wid.value = Math.pow(150000 / n, 0.5); };
   // 長大:0 是小貓(頭大、身體短、腳短),1 是成貓;要在動作更新之後呼叫
   let age = 1; const kid = (n, k) => nodes[n].scale.multiplyScalar(lerp(k, 1, age));
   const setAge = a => { age = a; const k = lerp(0.54, 1, a); root.scale.set(k, k * lerp(0.84, 1, a), k); U.furL.value = lerp(0.74, 1, a); };
@@ -196,7 +204,10 @@ export function makeCat(D, coat) {
     root.updateMatrixWorld(); jb.forEach((b, i) => BN[i].multiplyMatrices(b.matrixWorld, inv[i])); };
 
   // 鬍鬚
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(D.wh.p, 3, true)); wg.setIndex(attr(D.wh.i, 1)); const wm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LIT }, vertexShader: `void main(){ ${DEQ} gl_Position = projectionMatrix * modelViewMatrix * vec4(P0, 1.); }`, fragmentShader: `uniform vec3 skyC, sunC; void main(){ gl_FragColor = vec4((skyC + sunC * .3) * .95, 1.);
+  const wg = new THREE.BufferGeometry(); { // 鬍鬚:原本的偏短,每根(9 圈 × 3 點)從根部往外拉長,尾端自然下彎
+    const q = D.wh.p, o = new Float32Array(q.length), at = (i, c) => q[i * 3 + c] / 65535 * SPAN + (c === 1 ? LOY : LO); for (let i = 0; i < q.length / 27 / 3; i++) { const cen = k => [0, 1, 2].map(c => (at(i * 27 + k * 3, c) + at(i * 27 + k * 3 + 1, c) + at(i * 27 + k * 3 + 2, c)) / 3), r0 = cen(0), brow = r0[1] > 0.8, gl = (brow ? 1.35 : 1.55) + 0.35 * hash3(i, 3, 5);
+      for (let k = 0; k < 9; k++) { const m = cen(k), t = k / 8; for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) { const v = i * 27 + k * 3 + j; o[v * 3 + c] = r0[c] + (m[c] - r0[c]) * gl + (at(v, c) - m[c]) * 0.8 - (c === 1 && !brow ? t * t * 0.055 : 0); } } }
+    wg.setAttribute('position', attr(o, 3)); } wg.setIndex(attr(D.wh.i, 1)); const wm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LIT }, vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: `uniform vec3 skyC, sunC; void main(){ gl_FragColor = vec4((skyC + sunC * .3) * .95, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }), wh = new THREE.Mesh(wg, wm); wh.frustumCulled = false; const HB = V3(0, 0.735, 0.5); wh.position.copy(HB).negate(); nodes.head_skin.add(wh);
@@ -208,17 +219,17 @@ export function makeCat(D, coat) {
       float h1(float n){ return fract(sin(n * 91.7) * 4375.5); } float ring(float a, float r){ float x = a * 26.; float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
       void main(){ vec3 G = normalize(gaze + vec3(side * .1, .015, 0.)), Rr = normalize(cross(vec3(0., 1., 0.), G)), Up = cross(G, Rr), n = normalize(vO), e = normalize(vE);
         vec3 rf = refract(-e, n, .75); vec3 p = n + rf * .16; vec2 uv = vec2(dot(p, Rr), dot(p, Up)); float r = length(uv) / .8, a = atan(uv.y, uv.x);
-        float pw = mix(.08, .6, pup), ph = mix(.52, .64, pup); float pd = length(uv / vec2(pw, ph) / .8);
+        float pw = mix(.08, .66, pup), ph = mix(.52, .68, pup); float pd = length(uv / vec2(pw, ph) / .8);
         float st = ring(a / 6.283 + .5, r) * .5 + ring(a / 3.1416 + 2.5, r) * .5;
-        vec3 ir = mix(c1, c2, smoothstep(.15, .95, r + (st - .5) * .35)); ir *= .72 + .5 * st; ir = mix(ir, c1 * 1.1, exp(-pow((pd - 1.12) * 3.4, 2.)) * .45); ir *= mix(.32, .95, smoothstep(.5, -.55, uv.y)); // 下半部比較亮:光穿過眼角膜
+        vec3 ir = mix(c1, c2, smoothstep(.15, .95, r + (st - .5) * .35)); ir *= .72 + .5 * st; ir = mix(ir, c1 * 1.1, exp(-pow((pd - 1.12) * 3.4, 2.)) * .45); ir *= mix(.2, .9, smoothstep(.45, -.6, uv.y)); // 下半部比較亮:光穿過眼角膜
         vec3 col = mix(vec3(.006, .005, .007), ir, smoothstep(.94, 1.06, pd)); col = mix(col, vec3(.012, .01, .012), smoothstep(.8, .98, r)); 
-        vec3 N = normalize(vN), V = normalize(cameraPosition - vW); col *= skyC * .95 + sunC * (.35 + .4 * clamp(dot(N, sunD), 0., 1.));
-        vec3 Rf = reflect(-V, N); float fr = .03 + .45 * pow(1. - clamp(dot(N, V), 0., 1.), 4.); vec3 ev = min(envAt(Rf, .6), vec3(3.5)); col += ev * smoothstep(.25, 1.6, dot(ev, vec3(.33))) * (fr + .035); // 房間的倒影
-        vec3 L1 = normalize(vec3(-.45, .62, .65)); float w1 = smoothstep(.955, .968, dot(Rf, L1)); col += (skyC * 1.3 + .25) * w1 * .85; col += (skyC + .1) * smoothstep(.986, .992, dot(Rf, normalize(vec3(.5, .1, .86)))) * .3;
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vW); col *= skyC * .95 + sunC * (.35 + .4 * clamp(dot(N, sunD), 0., 1.)); col *= mix(.3, 1., smoothstep(.55, -.15, n.y)); // 上眼皮的影子
+        vec3 Rf = reflect(-V, N); float fr = .03 + .45 * pow(1. - clamp(dot(N, V), 0., 1.), 4.); vec3 ev = min(envAt(Rf, .6), vec3(3.5)); col += ev * smoothstep(.5, 2., dot(ev, vec3(.33))) * fr; // 房間的倒影
+        vec3 L1 = normalize(vec3(-.45, .62, .65)); float w1 = smoothstep(.955, .968, dot(Rf, L1)); col += (skyC * 1.3 + .25) * w1 * .7; col += (skyC + .1) * smoothstep(.986, .992, dot(Rf, normalize(vec3(.5, .1, .86)))) * .3;
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-      }` })); m.position.set(sd * 0.071, 0.8097, 0.695).sub(HB); nodes.head_skin.add(m); return m; });
+      }` })); m.position.set(sd * 0.071, 0.8097, 0.693).sub(HB); nodes.head_skin.add(m); return m; });
   const setCoat = id => { sCol.array.set(recolor(s.p, 3, s.c, 3, id)); sCol.needsUpdate = true; fCol.array.set(recolor(f.p, 4, f.c, 4, id)); fCol.needsUpdate = true; const c = COATS.find(c => c.id === id) || COATS[0]; EU.c1.value.set(c.eye[0]); EU.c2.value.set(c.eye[1]); }; { const c = COATS.find(c => c.id === coat) || COATS[0]; EU.c1.value.set(c.eye[0]); EU.c2.value.set(c.eye[1]); }
 
   // 動作
