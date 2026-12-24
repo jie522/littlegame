@@ -1,5 +1,5 @@
 # 把 lin-pycom/ragdoll-pet 的 ragdoll-cat.glb(CC BY 4.0,https://github.com/lin-pycom/ragdoll-pet)減面、挑毛、壓縮成 assets/cat.bin
-# 用法:先在工作資料夾 npm i meshoptimizer,再 python tools/cat_pack.py ragdoll-cat.glb cat.bin 135000 60000
+# 用法:先在工作資料夾 npm i meshoptimizer,再 python tools/cat_pack.py ragdoll-cat.glb cat.bin 150000 60000
 import sys,os,json,struct,gzip,subprocess,numpy as np
 from cat_glb import G
 SRC,OUT=sys.argv[1:3]; NH=int(sys.argv[3]) if len(sys.argv)>3 else 140000; TT=int(sys.argv[4]) if len(sys.argv)>4 else 62000
@@ -41,6 +41,8 @@ B=s['blink'][u]; k=np.where(np.abs(B).max(1)>1e-4)[0]; put('sbi',delta(k.astype(
 f=g.mesh('cat_fur'); N=len(f['POSITION'])//7; P=f['POSITION'].reshape(N,7,3); c0=(P[:,0]+P[:,1])/2; c1=(P[:,2]+P[:,3])/2; c2=(P[:,4]+P[:,5])/2; tip=P[:,6]
 L=np.linalg.norm(tip-c0,axis=1); nh=f['NORMAL'][::7]; ok=np.where(L>.002)[0]
 from scipy.spatial import cKDTree
+_,q=cKDTree(c0[ok]).query(c0[ok],k=16); odd=L[ok]>np.median(L[ok][q],1)*2.2+.006; odd|=(c0[ok][:,1]>.93)&(L[ok]>.05); odd|=kt.query(c0[ok])[0]>.03; print('太長或懸空的毛',odd.sum()); ok=ok[~odd]
+from scipy.spatial import cKDTree
 # 姿勢:算出坐、趴、睡……時每根骨頭的矩陣,補毛時每個姿勢都要檢查(膝蓋彎起來皮膚會被拉開)
 nds=j['nodes']; jn=j['skins'][0]['joints']; par={c:i for i,n in enumerate(nds) for c in n.get('children',[])}; IBM=g.acc(j['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype('f8')
 def pose(name,at):
@@ -72,6 +74,7 @@ for name,at in ((None,0),('sit',1),('lie',1),('sleep',1),('stretch',.5),('groom'
     if not len(keep): continue
     ne=np.argmax(same[keep],axis=1); hs=ii[keep,ne]; vi=Fc[fi[keep],np.argmax(bc[keep],axis=1)]; nn=sm(s['NORMAL'])[keep]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
     AP=np.concatenate([AP,sm(V)[keep]]); AN=np.concatenate([AN,nn]); AJ=np.concatenate([AJ,sJ[vi].astype(int)]); AW=np.concatenate([AW,sW[vi]]); ASRC=np.concatenate([ASRC,RS[hs]]); AL=np.concatenate([AL,np.where(paw[keep],RL[hs],np.maximum(RL[hs],.032))*(.85+.3*rs.rand(len(keep)))]); AC=np.concatenate([AC,sm(s['COLOR_0'][:,:3])[keep]]); print(name,'露皮',round(len(need)/M,3),'補',len(keep))
+nl=cKDTree(c0[ok]).query(AP,k=8)[1]; AL=np.minimum(AL,np.maximum(np.median(L[ok][nl],1)*1.5,np.where(AP[:,1]>.8,.012,.03)))  # 補的毛不要比旁邊的長太多(耳朵)
 src=ASRC; ln=(AL/np.maximum(L[src],1e-4))[:,None]; sc=lambda A:AP+(A[src]-c0[src])*ln
 left=NH-len(pick)-len(src); ex=np.setdiff1d(ok,pick); pick=np.concatenate([pick,rs.permutation(ex)[:left]]) if left>0 else pick; print('總數',len(pick)+len(src))
 allp=np.concatenate([pick,src]); C0=np.concatenate([c0[pick],AP]); C1=np.concatenate([c1[pick],sc(c1)]); C2=np.concatenate([c2[pick],sc(c2)]); TP=np.concatenate([tip[pick],sc(tip)]); NN=np.concatenate([nh[pick],AN])

@@ -5,7 +5,6 @@
    ========================================================= */
 import * as THREE from 'three';
 import { V3, clamp, lerp, damp, LIT, ROOM, loadCat, loadRoom, makeCat, makeShadow, COATS } from './cat3d.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as K from './catlife_core.js';
 
 const IC = { // 線條圖示
@@ -81,7 +80,11 @@ export async function catLife() {
   R.toneMapping = THREE.ACESFilmicToneMapping; R.setClearColor('#cfc6ba'); host.appendChild(R.domElement); let D, room; try { [D, room] = await Promise.all([loadCat('assets/cat.bin'), loadRoom('assets/')]); } catch (e) { R.dispose(); R.forceContextLoss(); if (!alive()) return; console.error(e); toast('貓咪載入失敗,請檢查網路,或把手機系統更新後再試'); return home(); }
   if (!alive()) { R.dispose(); R.forceContextLoss(); return; }
 
-  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 40), sh = makeShadow(1024), pr = makeProps(sc), aud = makeAudio(); sc.add(room); { const pm = new THREE.PMREMGenerator(R), e = new RoomEnvironment(); sc.environment = pm.fromScene(e, 0.04).texture; sc.environmentIntensity = 0.35; e.dispose(); pm.dispose(); }
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 40), sh = makeShadow(1024), pr = makeProps(sc), aud = makeAudio(); sc.add(room); const envs = (() => { const pm = new THREE.PMREMGenerator(R), o = room.userData.env.map(t => { const q = pm.fromEquirectangular(t).texture; t.dispose(); return q; }); pm.dispose(); return o; })();
+  const mote = (() => { const n = 90, p = new Float32Array(n * 3), q = new Float32Array(n); for (let i = 0; i < n; i++) { p[i * 3] = rnd(-4.5, 3); p[i * 3 + 1] = rnd(0.2, 4); p[i * 3 + 2] = rnd(-3, 3.4); q[i] = Math.random(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('q', new THREE.BufferAttribute(q, 1));
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...LIT, px: { value: 1 } }, vertexShader: `attribute float q; uniform float time, px; varying float a; void main(){ float t = time * .05 * (.5 + q); vec3 p = position + vec3(sin(t * 3. + q * 40.), sin(t * 2. + q * 17.) * .7, cos(t * 2.6 + q * 23.)) * .4; vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = px * (5. + 9. * q) / max(-v.z, .6); vec2 w = p.zy - p.x * vec2(-.76, -1.3) - vec2(2.1, 4.9) - 7. * vec2(-.76, -1.3); a = max(.4, smoothstep(3.2, 1.2, abs(w.x)) * smoothstep(3.4, 1.4, abs(w.y))) * (.55 + .45 * sin(time * (.6 + q) + q * 50.)); }`, // 窗戶照進來的那道光裡最明顯
+      fragmentShader: 'varying float a; uniform float nite; uniform vec3 sunC; void main(){ float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(sunC, smoothstep(1., .0, r) * a * .3 * (1. - nite)); }' })); m.frustumCulled = false; sc.add(m); return m; })();
+  const rsc = new THREE.Scene(), blur = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }), noT = new THREE.Texture(); ROOM.dofT.value = noT; // 房間先畫一張小的,給背景失焦用
   const sunL = new THREE.DirectionalLight('#fff', 2), hemi = new THREE.HemisphereLight('#fff', '#888', 2); sc.add(sunL, sunL.target, hemi);
   let me = store.get('catlife', null), isNew = !me, trip = null; if (me) trip = K.away(me); else me = K.adopt('', 'ragdoll');
   const save = () => { if (isNew) return; me.last = Date.now(); store.set('catlife', me); };
@@ -89,8 +92,8 @@ export async function catLife() {
   const look = () => { cat.setAge(K.age(me)); cat.band.visible = pr.bell.visible = !!me.collar; U.collar.value = me.collar ? 1 : 0; if (me.collar) cat.collarC.value.set(K.COLLAR[me.collar]); pr.bell.scale.setScalar(cat.root.scale.x); }; look();
 
   /* ---- 畫質:量每格的時間,太慢就自動降一級 ---- */
-  const TIER = [[135000, true, 2], [95000, true, 1.75], [62000, true, 1.5], [46000, false, 1.25]], phone = /Mobi|Android|iP(hone|ad)/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1; let tier = store.get('catlifeT', phone ? 1 : 0); const tq = () => me.q >= 0 ? me.q : tier;
-  function size() { const w = host.clientWidth || 1, h = host.clientHeight || 1, [n, two, d] = TIER[tq()]; R.setPixelRatio(Math.min(devicePixelRatio || 1, d)); R.setSize(w, h); cam.aspect = w / h; cam.fov = clamp(2 * Math.atan(Math.tan(0.24) / cam.aspect) * 57.3, 33, 56); cam.updateProjectionMatrix(); cat.setFur(n, two); } size();
+  const TIER = [[150000, true, 2], [100000, true, 1.75], [62000, true, 1.5], [46000, false, 1.25]], phone = /Mobi|Android|iP(hone|ad)/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1; let tier = store.get('catlifeT', phone ? 1 : 0); const tq = () => me.q >= 0 ? me.q : tier;
+  let dof = 1; function size() { const w = host.clientWidth || 1, h = host.clientHeight || 1, [n, two, d] = TIER[tq()]; R.setPixelRatio(Math.min(devicePixelRatio || 1, d)); R.setSize(w, h); cam.aspect = w / h; cam.fov = clamp(2 * Math.atan(Math.tan(0.24) / cam.aspect) * 57.3, 33, 56); cam.updateProjectionMatrix(); cat.setFur(n, two); const q = R.getPixelRatio(); mote.material.uniforms.px.value = q * h / 420; blur.setSize(Math.ceil(w * q / 2), Math.ceil(h * q / 2)); dof = two ? 1 : 0; } size();
   const ro = new ResizeObserver(() => alive() && size()); ro.observe(host);
 
   /* ---- 光:照手機的時間,早上、傍晚、晚上不一樣 ---- */
@@ -100,7 +103,7 @@ export async function catLife() {
     night = lt < 0 ? n : damp(night, n, 1.6, dt); dusk = lt < 0 ? k : damp(dusk, k, 1.6, dt); lt = 1; ROOM.night.value = night; ROOM.dusk.value = dusk;
     const mix = i => [0, 1, 2].map(c => lerp(lerp(Lk.day[i][c], Lk.dusk[i][c], dusk), Lk.night[i][c], night)); LIT.sunC.value.setRGB(...mix(0)); LIT.skyC.value.setRGB(...mix(1)); LIT.gndC.value.setRGB(...mix(2));
     const a = V3(-0.55, lerp(0.72, 0.5, dusk), 0.42).normalize(), b = V3(6 - P.x, 5.35 - P.y, -1.4 - P.z).normalize(); b.z += 0.25; LIT.sunD.value.copy(a.lerp(b.normalize(), night)).normalize(); if (night > 0.02 && night < 0.98) LIT.sunD.value.y = Math.max(LIT.sunD.value.y, 0.6), LIT.sunD.value.normalize();
-    sunL.color.copy(LIT.sunC.value); sunL.intensity = 1.9; sunL.position.copy(sunL.target.position).addScaledVector(LIT.sunD.value, 5); hemi.color.copy(LIT.skyC.value); hemi.groundColor.copy(LIT.gndC.value); hemi.intensity = 2.5; sc.environmentIntensity = lerp(0.4, 0.16, night);
+    sunL.color.copy(LIT.sunC.value); sunL.intensity = 1.9; sunL.position.copy(sunL.target.position).addScaledVector(LIT.sunD.value, 5); hemi.color.copy(LIT.skyC.value); hemi.groundColor.copy(LIT.gndC.value); hemi.intensity = 2.5; sc.environment = envs[night > 0.5 ? 1 : 0]; sc.environmentIntensity = 0.55;
   }
 
   /* ---- 貓的位置和行為:一串步驟(走過去、坐下、吃東西…),做完再想下一件事 ---- */
@@ -275,12 +278,14 @@ export async function catLife() {
     const s = sz(), B = ROOM.blob.value, st = anim === 'sit' ? 0.24 : 0.34; ROOM.blobY.value = P.y + P.lift + (P.jy || 0); B[0].set(P.x - Math.sin(P.yaw) * 0.02, P.z, st * s * 1.15, 0.42); B[1].set(3.3, -0.72, 0.29, 0.45); B[2].set(4.2, -0.72, 0.29, 0.45); if (tool === 'ball') B[3].set(toy.x, toy.z, 0.17, 0.5); else B[3].w = 0; if (pr.fish.visible) B[4].set(pr.fish.position.x, pr.fish.position.z, 0.15, 0.4); else B[4].w = 0;
     if ((bubT -= dt) < 0) bub.classList.remove('on'); if ((hudT -= dt) < 0) { hudT = 1.5; hud(); } if ((savT -= dt) < 0) { savT = 12; save(); if (K.newDay(me, Date.now())) hud(); }
   }
-  function draw() { sh.render(R, cat, V3(P.x, P.y + 0.5, P.z), [pr.ball]); R.render(sc, cam); const h = head().project(cam); if (bubT > 0) { const w = host.clientWidth, H0 = host.clientHeight; bub.style.transform = `translate(-50%,-100%) translate(${clamp((h.x + 1) / 2 * w, 80, w - 80)}px,${clamp((1 - h.y) / 2 * H0 - 14, 150, H0)}px)`; } }
+  function draw() { sh.render(R, cat, V3(P.x, P.y + 0.5, P.z), [pr.ball]);
+    ROOM.focus.value = cam.position.distanceTo(cT); ROOM.dofK.value = 0; if (dof) { ROOM.detK.value = 0; ROOM.dofT.value = noT; rsc.add(room); R.setRenderTarget(blur); R.render(rsc, cam); R.setRenderTarget(null); sc.add(room); ROOM.dofT.value = blur.texture; ROOM.dofK.value = dof; ROOM.detK.value = 1; }
+    R.render(sc, cam); const h = head().project(cam); if (bubT > 0) { const w = host.clientWidth, H0 = host.clientHeight; bub.style.transform = `translate(-50%,-100%) translate(${clamp((h.x + 1) / 2 * w, 80, w - 80)}px,${clamp((1 - h.y) / 2 * H0 - 14, 150, H0)}px)`; } }
   function loop(t) {
     if (!alive()) return bye(); raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016), real = t - lastT; lastT = t; if (document.hidden) return; step(dt); camera(dt); draw();
     if (me.q < 0 && real < 400) { if (warm++ > 50) { acc += real; if (++cnt >= 60) { if (acc / cnt > 25 && tier < 3) { tier = Math.min(3, tier + (acc / cnt > 42 ? 2 : 1)); store.set('catlifeT', tier); size(); warm = 20; } acc = cnt = 0; } } }
   }
-  function bye() { if (gone) return; gone = true; cancelAnimationFrame(raf); save(); ro.disconnect(); aud.stop(); cat.dispose(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) v.dispose(); } if (m.map) m.map.dispose(); m.dispose(); }); }); sh.rt.dispose(); R.dispose(); R.forceContextLoss(); document.removeEventListener('visibilitychange', vis); }
+  function bye() { if (gone) return; gone = true; cancelAnimationFrame(raf); save(); ro.disconnect(); aud.stop(); cat.dispose(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) v.dispose(); } if (m.map) m.map.dispose(); m.dispose(); }); }); sh.rt.dispose(); blur.dispose(); envs.forEach(t => t.dispose()); R.dispose(); R.forceContextLoss(); document.removeEventListener('visibilitychange', vis); }
   const vis = () => { if (!alive()) return bye(); if (document.hidden) { save(); aud.purr(0); } else if (!isNew) K.away(me); }; document.addEventListener('visibilitychange', vis);
 
   /* ---- 面板:任務、設定、拍照、領養 ---- */
