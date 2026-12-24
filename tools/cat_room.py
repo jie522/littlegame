@@ -1,5 +1,5 @@
-# 貓咪日常的房間:用 Blender(bpy)建客廳,白天、晚上各算一次光,跟材質顏色乘在一起存成貼圖
-# 用法:python tools/cat_room.py <輸出資料夾> [快速預覽=1]  → room.npz(形狀、法線、兩組 UV、材質)、<a|b|c>_<col|day|night>.npy
+# 貓咪日常的房間:用 Blender(bpy)建客廳。手繪風是平塗加描線,只要形狀,每個頂點記「哪種材質、哪個物件」,顏色在 cat3d.js 的 PAL
+# 用法:python tools/cat_room.py <輸出資料夾>  → cat_room.bin、cat_art.webp(牆上三張畫)
 # 座標跟遊戲一樣(x 右、y 上、z 朝鏡頭;1 單位約 28 公分),B() 轉成 Blender 的座標
 import bpy, bmesh, math, sys, os, random
 from mathutils import Vector, Matrix, noise
@@ -53,9 +53,6 @@ hill = lambda y0, a, f, p: [v for i in range(41) for v in (i / 40, y0 + a * math
 paint('art1', 256, 376, '#f3e6d0', [('o', '#e08a5f', (.3, .16, .74, .46)), ('p', '#d9b48a', hill(.52, .05, 5, 0)), ('p', '#a9b79b', hill(.64, .06, 6, 2)), ('p', '#5f7d73', hill(.79, .05, 5, 4)), ('l', '#f3e6d0', (.1, .9, .3, .87, .55, .91, .8, .88), 3)])
 paint('art2', 300, 196, '#e9e4da', [('p', '#4a4540', (.36, 1, .35, .62, .38, .46, .38, .2, .455, .33, .545, .33, .62, .2, .62, .46, .65, .62, .64, 1)), ('o', '#4a4540', (.31, .55, .69, 1.4)), ('o', '#e6c06a', (.42, .42, .47, .5)), ('o', '#e6c06a', (.53, .42, .58, .5)), ('o', '#d98a6c', (.485, .53, .515, .565)), ('o', '#d58a6d', (.76, .1, .92, .345))])
 paint('art3', 240, 340, '#efe7d8', [('l', '#5f7d73', (.5, .95, .52, .7, .49, .45, .5, .2), 5)] + [('p', c, (.5, y, .5 + sg * .16, y - .13, .5 + sg * .36, y - .13, .5 + sg * .27, y - .01)) for y, sg, c in ((.84, 1, '#7f9a78'), (.76, -1, '#5f7d73'), (.66, 1, '#5f7d73'), (.57, -1, '#8fa886'), (.48, 1, '#7f9a78'), (.39, -1, '#5f7d73'), (.31, 1, '#8fa886'))])
-# 細節貼圖:第幾張(見 cat_tex.py)、每 1 單位重複幾次、凹凸強度、光滑(反射窗戶)、絨毛感
-DET = {'floor': (4, .42, .35, .5, 0), 'wall': (5, .55, .3, 0, 0), 'ceil': (5, .5, .2, 0, 0), 'wain': (4, .3, .12, .16, 0), 'rug': (0, 1.6, .85, 0, .35), 'rug2': (0, 1.6, .85, 0, .35), 'rug3': (0, 1.6, .85, 0, .35), 'rug4': (0, 1.6, .85, 0, .35), 'sofa': (1, 1.5, .8, 0, .5), 'pipe': (1, 1.8, .6, 0, .4), 'pil1': (2, 1.15, 1, 0, .4), 'pil2': (1, 1.9, .8, 0, .5), 'throw': (2, 1.35, 1, 0, .4),
-    'wood': (4, .7, .5, .22, 0), 'dark': (4, .7, .5, .25, 0), 'sisal': (6, .95, 1, 0, .2), 'plush': (3, 1.5, 1, 0, .7), 'bed': (1, 2.1, .7, 0, .5), 'bedin': (3, 1.4, 1, 0, .7), 'curt': (1, 2.4, .5, 0, .2), 'leaf': (7, 1, .8, .45, 0), 'leaf2': (7, 1, .8, .4, 0), 'pot': (5, .8, .3, .15, 0), 'pot2': (5, .6, .1, .6, 0), 'k4': (1, 2.4, .6, 0, .2), 'shade': (1, 2., .4, 0, .1), 'soil': (0, 2.5, 1, 0, 0), 'brass': (5, .5, .05, .9, 0), 'frame': (4, .7, .3, .3, 0), 'cream': (5, 1.5, .3, 0, 0), 'art1': (1, 3, .5, 0, 0), 'art2': (1, 3, .5, 0, 0), 'art3': (1, 3, .5, 0, 0)}
 
 
 def duv(o, fn):  # 細節貼圖的 UV:fn(頂點, 面中心) → (u, v),單位是房間的長度
@@ -241,58 +238,25 @@ box(3.75, .025, -1.0, 2.1, .05, 1.15, 'k4', 'a', bev=.02)
 box(4.75, .35, 1.7, 1.2, .7, .95, 'wood', bev=.04)  # 玩具箱(空心用深色蓋住)
 box(4.75, .69, 1.7, 1.02, .05, .77, 'soil', bev=0)
 
-# ---- 合併、展 UV、匯出(自己寫,法線和材質一起存)
-import numpy as np
-EX = {}
+# ---- 匯出:每個物件一個編號(描線靠它分辨物件),同樣的頂點合併
+import numpy as np, json, struct, gzip
+from PIL import Image
+NM = list(M); GI = {}; P, Nn, A, UV, IX = [], [], [], [], []; base = 0; nid = 1; ART = {'art1': (0, 256, 376), 'art2': (256, 300, 196), 'art3': (556, 240, 340)}
+bpy.context.view_layer.update()
 for g, L in GROUPS.items():
     for o in L:
-        if o.data.users > 1: o.data = o.data.copy()
-        if not o.data.uv_layers.get('D'):  # 沒指定的:看面朝哪,從那個方向投影
-            u = o.data.uv_layers.new(name='D'); bpy.context.view_layer.update(); mw = o.matrix_world; wd = o.data.materials[0].name in ('wood', 'dark', 'frame', 'wain'); dim = [max(c[i] for c in o.bound_box) - min(c[i] for c in o.bound_box) for i in range(3)]; lax = max(range(3), key=lambda i: dim[i])
-            for f in o.data.polygons:
-                n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); a, b = [(1, 2), (0, 2), (0, 1)][ax]
-                if wd and b == lax: a, b = b, a  # 木紋順著長邊
-                for li in f.loop_indices: v = mw @ o.data.vertices[o.data.loops[li].vertex_index].co if not wd else o.data.vertices[o.data.loops[li].vertex_index].co; u.data[li].uv = (v[a], v[b])
-        for u in [u.name for u in o.data.uv_layers if u.name != 'D']: o.data.uv_layers.remove(o.data.uv_layers[u])
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = 'room_' + g; GROUPS[g] = o; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.data.uv_layers.new(name='UV'); o.data.uv_layers.active = o.data.uv_layers['UV']; o.data.uv_layers['UV'].active_render = True; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0022, area_weight=.2, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
-    me = o.data; me.calc_loop_triangles(); nl = len(me.loops); vi = np.empty(nl, 'i4'); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]; no = np.empty(nl * 3, 'f4'); me.corner_normals.foreach_get('vector', no); no = no.reshape(-1, 3)
-    uv = {}
-    for k in ('UV', 'D'): a = np.empty(nl * 2, 'f4'); me.uv_layers[k].data.foreach_get('uv', a); uv[k] = a.reshape(-1, 2)
-    pm = np.empty(len(me.polygons), 'i4'); me.polygons.foreach_get('material_index', pm); lt = np.empty(len(me.polygons), 'i4'); me.polygons.foreach_get('loop_total', lt); ml = np.repeat(pm, lt); T = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('loops', T)
-    dt = np.array([DET.get(m.name, (5, 1, 0, 0, 0)) for m in me.materials], 'f4'); yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); d = dt[ml]; EX.update({g + '_P': yup(co), g + '_N': yup(no), g + '_U': np.stack([uv['UV'][:, 0], 1 - uv['UV'][:, 1]], 1), g + '_D': uv['D'] * d[:, 1:2], g + '_M': d[:, [0, 2, 3, 4]], g + '_I': T}); print(g, 'tri', len(T) // 3)
-np.savez(os.path.join(OUT, 'room.npz'), **EX)
-
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); d = -B(-.55, .72, .42).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sun.data.angle = .035
-al = bpy.data.objects.new('al', bpy.data.lights.new('al', 'AREA')); sc.collection.objects.link(al); al.data.shape = 'RECTANGLE'; al.data.size = WZ1 - WZ0; al.data.size_y = WY1 - WY0; al.location = B(X0 - .3, cy, cz); al.rotation_euler = Vector((1, 0, 0)).to_track_quat('-Z', 'Z').to_euler()
-fl = bpy.data.objects.new('fl', bpy.data.lights.new('fl', 'AREA')); sc.collection.objects.link(fl); fl.data.size = 9; fl.location = B(0, 7.8, 6.2); fl.rotation_euler = (B(0, 1, -3) - B(0, 7.8, 6.2)).to_track_quat('-Z', 'Y').to_euler()  # 鏡頭這一側(看不到的)補光
-lp = bpy.data.objects.new('lp', bpy.data.lights.new('lp', 'POINT')); sc.collection.objects.link(lp); lp.location = B(lx, 5.35, lz); lp.data.shadow_soft_size = .3
-lp2 = bpy.data.objects.new('lp2', bpy.data.lights.new('lp2', 'POINT')); sc.collection.objects.link(lp2); lp2.location = B(-1.4, 6.6, -4.2); lp2.data.shadow_soft_size = .5
-SZ = {'a': 1024, 'b': 1408, 'c': 896}; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 6
-
-
-def bake(o, name, size, kind, spp):
-    im = bpy.data.images.new(name, size, size, float_buffer=True, alpha=True); im.colorspace_settings.name = 'Linear Rec.709'
-    for s in o.material_slots:
-        n = s.material.node_tree.nodes; t = n.get('BK') or n.new('ShaderNodeTexImage'); t.name = 'BK'; t.image = im; n.active = t
-    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.cycles.samples = spp
-    if kind == 'col': bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
-    else: bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
-    import numpy as np; a = np.empty(size * size * 4, 'f4'); im.pixels.foreach_get(a); np.save(os.path.join(OUT, name + '.npy'), a.reshape(size, size, 4)[::-1].astype('f2')); bpy.data.images.remove(im); print('baked', name, flush=True)
-
-
-if len(sys.argv) > 4: bpy.ops.wm.save_as_mainfile(filepath=sys.argv[4])
-which = sys.argv[3] if len(sys.argv) > 3 else 'col,day,night,pano'
-Q = .25 if FAST else 1
-if 'col' in which:
-    for g, o in GROUPS.items(): bake(o, f'{g}_col', int(SZ[g] * 2 * (Q if Q == 1 else .5)), 'col', 4)
-for t in ('day', 'night'):
-    if t not in which: continue
-    day = t == 'day'; bg.inputs[0].default_value = hexc('#bcd8f5') if day else hexc('#3a4f86'); bg.inputs[1].default_value = 1.1 if day else .12
-    sun.data.energy = 7.5 if day else .0; sun.data.color = hexc('#ffe9c6')[:3]; al.data.energy = 620 if day else 150; al.data.color = hexc('#dcebff')[:3] if day else hexc('#7f9fe6')[:3]; fl.data.energy = 420 if day else 260; fl.data.color = hexc('#fff3e2')[:3] if day else hexc('#ffe0bd')[:3]
-    lp.data.energy = 0 if day else 2600; lp.data.color = hexc('#ffd3a0')[:3]; lp2.data.energy = 0 if day else 420; lp2.data.color = hexc('#ffd9b0')[:3]
-    for g, o in GROUPS.items(): bake(o, f'{g}_{t}', int(SZ[g] * Q), 'light', 24 if FAST else 90)
-    if 'pano' in which:  # 從貓的位置看出去的環景,給眼睛和碗反射
-        cd = bpy.data.cameras.new('pn'); cam = bpy.data.objects.new('pn', cd); sc.collection.objects.link(cam); sc.camera = cam; cam.location = B(0, 1.2, .4); cam.rotation_euler = (math.pi / 2, 0, 0); cd.type = 'PANO'; cd.panorama_type = 'EQUIRECTANGULAR'; sc.render.resolution_x, sc.render.resolution_y = 512, 256; sc.cycles.samples = 48; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.view_settings.view_transform = 'Raw'; sc.render.filepath = os.path.join(OUT, f'pano_{t}.exr'); bpy.ops.render.render(write_still=True)
-        im = bpy.data.images.load(sc.render.filepath); a = np.empty(512 * 256 * 4, 'f4'); im.pixels.foreach_get(a); np.save(os.path.join(OUT, f'pano_{t}.npy'), np.roll(a.reshape(256, 512, 4)[::-1], -128, 1).astype('f2')); print('pano', t, flush=True)
+        mn = o.data.materials[0].name; me = o.data; me.calc_loop_triangles(); nl = len(me.loops); mw = np.array(o.matrix_world); vi = np.empty(nl, 'i4'); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); no = np.empty(nl * 3, 'f4'); me.corner_normals.foreach_get('vector', no)
+        co = (co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])[vi]; no = no.reshape(-1, 3) @ np.linalg.inv(mw[:3, :3]); no /= np.linalg.norm(no, axis=1, keepdims=True) + 1e-9; yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); co, no = yup(co), yup(no); T = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('loops', T)
+        k = mn if mn.startswith('rug') else 0; k = 'rug' if k else k
+        if k: i_ = GI.setdefault(k, nid); nid = max(nid, i_ + 1)
+        else: i_ = nid; nid = nid % 190 + 1
+        uv = np.zeros((nl, 2), 'f4')
+        if mn in ART: x0, w_, h_ = ART[mn]; d = np.empty(nl * 2, 'f4'); me.uv_layers['D'].data.foreach_get('uv', d); d = d.reshape(-1, 2).clip(0, 1); uv = np.stack([(x0 + d[:, 0] * w_) / 796, (1 - d[:, 1]) * h_ / 376], 1)
+        q = np.concatenate([np.round((co + 10) / 20 * 65535), np.round(no * 127), np.full((nl, 1), NM.index(mn)), np.full((nl, 1), i_), np.round(uv * 65535)], 1).astype('i4'); u, iv = np.unique(q, axis=0, return_inverse=True); iv = iv.ravel()[T].reshape(-1, 3); iv = iv[(iv[:, 0] != iv[:, 1]) & (iv[:, 1] != iv[:, 2]) & (iv[:, 0] != iv[:, 2])]
+        P.append(u); IX.append(iv + base); base += len(u)
+V = np.concatenate(P); I = np.concatenate(IX).ravel().astype('u4'); dl = lambda a: np.concatenate([a[:1], np.diff(a.astype('i8'))])
+secs = [dl(V[:, c]).astype('<i4').astype('<u2').tobytes() for c in range(3)] + [V[:, 3 + c].astype('i1').tobytes() for c in range(3)] + [V[:, 6].astype('u1').tobytes(), V[:, 7].astype('u1').tobytes()] + [V[:, 8 + c].astype('<u2').tobytes() for c in range(2)] + [dl(I).astype('<i4').tobytes()]
+h = json.dumps({'v': len(V), 'i': len(I), 'm': NM}).encode(); z = gzip.compress(struct.pack('<I', len(h)) + h + b''.join(secs), 9); open(os.path.join(OUT, 'cat_room.bin'), 'wb').write(z); print('verts', len(V), 'tris', len(I) // 3, 'ids', nid, 'gz', len(z))
+at = Image.new('RGB', (796, 376), '#f6e6d2')
+for n, (x0, w_, h_) in ART.items(): b = bpy.data.images[n]; a = np.empty(w_ * h_ * 4, 'f4'); b.pixels.foreach_get(a); at.paste(Image.fromarray((a.reshape(h_, w_, 4)[::-1, :, :3] * 255).round().astype('u1')), (x0, 0))
+at.save(os.path.join(OUT, 'cat_art.webp'), quality=88)
