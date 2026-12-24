@@ -1,5 +1,5 @@
-"""貓咪日常的聲音:把「貓咪 24 種情境聲音」(檔案標示 CC0/Public Domain,專案擁有者提供)切段、濾掉低頻雜音、統一音量,接成一個 mp3。
-用法:python tools/cat_voice.py 貓咪24種情境聲音.mp3 assets/cat_voice.mp3(同時印出 catlife.js 要用的時間表)"""
+"""貓咪日常的聲音:把「貓咪 48 種情境聲音」(檔案標示 CC0/Public Domain,專案擁有者提供)切段、濾掉低頻雜音、統一音量,接成一個 mp3。
+用法:python tools/cat_voice.py 貓咪48種情境聲音.mp3 assets/cat_voice.mp3(同時印出 catlife.js 要用的時間表)"""
 import json, os, subprocess, sys, tempfile
 import numpy as np
 from scipy import signal
@@ -14,6 +14,12 @@ CLIPS = {
     'knead': [(29.39, 33.2, 70, 0, .17)], 'dream': [(33.88, 37.41, 80, 0, .11)], 'yawn': [(38.07, 39.18, 120, 0, .15)],
     'huff': [(39.89, 40.48, 150, 0, .19)], 'growl': [(41.14, 42.51, 110, 0, .2)], 'hiss': [(43.2, 44.42, 250, 0, .15), (45.08, 46.17, 250, 0, .15)], 'scream': [(46.87, 47.49, 200, 0, .17)],
     'door': [(15.58, 16.51, 180, 0, .15)], 'night': [(17.17, 19.88, 200, 0, .17), (48.17, 51.3, 200, 0, .15)], 'old': [(52.06, 53.35, 200, 0, .2)], 'siam': [(54.03, 54.96, 200, 0, .21)],
+    'home': [(55.71, 57.88, 330, 1, .19)], 'follow': [(58.56, 61.86, 330, 1, .17)], 'rub': [(62.53, 65.14, 110, 0, .16)], 'hugno': [(65.82, 67.76, 330, 1, .18)],
+    'bath': [(68.42, 70.4, 200, 0, .18)], 'nail': [(70.98, 72.39, 200, 0, .17)], 'vet': [(73.06, 73.93, 200, 0, .17)], 'car': [(74.63, 77.2, 80, 0, .15)],
+    'dawn': [(77.91, 81.3, 200, 0, .19)], 'can': [(81.55, 83.88, 330, 1, .19)], 'yum': [(84.58, 87.18, 60, 0, .15)], 'lick': [(87.87, 90.91, 300, 0, .1)],
+    'playt': [(91.58, 93.68, 180, 0, .16)], 'pounce': [(94.36, 96.03, 180, 0, .16)], 'win': [(96.7, 98.42, 330, 1, .18)], 'lost': [(99.1, 102.07, 200, 0, .18)],
+    'sdoor': [(102.76, 105.07, 200, 0, .15)], 'thunder': [(105.76, 108.54, 80, 0, .15)], 'guard': [(109.24, 111.31, 90, 0, .16)], 'stand': [(111.98, 116.73, 200, 0, .17)],
+    'mother': [(117.47, 120.04, 330, 1, .16)], 'kitmom': [(120.73, 123.32, 330, 1, .17)], 'coo': [(124, 127.18, 60, 0, .14)], 'wake': [(127.88, 128.94, 200, 0, .17)],
 }
 
 
@@ -24,7 +30,7 @@ def level(y, v):
 def clean(x, a, b, hp, nr, v):
     y = x[max(0, int(a * SR)):int(b * SR)]; y = signal.sosfiltfilt(signal.butter(4, hp, 'hp', fs=SR, output='sos'), y)
     if nr:  # 音高一直在滑的叫聲:每個頻率最安靜的時候就是底噪
-        F, T, Z = signal.stft(y, SR, nperseg=1024, noverlap=768); M = np.abs(Z); n = np.quantile(M[:, 4:-4], .3, axis=1, keepdims=True) * 1.9
+        F, T, Z = signal.stft(y, SR, nperseg=1024, noverlap=768); M = np.abs(Z); lv = M.sum(0); n = np.quantile(M[:, lv > lv.max() * .05], .3, axis=1, keepdims=True) * 1.9
         g = np.clip(1 - (n / np.maximum(M, 1e-9)) ** 2, .1, 1); y = signal.istft(Z * signal.convolve2d(g, np.ones((3, 3)) / 9, mode='same', boundary='symm'), SR, nperseg=1024, noverlap=768)[1][:len(y)]
     i, o = int(.012 * SR), int(.06 * SR); y = y.copy(); y[:i] *= np.linspace(0, 1, i); y[-o:] *= np.linspace(1, 0, o) ** 2
     return level(y, v)
