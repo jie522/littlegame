@@ -211,7 +211,7 @@ const MODEL = (() => {
     snow: () => G(sp(0.55, '#fffaf2', -1.95, 0.5, -3.35), sp(0.38, '#fffaf2', -1.95, 1.22, -3.35), cy(0.27, 0.27, 0.32, '#8f6f5e', -1.95, 1.72, -3.35), cy(0.42, 0.42, 0.05, '#8f6f5e', -1.95, 1.56, -3.35), mesh(new THREE.TorusGeometry(0.3, 0.075, 14, 36), '#dd8a78', -1.95, 0.95, -3.35).rotateX(1.57), [-0.12, 0.12].map(x => sp(0.035, '#4a332a', -1.95 + x, 1.3, -3.0)), mesh(new THREE.ConeGeometry(0.05, 0.26, 16), '#ee9a6a', -1.95, 1.2, -2.86).rotateX(1.57), [0.55, 0.35].map(y => sp(0.04, '#4a332a', -1.95, y + 0.05, -2.82))),
   };
 })();
-export const ROOM = { night: LIT.nite, dusk: LIT.dusk, blobY: { value: 0 }, blob: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0.2, 0)) } };
+export const ROOM = { night: LIT.nite, dusk: LIT.dusk, blobY: { value: 0 }, blob: { value: Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0.2, 0)) } };
 export async function loadRoom(base) {
   const r = await fetch(base + 'cat_room.bin'); if (!r.ok) throw new Error('room ' + r.status);
   const raw0 = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), dv = new DataView(raw0), n = dv.getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(raw0, 4, n))); let q = 4 + n;
@@ -223,7 +223,7 @@ export async function loadRoom(base) {
   const AT = { value: art }, WP = { value: 0 }, FP = { value: 0 }, WC = { value: raw('#f1d4bd') };
   const me = new THREE.Mesh(ge, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...LIT, ...ROOM, art: AT, wallP: WP, floorP: FP, wallC: WC },
     vertexShader: 'attribute vec4 nr, col; attribute float oid; varying vec3 vN, vW; varying vec2 vU; flat varying vec4 vC; flat varying float vI; void main(){ vU = uv; vC = vec4(col.rgb / 255., col.w); vI = oid; vN = nr.xyz; vec4 w = modelMatrix * vec4(position * 20. - 10., 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: OUT_GLSL + SHADOW_GLSL + `varying vec2 vU; flat varying vec4 vC; flat varying float vI; uniform sampler2D art; uniform vec4 blob[8]; uniform float wallP, floorP; uniform vec3 wallC; uniform float blobY, dusk; uniform vec4 wx;
+    fragmentShader: OUT_GLSL + SHADOW_GLSL + `varying vec2 vU; flat varying vec4 vC; flat varying float vI; uniform sampler2D art; uniform vec4 blob[9]; uniform float wallP, floorP; uniform vec3 wallC; uniform float blobY, dusk; uniform vec4 wx;
       float bx(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; return r - length(max(d, 0.)) - min(max(d.x, d.y), 0.); }
       float ln(float x, float w){ return cr(w - abs(x)); }
       float ov(vec2 p, vec2 c, vec2 r){ return 1. - length((p - c) / r); }
@@ -245,7 +245,7 @@ export async function loadRoom(base) {
         { vec3 L = normalize(mix(vec3(-.55, .52, .24), vec3(-.6, .34, .2), dusk)), hp = w + L * ((-7. - w.x) / L.x); vec2 wd = vec2(hp.z, hp.y) + wb * .05; float s = cr(bx(wd, vec2(.8, 4.9), vec2(1.15, 2.65), .06)) + cr(bx(wd, vec2(3.35, 4.9), vec2(1.15, 2.65), .06)); if (hp.x < w.x && N.y > .3 && w.y < 3.) c = mix(c, min(c * 1.07 + vec3(.05, .035, .0), 1.), min(s, 1.) * (1. - nite) * (1. - wx.z) * .9); }
         // 影子:一塊平的灰粉紅
         float s = 0.; if (fl) { vec2 p = w.xz + vec2(wa, wb) * .10 - vec2(.10, .03); s = cr(max(max(max(bx(p, vec2(2.3, -3.75), vec2(3.62, 1.25), .3), bx(p, vec2(-4.7, -3.6), vec2(1.42, 1.15), .3)), max(1.27 - length(p - vec2(-3.2, -1.33)), bx(p, vec2(4.78, 1.74), vec2(.72, .6), .1))), max(max(.62 - length(p - vec2(6., -1.4)), .74 - length(p - vec2(5.98, -3.85))), max(.3 - length(p - vec2(3.32, -.7)), .3 - length(p - vec2(4.22, -.7)))))); }
-        for (int i = 0; i < 8; i++) if (blob[i].w > 0. && N.y > .5 && abs(w.y - (i == 0 ? blobY : 0.)) < .25) { vec2 q = (w.xz - blob[i].xy) / blob[i].z; s = max(s, cr(1. - length(q) + wa * .22)); }
+        for (int i = 0; i < 9; i++) if (blob[i].w > 0. && N.y > .5 && abs(w.y - (i == 0 ? blobY : 0.)) < .25) { vec2 q = (w.xz - blob[i].xy) / blob[i].z; s = max(s, cr(1. - length(q) + wa * .22)); }
         float cs = 1. - cr(shade(w + N * .02, .01, .006) - .5); if (N.y > .3) s = max(s, cs); c *= mix(vec3(1.), vec3(.835, .745, .735), s);
         put(c, N, vI); }` })); me.frustumCulled = false; const g = new THREE.Group(); g.add(me);
   /* 佈置:換顏色、換花樣、把原本的家具藏起來改放別款 */
