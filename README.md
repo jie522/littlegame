@@ -23,6 +23,8 @@
 
 ## 🎲 二十三款小遊戲(依「反應、益智、棋類、撲克牌、動作競速」分類,房主先選分類再選遊戲;反應類會記錄你的最快秒數,在「戰績」頁看)
 
+> 🐱 **仿真 3D 養貓「貓咪日常」**(首頁「闖關模式」):領養一隻小貓(8 種毛色),用手指摸牠(毛會順著手倒、會呼嚕)、餵飯、加水、梳毛、丟毛線球、逗貓棒、雷射筆、抱抱、握手、拍照;有五種狀態、個性、每日任務、10 級親密度解鎖,照顧幾天會從幼貓長成成貓,房間的光跟著手機時間變。貓身上最多 27 萬根毛即時繪製,會依手機速度自動調整。貓的模型改自 [lin-pycom/ragdoll-pet](https://github.com/lin-pycom/ragdoll-pet)([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),已減面、重新取樣毛髮並加上其他毛色);房間用 Blender 建模和烘焙。程式:`catlife.js`(遊戲)、`catlife_core.js`(養成規則)、`cat3d.js`(貓和房間的繪製);工具:`tools/cat_pack.py`、`tools/cat_room.py`、`tools/cat_room_post.py`、`tools/cat_sim.mjs`。
+>
 > 🌃 **3D 開放城市「中城夜行」**(首頁「闖關模式」):原創遊戲,扮演外送員阿樂,在台中七期的街道上走路、騎車、開車、接單,8 章劇情 + 隨機訂單,有日夜變化、車流、行人和巡邏車。路網、路名和 468 棟建築的輪廓來自真實地圖(**地圖資料 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者,ODbL 授權**,衍生的地圖檔 `assets/tc_map.json` 同樣以 ODbL 釋出);建築外觀、招牌、人物、故事是虛構的,巷弄裡約 5,400 間透天厝是程式補上的。程式在 `city.js`(畫面)和 `city_core.js`(邏輯),`tools/tc_map.py` 產生地圖,`node tools/city_sim.mjs` 會自動試玩每一章。
 
 > 🌊 **3D 滑翔冒險「風鰩:浮島之歌」**(首頁「闖關模式」):原創遊戲,駕馭會發光的風鰩在雲海上的浮島之間滑翔,收集光種、日落前敲響五座風鈴塔;3 個區域 + 自由翱翔。世界、風鰩、天空、配樂全部即時生成(three.js),會依手機效能自動調整畫質。程式在 `windray.js`(畫面)和 `windray_core.js`(邏輯),`node tools/wr_sim.mjs` 會自動試飛每個區域。
