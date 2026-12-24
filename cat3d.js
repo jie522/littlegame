@@ -34,7 +34,7 @@ async function unpack(url) {
 }
 export async function loadCat(url) {
   const D = await unpack(url), { h, get, und, join } = D, out = { h };
-  out.skin = { p: join('sp', 3, 1), n: join('sn', 3, 1), j: join('sj', 4), w: join('sw', 4), i: und(get('si')) }; out.ibm = get('ibm');
+  out.skin = { p: join('sp', 3, 1), n: join('sn', 3, 1), j: join('sj', 4), w: join('sw', 4), i: und(get('si')) }; out.ibm = get('ibm'); out.face = await new Promise((ok, no) => new THREE.TextureLoader().load(url.replace('cat.bin', 'cat_face.webp'), t => { t.flipY = false; t.anisotropy = 4; ok(t); }, undefined, no));
   out.clips = {}; // 動作 → three 的 AnimationClip
   for (const [name, A] of Object.entries(h.anim)) {
     const tr = A.k.map(([bn, ty, n, q]) => { const nc = { r: 4, w: 1 }[ty] || 3, a = get('a' + q), v = new Float32Array(n * nc), z = (ty === 'r' || ty === 'w' ? 1 : 4) / 32767, t = Float32Array.from({ length: n }, (_, i) => n > 1 ? A.t * i / (n - 1) : 0);
@@ -49,35 +49,40 @@ export async function loadCat(url) {
 /* ---------- 毛色:用原本的花紋(深色的臉、耳朵、尾巴)加上位置,算出別種貓 ---------- */
 const LO = -1.3, SPAN = 2.6, LOY = -0.3;
 export const COATS = [
-  { id: 'ragdoll', n: '布偶貓', sw: ['#f3efe3', '#8c7b71'] },
-  { id: 'orange', n: '橘貓', sw: ['#f4a65f', '#fbf3ea'] },
-  { id: 'tabby', n: '虎斑貓', sw: ['#a8a09b', '#6b6462'] },
-  { id: 'calico', n: '三花貓', sw: ['#fbf3ee', '#f3a05c', '#7f726b'] },
-  { id: 'blue', n: '藍貓', sw: ['#a2abb8', '#828c9b'] },
-  { id: 'black', n: '黑貓', sw: ['#625b5c', '#4a4445'] },
-  { id: 'tuxedo', n: '賓士貓', sw: ['#5f5858', '#fbf5ef'] },
-  { id: 'white', n: '白貓', sw: ['#fcf7f1', '#f3dcd4'] },
+  { id: 'ragdoll', n: '布偶貓', sw: ['#f6f1e4', '#b39f90'] },
+  { id: 'orange', n: '橘貓', sw: ['#eaa761', '#fefaf1'] },
+  { id: 'tabby', n: '虎斑貓', sw: ['#b2aba3', '#7f766f'] },
+  { id: 'calico', n: '三花貓', sw: ['#fefaf1', '#eaa761', '#a29787'] },
+  { id: 'blue', n: '藍貓', sw: ['#a8b0b9', '#8b94a0'] },
+  { id: 'black', n: '黑貓', sw: ['#6e625e', '#5a4f4b'] },
+  { id: 'tuxedo', n: '賓士貓', sw: ['#6a5e5a', '#fefaf1'] },
+  { id: 'white', n: '白貓', sw: ['#fefaf1', '#f4c4b6'] },
 ];
-// 花色:直接用原始姿勢的位置算,色塊邊緣帶一點手抖
-const COAT_GLSL = `uniform int coat; const vec3 WH = vec3(.988, .957, .933), PK = vec3(.945, .745, .725);
-  float ov(vec2 p, vec2 c, vec2 r){ return 1. - length((p - c) / r); }
-  vec3 fur(vec3 p, vec3 n){ float wa = n3(p * 9.) - .5, wb = n3(p * 23. + 7.) - .5, w = wa * .09 + wb * .03, ax = abs(p.x), hd = step(.36, p.z) * step(.57 + .25 * max(0., .56 - p.z), p.y), tail = cr(-p.z - .43 + w * .4), ear = cr(p.y - .985 + ax * .12 + w * .4) * hd, paw = cr(.115 - p.y + w * .5) * step(-.42, p.z);
-    float mz = cr(ov(p.xy, vec2(0., .70), vec2(.15, .115)) + w) * step(.6, p.z), blaze = cr(.03 + (.98 - p.y) * .16 - ax + w * .5) * step(.55, p.z) * cr(.97 - p.y), chest = cr(.17 - ax + (.56 - p.y) * .25 + w) * step(.22, p.z) * (1. - hd), belly = cr(.34 - p.y + w) * (1. - hd) * step(-.44, p.z), white = max(max(mz, chest), max(belly, paw));
-    float st = sin(p.z * 34. + wa * 5.) - .25 - smoothstep(.62, .3, p.y) * 1.5 + wb * 1.4, str = cr(st) * (1. - hd) * (1. - tail), ts = cr(sin(p.z * 46.) + .1 + wb), fh = max(cr(.014 - abs(ax - .055) + wb * .01), cr(.013 - ax)) * cr(p.y - .915 + ax * .5) * cr(1.05 - p.y) * step(.5, p.z), ck = cr(sin(p.y * 62.) - .2 + wb) * cr(ax - .215 + w * .3) * hd * step(p.y, .86) * step(.45, p.z);
+// 花色:直接用原始姿勢的位置算;色塊像水彩,邊緣帶手抖、顏色略深
+const COAT_GLSL = `uniform int coat; const vec3 WH = vec3(.996, .98, .945), PK = vec3(.957, .71, .655), OR = vec3(.918, .655, .38), GR = vec3(.635, .592, .53);
+  float ov(vec2 p, vec2 c, vec2 r){ return 1. - length((p - c) / r); } float o3(vec3 p, vec3 c, float r){ return 1. - length((p - c) / r); }
+  vec3 wc(vec3 c, vec3 k, float d){ return mix(c, k * (1. - .09 * (1. - smoothstep(0., .16, d))), cr(d)); }
+  vec3 fur(vec3 p, vec3 n){ float wa = n3(p * 9.) - .5, wb = n3(p * 26. + 7.) - .5, w = wa * .10 + wb * .05, ax = abs(p.x), hd = step(.24, p.z) * step(.57 + .72 * max(0., .56 - p.z), p.y), tl = -p.z - .45 + w * .3, tail = cr(tl), paw = cr(.10 - p.y + w * .5);
+    float cap = ov(vec2(ax, p.y), vec2(.205, .985), vec2(.186, .182)) + w * 1.1, ear = cr(p.y - .985 + ax * .12 + w * .4) * hd, mz = cr(ov(p.xy, vec2(0., .72), vec2(.17, .115)) + w) * step(.6, p.z);
+    float chest = cr(.19 - ax + (.56 - p.y) * .25 + w) * step(.2, p.z) * (1. - hd), belly = cr(.30 - p.y + w) * (1. - hd) * step(-.45, p.z), hw = hd * (1. - cr(cap)) * cr(p.z - .5 + w), white = max(max(hw, chest), max(belly, paw * step(-.42, p.z)));
+    float str = cr(sin(p.z * 30. + wa * 5.) - .3 - smoothstep(.62, .3, p.y) * 1.5 + wb * 1.2) * (1. - hd) * (1. - tail), ts = cr(sin(p.z * 44.) + .05 + wb), tip = cr(-p.z - .81 + w * .4), mk = cr(ov(vec2(ax, p.y), vec2(.075, 1.0), vec2(.026, .075)) + w * 1.5) * cr(cap) * step(.5, p.z);
     vec3 c;
-    if (coat == 0) { c = vec3(.953, .937, .89); c = mix(c, vec3(.55, .482, .443), max(max(ear, tail), max(paw, cr(ov(p.xy, vec2(0., .775), vec2(.135, .125)) + w * 1.6) * step(.6, p.z)))); }
-    else if (coat == 1) { c = vec3(.957, .651, .373); c = mix(c, vec3(.867, .49, .22), max(max(str, fh), max(ck, tail * ts))); c = mix(c, WH, white); }
-    else if (coat == 2) { c = vec3(.675, .643, .624); c = mix(c, vec3(.427, .396, .388), max(max(cr(n3(p * vec3(11., 11., 15.)) - .52 - smoothstep(.5, .3, p.y) * .3) * (1. - hd) * (1. - tail), str * .0), max(max(fh, ck), max(tail * ts, ear)))); c = mix(c, vec3(.965, .91, .894), white); }
-    else if (coat == 3) { c = WH; float a = cr(p.x - .045 + w + (p.y > .8 ? 0. : (.8 - p.y) * 1.2)) * hd, b = cr(-p.x - .045 + w + (p.y > .8 ? 0. : (.8 - p.y) * 1.2)) * hd; vec3 o = vec3(.953, .627, .361), g = vec3(.498, .447, .42); c = mix(c, o, max(a, cr(n3(p * 5.5 + 3.) - .62 + (p.y - .45) * .25) * (1. - hd))); c = mix(c, g, max(max(b, tail), cr(n3(p * 5.5 + 19.) - .64 + (p.y - .45) * .25) * (1. - hd))); c = mix(c, WH, max(mz, paw)); }
-    else if (coat == 4) { c = vec3(.635, .67, .722); c = mix(c, vec3(.51, .549, .608), max(ear, tail * .0)); c = mix(c, vec3(.745, .773, .812), mz); }
-    else if (coat == 5) { c = vec3(.4, .37, .376); c = mix(c, vec3(.31, .285, .29), ear); }
-    else if (coat == 6) { c = vec3(.4, .365, .365); c = mix(c, WH, max(white, blaze)); }
-    else c = mix(WH, vec3(.99, .97, .945), .5);
-    float ie = cr(ov(vec2(ax, p.y), vec2(.213, 1.035), vec2(.048 , .085)) - .02) * cr(p.y - .822 - .24 * sqrt(max(1. - ax * ax / .093, 0.))) * cr(n.z - .35) * step(.48, p.z); c = mix(c, coat == 4 || coat == 5 || coat == 6 ? vec3(.80, .62, .62) : PK, ie); return c; }`;
+    if (coat == 0) { c = vec3(.965, .945, .895); vec3 k = vec3(.70, .625, .565); c = wc(c, k, ov(p.xy, vec2(0., .79), vec2(.165, .15)) * step(.6, p.z) * hd - step(p.z, .6) + w * 1.4); c = mix(c, k, max(max(ear, tail), paw)); }
+    else if (coat == 1 || coat == 2 || coat == 6) { c = coat == 1 ? OR : coat == 2 ? vec3(.70, .672, .64) : vec3(.415, .37, .355); vec3 k = coat == 1 ? vec3(.835, .525, .27) : coat == 2 ? vec3(.50, .465, .435) : c * .9; float sp = coat == 2 ? cr(n3(p * vec3(10., 10., 14.)) - .55 - smoothstep(.5, .3, p.y) * .3) * (1. - hd) * (1. - tail) : str;
+      c = mix(c, k, max(max(sp * (coat == 6 ? 0. : 1.), mk), max(tail * ts, tip) * (coat == 6 ? 0. : 1.))); c = mix(c, WH, white); if (coat == 6) c = mix(c, WH, tip); }
+    else if (coat == 3) { c = WH; vec3 h = p.x < 0. ? OR : GR; c = wc(c, h, cap * hd - (1. - hd)); c = mix(c, h * vec3(.92, .84, .80), mk);
+      if (hd < .5) { vec3 q = p + vec3(wa, wb, -wa) * .06; c = wc(c, OR, max(o3(q, vec3(-.25, .64, .20), .17), max(o3(q, vec3(-.27, .43, -.34), .18), o3(q, vec3(.27, .62, .20), .13)))); c = wc(c, GR, max(o3(q, vec3(-.33, .54, .0), .165), o3(q, vec3(.33, .43, -.10), .17))); c = wc(c, OR, max(o3(q, vec3(-.06, .77, -.10), .16), o3(q, vec3(.02, .58, -.55), .17))); c = wc(c, GR, max(o3(q, vec3(.14, .74, -.27), .17), o3(q, vec3(-.12, .78, .16), .08))); }
+      c = mix(c, mix(OR, GR, max(ts, tip)), tail); c = mix(c, WH, paw * step(-.42, p.z)); }
+    else if (coat == 4) { c = vec3(.66, .69, .725); c = mix(c, c * .88, max(mk, tail * ts * .7)); c = mix(c, vec3(.80, .82, .84), mz); }
+    else if (coat == 5) { c = vec3(.43, .385, .37); c = mix(c, c * .88, mk); }
+    else c = WH;
+    float dp = 1. - min(c.r, min(c.g, c.b)); c *= 1. + ((n3(p * 6.) - .5) * .16 + (n3(p * 19.) - .5) * .09) * smoothstep(.1, .35, dp); // 水彩的濃淡
+    float ie = ov(vec2(ax - (p.y - 1.) * .10, p.y), vec2(.206, .985), vec2(.062 * smoothstep(1.13, .98, p.y) + .008, .125)); c = mix(c, coat == 5 || coat == 6 ? vec3(.80, .60, .565) : PK, cr(ie) * cr(p.y - .845 - .21 * sqrt(max(1. - ax * ax / .0757, 0.))) * cr(n.z - .3) * step(.48, p.z)); return c; }`;
+
 /* ---------- 小東西用的平塗材質 ---------- */
 export function toon(c, o = {}) {
   return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...LIT, col: { value: raw(c) }, c2: { value: raw(o.c2 || c) }, id: { value: o.id || 210 }, pat: { value: o.pat || 0 } },
-    vertexShader: 'uniform float id; varying vec3 vN, vW, vO; void main(){ vec4 q = vec4(position, 1.); vec3 n = normal; vO = position; mat4 m = modelMatrix; \n#ifdef USE_INSTANCING\n m = modelMatrix * instanceMatrix; \n#endif\n vec4 w = m * q; vW = w.xyz; vN = mat3(m) * n; if (id > 254. && dot(n, n) > .5) w.xyz += normalize(vN) * .0011 * distance(cameraPosition, w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'uniform float id; varying vec3 vN, vW, vO; void main(){ vec4 q = vec4(position, 1.); vec3 n = normal; vO = position; mat4 m = modelMatrix; \n#ifdef USE_INSTANCING\n m = modelMatrix * instanceMatrix; \n#endif\n vec4 w = m * q; vW = w.xyz; vN = mat3(m) * n; if (id > 254. && dot(n, n) > .5) w.xyz += normalize(vN) * .0007 * distance(cameraPosition, w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: OUT_GLSL + `varying vec3 vO; uniform vec3 col, c2; uniform float id; uniform int pat; void main(){ vec3 N = normalize(vN + 1e-5); if (!gl_FrontFacing) N = -N; vec3 c = col;
       if (pat == 1) { vec3 p = normalize(vO); float a = atan(p.y, p.x) * 3., k = p.z > .1 ? dot(p, vec3(.7, .7, 0.)) : p.x > 0. ? dot(p, vec3(0., .6, .8)) : dot(p, vec3(-.3, .8, -.5)); c = mix(c, c2, cr(abs(fract(k * 4.5 + .2 * p.y) - .5) - .40)); } // 毛線
       if (pat == 2) c = mix(c, c2, cr(.012 - abs(vO.x))); // 羽毛的梗
@@ -91,26 +96,22 @@ export function makeCat(D, coat) {
   h.bones.forEach(([n, p]) => (p ? nodes[p] : root).add(nodes[n]));
   const blinkA = new THREE.Object3D(); blinkA.name = 'blinkA'; root.add(blinkA);
   const inv = h.joints.map((_, i) => new THREE.Matrix4().fromArray(D.ibm, i * 16)), jb = h.joints.map(n => nodes[n]), BN = inv.map(() => new THREE.Matrix4());
-  const U = { ...LIT, BN: { value: BN }, blink: { value: 0 }, joy: { value: 0 }, gaze: { value: V3(0, 0, 1) }, pup: { value: 0.5 }, touch: { value: new THREE.Vector4(0, -9, 0, 0) }, touchV: { value: V3() }, touchR: { value: 0.2 }, coat: { value: 0 }, puff: { value: 0 }, floorY: { value: 0.004 } };
+  const U = { ...LIT, BN: { value: BN }, blink: { value: 0 }, face: { value: new THREE.Vector2() }, faceT: { value: D.face }, gaze: { value: V3(0, 0, 1) }, touch: { value: new THREE.Vector4(0, -9, 0, 0) }, touchV: { value: V3() }, touchR: { value: 0.2 }, coat: { value: 0 }, puff: { value: 0 }, floorY: { value: 0.004 } };
   const attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm), VS = `uniform float floorY; ${SKIN_GLSL} varying vec3 vN, vW;`; // 骨頭矩陣已經是世界座標
 
   // 身體:平塗花色、一層淡淡的影子、畫上去的臉
   const sg = new THREE.BufferGeometry(), s = D.skin; sg.setAttribute('position', attr(s.p, 3, true)); sg.setAttribute('normal', attr(s.n, 3, true)); sg.setAttribute('skinIndex', attr(s.j, 4)); sg.setAttribute('skinWeight', attr(s.w, 4, true)); sg.setIndex(attr(s.i, 1));
   const skin = new THREE.Mesh(sg, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: U,
-    vertexShader: VS + `uniform vec4 touch; uniform float touchR, puff; varying vec3 vP, vB; void main(){ vec3 P0 = position * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}); vP = P0; vB = normal; P0 += normal * puff * smoothstep(.28, .46, P0.y) * (1. - smoothstep(.58, .68, P0.y)) * smoothstep(-.36, -.05, P0.z) * (1. - smoothstep(-.15, -.02, dot(P0 - vec3(0., .65, .43), vec3(0., .813, .582)))); /* 坐著時上半身會被拉瘦,補回來 */ mat4 mw = boneMat(); vec4 w = mw * vec4(P0, 1.); vN = normalize(mat3(mw) * normal); float k = exp(-dot(w.xyz - touch.xyz, w.xyz - touch.xyz) / (touchR * touchR)) * touch.w; w.xyz -= vN * k * .03; w.y = max(w.y, floorY); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, // 手摸的地方會微微陷下去
-    fragmentShader: OUT_GLSL + COAT_GLSL + `varying vec3 vP, vB; uniform float blink, joy, pup; uniform vec3 gaze;
-      float seg(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }
-      float arc(vec2 p, float w, float h){ float x = clamp(p.x / w, -1., 1.); return length(vec2(max(abs(p.x) - w, 0.), p.y - h * (1. - x * x))); } // 小小的弧線
+    vertexShader: VS + `uniform vec4 touch; uniform float touchR, puff; varying vec3 vP, vB; void main(){ vec3 P0 = position * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}); vP = P0; vB = normal; P0 += normal * puff * (smoothstep(.28, .46, P0.y) * (1. - smoothstep(.58, .68, P0.y)) * smoothstep(-.2, .05, P0.z) + 1.1 * smoothstep(.22, .4, P0.y) * smoothstep(-.52, -.4, P0.z) * (1. - smoothstep(-.2, .05, P0.z))) * (1. - smoothstep(-.15, -.02, dot(P0 - vec3(0., .65, .43), vec3(0., .813, .582)))); /* 坐著時上半身會被拉瘦,補回來 */ mat4 mw = boneMat(); vec4 w = mw * vec4(P0, 1.); vN = normalize(mat3(mw) * normal); float k = exp(-dot(w.xyz - touch.xyz, w.xyz - touch.xyz) / (touchR * touchR)) * touch.w; w.xyz -= vN * k * .03; w.y = max(w.y, floorY); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, // 手摸的地方會微微陷下去
+    fragmentShader: OUT_GLSL + COAT_GLSL + `varying vec3 vP, vB; uniform vec2 face; uniform vec3 gaze; uniform sampler2D faceT;
+      vec4 part(vec2 uv, float k, vec2 dx, vec2 dy){ if (uv.x < .004 || uv.x > .996 || uv.y < .004 || uv.y > .996) return vec4(0.); vec2 o = vec2(mod(k, 3.), floor(k / 3. + .01)); return textureGrad(faceT, (uv + o) / 3., dx, dy); }
       void main(){ vec3 p = vP, b = normalize(vB), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 c = fur(p, b); float ax = abs(p.x);
-        float g = dot(N, sunD) + (n3(p * 7.) - .5) * .22 + .5 * smoothstep(.17, .05, length(p.xy - vec2(0., .735))) * smoothstep(.62, .72, p.z); c *= mix(vec3(.90, .845, .855), vec3(1.), cr(g + .12)); // 影子只有一階,帶點粉紅
-        if (p.z > .58 && b.z > 0.) { vec3 ink = vec3(.13, .105, .11); float dk = coat == 5 || coat == 6 ? 1. : 0.; vec2 e = vec2(ax - .122, p.y - .808);
-          c = mix(c, vec3(.96, .62, .60), .42 * cr(ov(vec2(ax, p.y), vec2(.2, .728), vec2(.046, .03)))); // 腮紅
-          vec2 ge = e - vec2(sign(p.x) * gaze.x * .022, gaze.y * .018); float op = 1. - smoothstep(.5, .72, blink), r = .0175 + .006 * pup;
-          float ey = cr(1. - length(ge / vec2(r, max(r * 1.18 * op, .001)))), rim = cr(1. - length(ge / vec2(r + .0125, max((r * 1.18 + .0125) * op, .001)))); // 眼睛:黑點加一圈白
-          float sm = cr(.0062 - arc(e - vec2(0., joy > .5 ? -.008 : .006), .034, joy > .5 ? .018 : -.014)); // 閉眼:開心是彎上去,睡覺是彎下來
-          if (op > .02) { c = mix(c, vec3(.985, .965, .94), rim); c = mix(c, ink, ey); c = mix(c, vec3(1.), cr(1. - length((ge - vec2(sign(p.x) * -.006, .009)) / .0058)) * op); } else c = mix(c, dk > .5 ? vec3(.97, .93, .9) : ink, sm);
-          float ns = cr(min(.7655 - p.y, (p.y - .7455) - ax * .95)); vec2 m = vec2(ax - .0225, p.y - .7215); float mo = min(seg(p.xy, vec2(0., .749), vec2(0., .728)), arc(m, .0225, -.013) + .0 * dk); // 鼻子和ㅅ形的嘴
-          c = mix(c, coat == 5 ? vec3(.93, .88, .85) : ink, cr(.0052 - mo)); c = mix(c, coat == 5 ? vec3(.86, .62, .62) : mix(ink, vec3(.85, .5, .5), .25), ns); }
+        float g = dot(N, sunD) + (n3(p * 7.) - .5) * .2 + .45 * smoothstep(.6, .72, p.z) * smoothstep(.60, .66, p.y); c *= mix(vec3(.885, .83, .825), vec3(1.), cr(g + .16)); // 影子只有一階,帶點粉紅
+        { vec2 f = p.z > .1 ? vec2(.122, .035) : vec2(.165, .032); float t = cr(.0045 - abs(abs(ax - f.x) - .024)) * cr(.062 - p.y + n3(p * 30.) * .012) * cr(p.y - .012) * step(.35, b.z) * step(p.z > .1 ? .48 : -.08, p.z); c = mix(c, vec3(.29, .20, .165), t * .85); } // 腳趾
+        if (p.z > .5 && b.z > 0. && p.y > .57) { bool dk = coat == 5 || coat == 6; c = mix(c, vec3(.965, .66, .625), (dk ? .35 : .55) * smoothstep(0., .35, ov(vec2(ax, p.y), vec2(.176, .742), vec2(.052, .036)) + (n3(p * 30.) - .5) * .12)); // 腮紅
+          // 五官:從表情圖取一格;眼睛和嘴可以來自不同格,眼睛跟著看的方向移一點
+          vec2 uv = vec2(p.x / .508 + .5, .5208 - (p.y - .763) / .406), dx = dFdx(uv) / 3., dy = dFdy(uv) / 3., px = vec2((uv.x - .5) * 320., uv.y * 256.); bool m = px.y > 115. && abs(px.x) < 42. + (px.y - 115.) || px.y > 142.;
+          float k = m ? face.y : face.x; vec2 q = m ? uv : uv - vec2(gaze.x * .030, -gaze.y * .026); vec4 t = part(q, k, dx, dy); if (dk || coat == 0 && !m) { float r = part(q, k, dx + vec2(.016, 0.), dy + vec2(0., .016)).a; c = mix(c, vec3(.965, .925, .875), smoothstep(.10, .20, r) * (coat == 0 ? 0. : 1.)); } c = mix(c, t.rgb, t.a); }
         put(c, N, 200.); }` })); skin.frustumCulled = false; root.add(skin);
 
   // 項圈:沿著脖子的斷面找出皮膚表面,做成貼著皮膚的帶子(用皮膚的骨頭權重,會跟著身體變形);鈴鐺掛在最前面
@@ -134,8 +135,8 @@ export function makeCat(D, coat) {
     root.updateMatrixWorld(); jb.forEach((b, i) => BN[i].multiplyMatrices(b.matrixWorld, inv[i])); };
 
   // 鬍鬚:每邊三根短短的墨線(編號 255 = 墨水,描線時直接當成線)
-  const wp = [], wq = [], wi = [], HB = V3(0, 0.735, 0.5); [-1, 1].forEach(sd => [[0.03, 0.05], [0, 0], [-0.03, -0.05]].forEach(([y, up]) => { const a = V3(sd * 0.232, 0.755 + y, 0.665), b = V3(sd * 0.40, 0.757 + y + up, 0.69), n = 6; for (let i = 0; i <= n; i++) { const t = i / n, q = a.clone().lerp(b, t); q.y += Math.sin(t * Math.PI) * 0.008; const r = 0.0014 * (1 - t * 0.5), o = wp.length / 3; [[1, 0], [-0.5, 0.87], [-0.5, -0.87]].forEach(([y1, z1]) => { wp.push(q.x, q.y + y1 * r, q.z + z1 * r); wq.push(0, y1, z1); }); if (i < n) for (let k = 0; k < 3; k++) { const k1 = (k + 1) % 3; wi.push(o + k, o + k1, o + 3 + k, o + k1, o + 3 + k1, o + 3 + k); } } }));
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(new Float32Array(wp), 3)); wg.setAttribute('normal', attr(new Float32Array(wq), 3)); wg.setIndex(wi); const wh = new THREE.Mesh(wg, toon('#241d1e', { id: 255 })); wh.frustumCulled = false; wh.position.copy(HB).negate(); nodes.head_skin.add(wh);
+  const wp = [], wq = [], wi = [], HB = V3(0, 0.735, 0.5); [-1, 1].forEach(sd => [[0.753, 0.774], [0.726, 0.71], [0.697, 0.652]].forEach(([y, y1]) => { const a = V3(sd * 0.225, y, 0.70), b = V3(sd * 0.40, y1, 0.665), n = 6; for (let i = 0; i <= n; i++) { const t = i / n, q = a.clone().lerp(b, t); q.y += Math.sin(t * Math.PI) * 0.007; q.z += Math.sin(t * Math.PI) * 0.02; const r = 0.0010 * (1 - t * 0.5), o = wp.length / 3; [[1, 0], [-0.5, 0.87], [-0.5, -0.87]].forEach(([y1, z1]) => { wp.push(q.x, q.y + y1 * r, q.z + z1 * r); wq.push(0, y1, z1); }); if (i < n) for (let k = 0; k < 3; k++) { const k1 = (k + 1) % 3; wi.push(o + k, o + k1, o + 3 + k, o + k1, o + 3 + k1, o + 3 + k); } } }));
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', attr(new Float32Array(wp), 3)); wg.setAttribute('normal', attr(new Float32Array(wq), 3)); wg.setIndex(wi); const wh = new THREE.Mesh(wg, toon('#4a332a', { id: 255 })); wh.frustumCulled = false; wh.position.copy(HB).negate(); nodes.head_skin.add(wh);
   const setCoat = id => { U.coat.value = Math.max(0, COATS.findIndex(c => c.id === id)); }; setCoat(coat);
 
   // 動作
@@ -195,18 +196,19 @@ export function makeInk() {
       vec3 nz(vec2 n){ return vec3(n, sqrt(max(1. - dot(n, n), 0.))); }
       void main(){ vec2 f = gl_FragCoord.xy, a = (f - anc) / px; vec4 nA = texture(tN, a / 420.), nR = texture(tN, f / px / 420.);
         vec2 ft = f + (nA.yz - .5) * 5. * px; vec4 g = texture(tG, ft / res), gs = g; // 整張圖輕輕扭一下,線才像手畫的
-        float R1 = px * mix(.95, 1.55, nA.w) * wide, R2 = px * mix(.45, .95, nR.w) * wide, eC = 0., iC = 0., iD = 0., eR = 0., ink = g.z > 254. ? 6. : 0.; vec3 n0 = nz(g.xy);
+        float R1 = px * mix(.70, 1.30, nA.w) * wide, R2 = px * mix(.45, .95, nR.w) * wide, eC = 0., iC = 0., iD = 0., eR = 0., ink = g.z > 254. ? 6. : 0.; vec3 n0 = nz(g.xy);
         for (int i = 0; i < 6; i++) { float an = float(i) * .5236 + .13; vec2 dv = vec2(cos(an), sin(an)); vec4 p = texture(tG, (ft + dv * R1) / res), q = texture(tG, (ft - dv * R1) / res);
           ink += step(254., p.z) + step(254., q.z); bool cp = cat(p.z), cq = cat(q.z), cg = cat(g.z);
           if (p.z < 254. && abs(p.z - g.z) > .5 && (cp || cg)) eC += 1.; if (q.z < 254. && abs(q.z - g.z) > .5 && (cq || cg)) eC += 1.;
           if (cg && p.z == g.z && q.z == g.z) { if (abs(p.w + q.w - 2. * g.w) > g.w * .022) iD += 2.; else if (dot(nz(p.xy), nz(q.xy)) < .1) iC += 2.; }
           if (!cg) { p = texture(tG, (ft + dv * R2) / res); q = texture(tG, (ft - dv * R2) / res); if (p.z < 199. && q.z < 199.) { if (abs(p.z - g.z) > .5) eR += 1.; if (abs(q.z - g.z) > .5) eR += 1.; if (p.z == g.z && q.z == g.z && (abs(p.w + q.w - 2. * g.w) > g.w * .03 || dot(nz(p.xy), nz(q.xy)) < .55)) eR += 2.; } } }
+        if (iC + iD > 0.) { float far = 0.; for (int i = 0; i < 4; i++) { float an = float(i) * .7854; vec2 dv = vec2(cos(an), sin(an)) * px * 5.; vec4 p = texture(tG, (ft + dv) / res), q = texture(tG, (ft - dv) / res); if (abs(p.w - q.w) > g.w * .03 || dot(nz(p.xy), nz(q.xy)) < .5 || p.z != q.z) far += 1.; } if (far < 1.) iC = iD = 0.; } // 皮膚摺起來的小破點不描
         vec4 cl = texture(tC, ft / res); float lit = cl.a; vec3 c = cl.rgb, sky = mix(mix(vec3(.80, .90, .93), vec3(.99, .80, .66), dusk), vec3(.27, .31, .45), nite);
         float br = smoothstep(.70, .66, nA.w), bi = smoothstep(.60, .55, nA.y), brR = smoothstep(.74, .68, nR.w); // 墨水偶爾斷開
         float lC = max(max(smoothstep(.5, 3.2, eC) * br, max(smoothstep(1.5, 4.2, iC) * bi, smoothstep(2.2, 5., iC + iD) * max(br, bi) * step(1., iD))), smoothstep(.5, 3.5, ink)), lR = smoothstep(.5, 3.4, eR) * brR, dz = clamp((1. / max(g.w, .01) - 3.) / 9., 0., 1.);
         vec3 T = mix(mix(vec3(1.), vec3(1., .90, .80), dusk), vec3(.64, .67, .86), nite); T = mix(T, vec3(1.06, .93, .76), lit * nite);
         c = g.z < .5 ? sky : c * T; float gr = texture(tN, f / px / 200.).x - .5, lum = dot(c, vec3(.3, .6, .1)); c += gr * mix(.13, .075, smoothstep(.3, .9, lum)); // 紙和顏料的顆粒
-        c = mix(c, vec3(.42, .30, .26) * mix(vec3(1.), T, .7), lR * mix(.95, .5, dz)); c = mix(c, vec3(.125, .10, .105), lC); o = vec4(c, 1.); }` });
+        c = mix(c, vec3(.42, .30, .26) * mix(vec3(1.), T, .7), lR * mix(.95, .5, dz)); c = mix(c, vec3(.285, .195, .16), lC); o = vec4(c, 1.); }` });
   const sc = new THREE.Scene(), cam = new THREE.Camera(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q);
   return { u, rt, size(w, h, px) { rt.setSize(w, h); u.res.value.set(w, h); u.px.value = px; }, render(R, scene, camera, over) { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, camera); R.setRenderTarget(null); R.render(sc, cam); const ac = R.autoClear; R.autoClear = false; R.render(over, camera); R.autoClear = ac; }, dispose() { rt.dispose(); nt.dispose(); m.dispose(); q.geometry.dispose(); } };
 }
