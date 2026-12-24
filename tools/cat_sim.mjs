@@ -1,0 +1,17 @@
+// 貓咪日常的數值測試:node tools/cat_sim.mjs   一天來兩次、每次做一輪照顧,看幾天升級、長大
+import * as K from '../catlife_core.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('✗', m); } };
+for (const [nm, k] of [['認真', 1], ['隨便', 0.35]]) {
+  let t = new Date(2026, 0, 5, 9).getTime(); const S = K.adopt('咪咪', 'ragdoll', t, () => 0.3), L = [];
+  for (let d = 0; d < 30; d++) for (const h of [9, 20]) {
+    t = new Date(2026, 0, 5 + d, h).getTime(); K.away(S, t); for (const [s] of K.STATS) ok(S[s] >= 5 && S[s] <= 100 && isFinite(S[s]), `${s}=${S[s]}`);
+    if (S.food < 80) { S.bowlF = 100; while (K.eat(S, 'food', 0.1)); K.love(S, 'feed', 8); K.did(S, 'feed'); } if (S.water < 85) { S.bowlW = 100; while (K.eat(S, 'water', 0.1)); K.love(S, 'water', 4); K.did(S, 'water'); }
+    for (let i = 0; i < 40 * k; i++) { K.tick(S, 1); K.love(S, 'pet', 0.5); K.did(S, 'pet'); } for (let i = 0; i < 16 * k; i++) { K.love(S, 'brush', 0.6); K.did(S, 'brush'); S.clean = Math.min(100, S.clean + 2.5); }
+    for (let i = 0; i < 9 * k; i++) { K.tick(S, 8, { run: 1 }); K.love(S, 'play', 2.5); K.did(S, 'play'); } if (S.fish > 0) { S.fish--; K.love(S, 'treat', 6); K.did(S, 'treat'); } K.did(S, 'photo');
+    for (const q of S.day.t) K.claim(S, q);
+    if (h === 20 && [0, 1, 2, 4, 6, 9, 13, 20, 29].includes(d)) L.push(`第${d + 1}天 Lv${S.lv} ${K.stage(S)}${S.grow | 0}`);
+  }
+  console.log(nm, L.join(' | '), '魚乾', S.fish);
+}
+const S = K.adopt('a', 'orange', 0, () => 0.99); K.away(S, 1e12); for (const [s] of K.STATS) ok(S[s] >= 12, '離開很久 ' + s + S[s]); ok(K.like(S, 'belly') < 0, 'belly'); S.lv = 10; ok(K.has(S, 'gold') && K.love(S, 'pet', 999) === 0, 'lv10');
+console.log(bad ? bad + ' 個錯' : '全部通過'); process.exit(bad ? 1 : 0);

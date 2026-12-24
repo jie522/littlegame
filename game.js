@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2026.12.10';
+const APP_VERSION = '2026.12.11';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -682,6 +682,7 @@ function home() {
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
       <button class="qopt" data-q="ct"><span class="qe ctico"></span><span><b>中城夜行</b><small>3D 開放城市・開車、飛行、滑翔、劇情</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>仿真 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>
       <button class="qopt" data-q="nw"><span class="qe" style="background:url(${nwIcon()}) center/cover"></span><span><b>燈塔守夜人</b><small>有挑戰的塔防・${NW_LEVELS.length} 關 + 無盡${nwStars().some(Boolean) ? `・★${nwStars().reduce((a, b) => a + b, 0)}` : ''}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="bus"><span class="qe" style="background:linear-gradient(#bfe6ff,#7cc4ff)">${ui('bus')}</span><span><b>公車大塞車</b><small>點公車開出停車場、載乘客</small></span>${gl('next')}</button>
@@ -690,7 +691,7 @@ function home() {
       <button class="qopt" data-q="star"><span class="qe">${gico(GAME.star)}</span><span><b>無限星軌</b><small>一直飛到愛心用完${recGet('starEnd') ? `・最高 ${recGet('starEnd')} 分` : ''}</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', e => {
       const o = e.target.closest('.qopt');
-      if (o) { m.remove(); if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
+      if (o) { m.remove(); if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
       else if (e.target === m || e.target.closest('.qx')) m.remove();
     });
     app.appendChild(m);
