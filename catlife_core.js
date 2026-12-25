@@ -94,6 +94,7 @@ export function trick(S, k, r = Math.random) { const n = skill(S, k), ok = r() <
 
 /* ---------- 習慣圖鑑:[名稱, 分類, 怎麼遇到, 說明] ---------- */
 export const HABITS = {
+  f_spring: ['年獸?不,是鞭炮', '節日', '春節佈置好以後', '外面的鞭炮聲讓牠躲起來,一會兒又鑽進紅包袋'], f_lantern: ['追燈影', '節日', '元宵節佈置好以後', '花燈一晃,地上的影子就跑'], f_dragon: ['抱著香包打滾', '節日', '端午節佈置好以後', '粽子的繩子也想咬,要小心收好'], f_moon: ['守著烤肉架', '節日', '中秋節佈置好以後', '一動也不動,眼睛只看一個地方'],
   stray: ['窗外的朋友', '社交', '有時候窗外會有誰在看', '一隻住在外面的貓,每天靠近你一點點'],
   carrier: ['看到外出籠就消失', '害怕', '互動裡的「看醫生」', '不管平常多黏人,一看到外出籠就不見了'], clue: ['不舒服會藏起來', '日常', '看牠是不是跟平常不一樣', '貓很會隱藏不舒服。不吃、一直躲、不理毛,都是線索'],
   dress: ['穿上就定格', '好笑', '互動裡的「打扮」', '第一次戴東西會呆住,過一會兒甩甩頭就習慣了'],
@@ -116,3 +117,26 @@ export const ate = (S, h = new Date().getHours()) => { S.fh = S.fh || {}; S.fh[h
 export const mealTime = (S, h = new Date().getHours()) => !!S.fh && ((S.fh[h] || 0) >= 3 || (S.fh[(h + 1) % 24] || 0) >= 3);
 /* 摸多久會不耐煩(秒):看個性和親密度 */
 export const patience = S => ({ proud: 11, gentle: 40, cling: 34, shy: 14, naughty: 15 }[S.trait] || 20) + S.lv * 1.6 - (S.grow >= 35 && S.grow < 80 ? 4 : 0);
+
+/* ---------- 台灣節日:農曆的日期用查表(2027–2030 核對過),之後的年份用曆法算 ---------- */
+const FD = { spring: ['2/6', '1/26', '2/13', '2/3'], lantern: ['2/20', '2/9', '2/27', '2/17'], dragon: ['6/9', '5/28', '6/16', '6/5'], moon: ['9/15', '10/3', '9/22', '9/12'] }, LU = { spring: [1, 1], lantern: [1, 15], dragon: [5, 5], moon: [8, 15] };
+export const FEST = { // r 佈置程度、hol 放不放假;撞期時先比 r、再比 hol
+  spring: { n: '春節', r: 3, hol: 1, x: 1, slot: { wall: '春聯和福字', ceil: '紅燈籠', table: '橘子和年糕', corner: '金桔盆栽', win: '窗外的煙火', rug: '大紅地毯', bed: '紅色坐墊' }, tip: ['年糕很黏,貓吃了可能會噎到。橘子的氣味牠也不喜歡。', '鞭炮和煙火的巨響會嚇到貓,記得先關好門窗。'] },
+  lantern: { n: '元宵節', r: 3, hol: 0, x: 2, slot: { wall: '燈謎', ceil: '滿天花燈', table: '一碗湯圓', corner: '兔子提燈', win: '窗外的天燈', rug: '暖黃地毯', bed: '橘燈籠窩' }, tip: ['湯圓又黏又圓,貓吃了可能會噎到。', '燈籠裡的蠟燭會燙,要放在貓碰不到的地方。'] },
+  dragon: { n: '端午節', r: 3, hol: 1, x: 3, slot: { wall: '香包和艾草', ceil: '彩旗', table: '粽子和雞蛋', corner: '龍舟模型', win: '窗外的龍舟', rug: '竹葉地毯', bed: '粽子睡袋' }, tip: ['粽子常有蔥、蒜和洋蔥,對貓有毒,也太鹹。', '棉繩吞下去可能會塞住腸子,拆完要馬上收好。'] },
+  moon: { n: '中秋節', r: 3, hol: 1, x: 4, slot: { wall: '月亮燈', ceil: '星星和雲', table: '月餅和文旦', corner: '烤肉架', win: '窗外的大月亮', rug: '夜空地毯', bed: '月亮貓窩' }, tip: ['月餅太甜太油,巧克力口味對貓還有毒。', '烤肉常有蔥、蒜和洋蔥,對貓有毒;烤肉架也很燙。'] },
+};
+const day0 = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }, DAY = 864e5, dd = (a, b) => Math.round((day0(a) - day0(b)) / DAY);
+export function festDay(id, y) { // 那一年的節日是哪一天(當地時間 0 點)
+  const q = FD[id][y - 2027]; if (q) { const [m, d] = q.split('/'); return new Date(y, m - 1, +d).getTime(); }
+  try { const f = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }), [m, d] = LU[id]; for (let i = 19; i < 340; i++) { const t = new Date(y, 0, 1 + i, 12); if (f.format(t) === `${m}/${d}`) return day0(t); } } catch (e) { /* 沒有農曆資料就不排 */ } return 0;
+}
+export function festNow(now = Date.now()) { // 今天在哪個節日的期間;沒有就是 null
+  const y = new Date(now).getFullYear(), L = []; for (const id in FEST) { const t = festDay(id, y); if (!t) continue; const d = dd(now, t), [a, b] = id === 'spring' ? [-9, dd(festDay('lantern', y), t) - 8] : [-7, 2]; if (d >= a && d <= b) L.push({ id, key: id + y, y, d }); }
+  L.sort((p, q) => FEST[q.id].r - FEST[p.id].r || FEST[q.id].hol - FEST[p.id].hol || Math.abs(p.d) - Math.abs(q.d)); const o = L[0] || null, n = new Date(now); if (o) o.quiet = n.getMonth() === 1 && n.getDate() === 28; return o; // 2/28 用安靜版
+}
+export function festNext(id, now = Date.now()) { const y = new Date(now).getFullYear(); for (const k of [y, y + 1]) { const t = festDay(id, k); if (t && dd(t, now) >= 0) return t; } return 0; }
+export function festPhase(id, d) { // 節日裡的每一天
+  if (id === 'spring') return d < -2 ? ['快過年了', '家裡開始有年味了'] : d === -2 ? ['小年夜', '今天要大掃除,牠卻一直坐在你要掃的地方'] : d === -1 ? ['除夕', '一起圍爐,牠也有一份'] : d === 0 ? ['初一', '新年快樂!記得拿紅包'] : d === 1 ? ['初二', '今天有客人來'] : d === 2 ? ['初三', '早睡晚起,牠也不想起床'] : ['年還沒過完', '桌上的糖果盒還沒空'];
+  const n = FEST[id].n; return d < 0 ? [`再 ${-d} 天就是${n}`, '家裡越來越有過節的樣子'] : d === 0 ? ['就是今天', `${n}快樂!`] : [`${n}過後`, '再玩一下,就要收拾了'];
+}
