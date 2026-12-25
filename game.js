@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.1.1';
+const APP_VERSION = '2027.1.2';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -1131,7 +1131,7 @@ function statsView() {
 
 /* ---------- 雲端戰績(選用):把每位玩家的戰績存到 Firebase Realtime Database,任何人都能反查 ----------
    用法:建立一個 Realtime Database,把網址貼到 CLOUD_URL(例如 'https://xxx-default-rtdb.firebaseio.com'),
-   規則設成 players 底下可讀寫。CLOUD_URL 空白時整個功能隱藏,遊戲照常運作。 */
+   規則用 tools/firebase_rules.json(players 是戰績、homes 是貓咪的一起養)。CLOUD_URL 空白時整個功能隱藏,遊戲照常運作。 */
 const CLOUD_URL = 'https://little-game-d8f72-default-rtdb.asia-southeast1.firebasedatabase.app';
 const myPid = () => { let id = store.get('pid', ''); if (!id) { id = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); store.set('pid', id); } return id; };
 function cloudSync() {
@@ -11680,3 +11680,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 home();
+{ // 家人分享的連結(#home=代碼):直接打開貓咪日常並帶入代碼
+  const m = /^#home=([A-Z2-9]{10})$/.exec(location.hash);
+  if (m) { store.set('catJoin', m[1]); history.replaceState(null, '', location.pathname + location.search); import('./catlife.js').then(M => M.catLife()).catch(() => toast('3D 載入失敗,請檢查網路後再試一次')); }
+}
