@@ -48,6 +48,8 @@ const NECK = {
   scarf: () => G(sp(0.05, '#d99a4e', 0.07, -0.01, 0.035, [1, 1, 0.75]), [[0.055, 0.2, 0.05], [0.085, 0.16, 0.3]].map(([x, h, r]) => at(G(ext(shp(q => { q.moveTo(-0.032, 0); q.lineTo(0.032, 0); q.lineTo(0.044, -h); q.lineTo(-0.044, -h); }), 0.012, '#d99a4e', 0, 0, 0, 0.007), [0.55, 0.85].map(k => M(new THREE.BoxGeometry(0.094, 0.02, 0.031), '#fbf1e4', 0, -h * k, 0.006))), x, -0.02, 0.04, -0.28, 0, r))),
   bell: () => G(sp(0.066, '#f1c463', 0, -0.05, 0.045), at(M(new THREE.TorusGeometry(0.066, 0.0085, 10, 36), '#dba945'), 0, -0.05, 0.045, 1.2, 0, 0), sp(0.012, '#6b4a36', 0, -0.082, 0.098)),
 };
+// 皮膚癢癢時的向日葵頭套(商店沒有賣)
+const PETAL = () => { const g = G((m => { m.scale.set(1, 1, 0.4); return m; })(M(new THREE.TorusGeometry(0.29, 0.06, 14, 48), '#c08a4f')), Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283; const m = sp(0.1, i % 2 ? '#f3c65f' : '#f7d67e', Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.02, [1.35, 0.66, 0.22]); m.rotation.z = a; return m; })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.62, 0.78).normalize()); g.position.set(0, 0.69, 0.47); return g; };
 // 背上的東西:原點在肩膀後面一點的背脊
 const BACK = {
   pack: () => at(G((() => { const m = M(new THREE.BoxGeometry(0.25, 0.15, 0.24, 6, 4, 6), '#e0a04c', 0, 0.06, 0), p = m.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const q = v.clone(); q.x /= 0.125; q.y /= 0.075; q.z /= 0.12; const l = Math.pow(q.x ** 6 + q.y ** 6 + q.z ** 6, 1 / 6); v.multiplyScalar(1 / Math.max(l, 0.001)); p.setXYZ(i, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; })(), sp(0.085, '#ecb566', 0, 0.115, -0.02, [1.1, 0.5, 1]), cy(0.02, 0.02, 0.02, '#8a5a3a', 0, 0.16, -0.02), [-1, 1].map(s => at(M(new THREE.TorusGeometry(0.085, 0.012, 10, 26, 3.1), '#8a5a3a'), s * 0.09, -0.02, 0.1, 0, 1.571, 0))), 0, -0.005, -0.08, 0.06, 0, 0),
@@ -62,8 +64,9 @@ export function makeWear(cat) {
   const kill = g => g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }), AT = { hat: ['head', 0, 1.05, 0.54], eye: ['head', 0, 0, 0], back: ['chest', 0, 0.795, 0.03] };
   const drop = k => { const w = on[k]; if (!w) return; w.L.forEach(l => { root.remove(l.g); kill(l.g); }); if (w.belt) { cat.root.remove(w.belt); w.belt.geometry.dispose(); w.belt.material.dispose(); } delete on[k]; };
   const piece = (inner, bone, ra) => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.add(inner); root.add(g); return { g, inner, bone, ra }; };
-  const set = w => { for (const k in WEAR) { const v = w && w[k] || ''; if ((on[k]?.id || '') === v) continue; drop(k); if (!v || !WEAR[k].o.some(o => o.id === v)) continue; const e = on[k] = { id: v, L: [], s: 0 };
+  const set = w => { for (const k in WEAR) { const v = w && w[k] || ''; if ((on[k]?.id || '') === v) continue; drop(k); if (!v || v !== 'petal' && !WEAR[k].o.some(o => o.id === v)) continue; const e = on[k] = { id: v, L: [], s: 0 };
     if (k !== 'neck') { const [b, x, y, z] = AT[k], q = G((k === 'hat' ? HAT : k === 'eye' ? EYE : BACK)[v]()); q.position.set(x, y, z); e.L.push(piece(q, J(b))); continue; }
+    if (v === 'petal') { e.L.push(piece(G(PETAL()), J('head'))); continue; }
     if (v === 'lei') { for (let i = 0; i < 12; i++) { const a = i * 6, q = G(flower(0.058, ['#f7dd8c', '#ee9f9c', '#fffaf2', '#a9cfe0'][i % 4], i % 4 ? '#f7dd8c' : '#e0796c')); cat.ringAt(a, 0.022, q); e.L.push(piece(q, -1, a)); } e.belt = cat.belt(0.008, 0.012, 0.014, '#8fa585', 251); }
     else { const q = G(NECK[v]()); cat.ringAt(54, 0, q); e.L.push(piece(q, -1, 54)); if (v !== 'tie') e.belt = v === 'scarf' ? cat.belt(0.018, 0.024, 0.044, '#d99a4e', 251) : v === 'bib' ? cat.belt(0.012, 0.012, 0.026, '#e0796c', 251) : cat.belt(0.008, 0.011, 0.024, '#c23b36', 251); }
     if (e.belt) cat.root.add(e.belt); } };

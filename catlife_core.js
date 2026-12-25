@@ -42,7 +42,7 @@ export function away(S, now = Date.now()) { // 回來時:算離開多久;會自�
 export function tick(S, dt, o = {}) { // 在一起的時候:每秒的變化(o.sleep 睡覺、o.run 在跑)
   const m = dt / 60, dn = (k, d, f) => { if (S[k] > f) S[k] = Math.max(f, S[k] - d * m); };
   dn('food', o.run ? 1.6 : 0.5, 8); dn('water', o.run ? 2 : 0.6, 8); dn('clean', o.run ? 0.7 : 0.15, 12); if (o.sleep) S.energy = cl(S.energy + 14 * m); else dn('energy', o.run ? 9 : 0.5, 6);
-  const low = Math.min(S.food, S.water, S.clean, S.energy), goal = low < 25 ? 30 : low < 45 ? 55 : 72; S.mood = cl(S.mood + Math.sign(goal - S.mood) * Math.min(Math.abs(goal - S.mood), (S.mood > goal ? 0.7 : 1) * m));
+  const low = Math.min(S.food, S.water, S.clean, S.energy), goal = Math.min(S.ill ? 45 : 99, low < 25 ? 30 : low < 45 ? 55 : 72); S.mood = cl(S.mood + Math.sign(goal - S.mood) * Math.min(Math.abs(goal - S.mood), (S.mood > goal ? 0.7 : 1) * m));
 }
 /* 親密度:每種照顧每天有上限,超過之後只剩兩成。回傳升到的級數(沒升級是 0) */
 const CAP = { pet: 45, feed: 24, water: 12, brush: 24, play: 45, treat: 24, hug: 15, shake: 10, talk: 10, trick: 24, task: 999 };
@@ -55,6 +55,22 @@ export function did(S, k, n = 1) { // 今日任務;剛好完成時回傳 true
   const d = S.day; if (!d.t.includes(k)) return false; const a = d.n[k] || 0, g = TASKS[k][1]; d.n[k] = Math.min(g, a + n); return a < g && d.n[k] >= g;
 }
 export function claim(S, k) { const d = S.day; if (d.got[k] || (d.n[k] || 0) < TASKS[k][1]) return null; d.got[k] = 1; S.fish++; const all = d.t.every(t => d.got[t]); if (all) S.fish += 2; return { all, up: love(S, 'task', 14) }; }
+/* 生病:貓會藏起來不說,要靠玩家發現線索。同一天、同一隻貓算出來一樣,兩支手機一起養也不會各生各的病 */
+export const ILL = {
+  tummy: { n: '腸胃不舒服', c: { bowl: '聞了聞飯,沒吃就走開', hunch: '縮成一團不想動', heave: '一直乾嘔' }, see: '肚子有點脹脹的', tip: '這幾天飯分成小份,慢慢吃。' },
+  cold: { n: '貓感冒', c: { sneeze: '一直打噴嚏', eye: '眼睛水水的、睜不開', hide: '躲在角落睡' }, see: '鼻子塞住了,眼睛水水的', tip: '注意保暖,多喝水。' },
+  skin: { n: '皮膚癢癢', c: { itch: '一直抓同一個地方', over: '同一塊毛舔個不停', shake: '一直甩頭' }, see: '有一塊皮膚紅紅的', tip: '先戴上向日葵頭套,才不會一直舔。也要常梳毛。' },
+  tooth: { n: '牙齒痛', c: { drop: '吃一口就停下來', paw: '一直用手抓嘴巴', drool: '嘴角流口水' }, see: '後面有一顆牙紅紅的', tip: '這幾天吃軟一點的飯。' },
+};
+export const DOSE = 4 * 36e5;
+export function sick(S, now = Date.now()) { // 每天看一次;剛生病回傳 true
+  if (S.ill) { if (S.ill.st === 'sick' && now - S.ill.t > 6 * 864e5) { S.ill = 0; S.hl = now; } return false; }
+  const k = dayKey(now); if (S.sd === k) return false; S.sd = k; if (now - S.born < 3 * 864e5 || now - (S.hl || S.born) < 5 * 864e5) return false;
+  let h = (k ^ (S.born / 1000 | 0)) >>> 0; const r = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 1013904223) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; r(); r();
+  if (r() > 0.2) return false; const d = new Date(now); S.ill = { k: Object.keys(ILL)[Math.floor(r() * 4)], st: 'sick', t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), c: {} }; return true;
+}
+export function treated(S, now = Date.now()) { if (S.ill) S.ill = { ...S.ill, st: 'med', n: 2, nx: now }; else S.hl = now; S.vt = dayKey(now); }
+export function dose(S, now = Date.now()) { const q = S.ill; if (!q || q.st !== 'med' || now < q.nx) return 0; if (q.n <= 1) { S.ill = 0; S.hl = now; return 2; } S.ill = { ...q, n: q.n - 1, nx: now + DOSE }; return 1; } // 2:痊癒
 /* 小魚乾商店:買過的東西記在 S.own(「格子:編號」),付得起才扣 */
 export const owns = (S, slot, id) => !!(S.own && S.own.includes(slot + ':' + id));
 export function buy(S, slot, id, price) { if (owns(S, slot, id) || !(S.fish >= price)) return false; S.fish -= price; (S.own = S.own || []).push(slot + ':' + id); return true; }
@@ -72,6 +88,7 @@ export function trick(S, k, r = Math.random) { const n = skill(S, k), ok = r() <
 
 /* ---------- 習慣圖鑑:[名稱, 分類, 怎麼遇到, 說明] ---------- */
 export const HABITS = {
+  carrier: ['看到外出籠就消失', '害怕', '互動裡的「看醫生」', '不管平常多黏人,一看到外出籠就不見了'], clue: ['不舒服會藏起來', '日常', '看牠是不是跟平常不一樣', '貓很會隱藏不舒服。不吃、一直躲、不理毛,都是線索'],
   dress: ['穿上就定格', '好笑', '互動裡的「打扮」', '第一次戴東西會呆住,過一會兒甩甩頭就習慣了'],
   beg: ['敲碗', '吃飯', '肚子餓、碗又空的時候', '越餓、越被寵,敲得越大聲;不理牠,最後會把碗推下碗架'], fake: ['假裝沒吃過', '吃飯', '剛吃飽的時候留意牠', '裝可憐騙第二餐。上當會變胖,也會更愛討'], wait: ['到點就等飯', '吃飯', '常在同一個時間餵牠', '牠記得你幾點餵飯,會先去碗邊等'], sip: ['偷喝你的水', '吃飯', '小桌上放著水杯時', '自己的水不喝,偏要喝你的'],
   push: ['把東西推下桌', '任性', '牠跳上小桌的時候', '看著你的眼睛慢慢推。點那個東西可以阻止'], ignore: ['叫了不理', '任性', '多叫牠幾次', '耳朵轉過來,代表有聽到,只是不想理你'], bite: ['摸到翻臉', '任性', '摸太久', '尾巴開始甩就是在說夠了'], read: ['你懂牠', '信任', '尾巴一甩就停手', '看懂預兆及時停手,牠會更信任你'], newbed: ['不睡新窩睡紙箱', '任性', '換一個新的貓窩', '越新的窩越不睡,箱子最好'],
