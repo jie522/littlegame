@@ -147,6 +147,10 @@ export function makeCat(D, coat, sid = 200) { // sid:描線用的編號,兩隻�
   cg.setAttribute('position', attr(new Float32Array(cp), 3)); cg.setAttribute('normal', attr(new Float32Array(cn), 3)); cg.setAttribute('skinIndex', attr(new Uint8Array(cj), 4)); cg.setAttribute('skinWeight', attr(new Float32Array(cw), 4)); cg.setAttribute('cd', attr(new Float32Array(cd), 3)); cg.setIndex(ci);
   const band = new THREE.Mesh(cg, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...U, collarC }, vertexShader: VS + 'void main(){ mat4 mw = boneMat(); vec4 w = mw * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(mw) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: OUT_GLSL + 'uniform vec3 collarC; void main(){ put(collarC, normalize(vN), ' + (sid + 2) + '.); }' })); band.frustumCulled = false; band.visible = false; root.add(band);
+  // 衣服用:ringAt 把東西放到脖子圈的某一點(朝外)、ringM 是那一點現在的位置、belt 是圍一圈的帶子
+  const ringAt = (a, off, g) => { const e = ring[a], an = (a + 0.5) / RN * 6.28319, out = CX.clone().multiplyScalar(Math.cos(an)).addScaledVector(CY, Math.sin(an)); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(CNm, out), CNm, out)); g.position.copy(CC).addScaledVector(out, e.r + off); };
+  const ringM = (a, M) => { const e = ring[a], o = M.elements; o.fill(0); let sw = 0; for (let c = 0; c < 4; c++) { const w = e.w[c], b = w && BN[e.j[c]].elements; if (!w) continue; for (let i = 0; i < 16; i++) o[i] += b[i] * w; sw += w; } if (sw) for (let i = 0; i < 16; i++) o[i] /= sw; return M; };
+  const belt = (off, th, hw, col, id) => { const g = cg.clone(), p = g.attributes.position; ring.forEach((e, a) => { const an = (a + 0.5) / RN * 6.28319, out = CX.clone().multiplyScalar(Math.cos(an)).addScaledVector(CY, Math.sin(an)); for (let k = 0; k < TB; k++) { const b = k / TB * 6.28319, q = CC.clone().addScaledVector(out, e.r + off + Math.cos(b) * th).addScaledVector(CNm, Math.sin(b) * hw); p.setXYZ(a * TB + k, q.x, q.y, q.z); } }); const m = new THREE.Mesh(g, band.material.clone()); m.material.uniforms = { ...U, collarC: { value: raw(col) } }; m.material.fragmentShader = m.material.fragmentShader.replace((sid + 2) + '.)', id + '.)'); m.frustumCulled = false; return m; };
   const bot = Math.floor(RN * 0.75), bO = CY.clone().negate();
   const bellAt = v => { const e = ring[bot], P0 = CC.clone().addScaledVector(bO, e.r + 0.026).addScaledVector(CNm, -0.034), t = V3(); v.set(0, 0, 0); let sw = 0; for (let c = 0; c < 4; c++) { const w = e.w[c]; if (w) { v.addScaledVector(t.copy(P0).applyMatrix4(BN[e.j[c]]), w); sw += w; } } return v.divideScalar(sw || 1); };
 
@@ -171,7 +175,7 @@ export function makeCat(D, coat, sid = 200) { // sid:描線用的編號,兩隻�
   const all = Object.values(nodes), keep = all.map(n => [n.position.clone(), n.quaternion.clone(), n.scale.clone()]);
   const animate = dt => { all.forEach((n, i) => { n.position.copy(keep[i][0]); n.quaternion.copy(keep[i][1]); n.scale.copy(keep[i][2]); }); mixer.update(dt); all.forEach((n, i) => { keep[i][0].copy(n.position); keep[i][1].copy(n.quaternion); keep[i][2].copy(n.scale); }); U.blink.value = blinkA.position.x; };
   const dispose = () => root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-  return { root, nodes, band, collarC, bellAt, pose, animate, dispose, joints: h.joints, BN, skin, setAge, U, mixer, act, setCoat, setBreed };
+  return { root, nodes, band, collarC, bellAt, ringAt, ringM, belt, pose, animate, dispose, joints: h.joints, BN, skin, setAge, U, mixer, act, setCoat, setBreed };
 }
 
 /* ---------- 房間:形狀和材質編號來自 tools/cat_room.py,顏色在這裡 ---------- */
