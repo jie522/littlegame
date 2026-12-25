@@ -13,6 +13,15 @@
         "t": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
       }
+    },
+    "live": {
+      "$code": {
+        ".read": "$code.matches(/^[A-HJ-NP-Z2-9]{10}$/)",
+        ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{10}$/) && newData.exists()",
+        "s": { ".validate": "newData.isString() && newData.val().length < 8000" },
+        "p": { "$id": { ".validate": "newData.isNumber() && $id.length == 6" } },
+        "$other": { ".validate": false }
+      }
     }
   }
 }
