@@ -55,6 +55,12 @@ export function did(S, k, n = 1) { // 今日任務;剛好完成時回傳 true
   const d = S.day; if (!d.t.includes(k)) return false; const a = d.n[k] || 0, g = TASKS[k][1]; d.n[k] = Math.min(g, a + n); return a < g && d.n[k] >= g;
 }
 export function claim(S, k) { const d = S.day; if (d.got[k] || (d.n[k] || 0) < TASKS[k][1]) return null; d.got[k] = 1; S.fish++; const all = d.t.every(t => d.got[t]); if (all) S.fish += 2; return { all, up: love(S, 'task', 14) }; }
+/* 窗外的流浪貓:一天最多一段,s 是下一段,t 是信任;s = 6 之後就是結局('home' 來當第二隻、'doc' 住在熊醫生那裡) */
+export const STRAY = ['窗外的影子', '一個小魚乾', '隔著玻璃', '下雨的晚上', '慢慢眨眼', '打開窗戶'];
+export function strayNow(S, now = Date.now()) { // 今天有沒有劇情;沒有回傳 -1
+  const y = S.sty; if (y && (y.e || y.s > 5)) return -1; if (!y || !y.s) return S.lv >= 2 && now - S.born > 2 * 864e5 && dayKey(now) !== (y && y.k) ? 0 : -1; return y.k !== dayKey(now) || y.s === 5 && y.w ? y.s : -1;
+}
+export function strayDone(S, good, coats, now = Date.now()) { const y = S.sty || { s: 0, t: 0, c: coats[0] || 'brown' }; S.sty = { ...y, s: y.s + 1, t: y.t + (good ? 1 : 0), k: dayKey(now) }; return S.sty; }
 /* 生病:貓會藏起來不說,要靠玩家發現線索。同一天、同一隻貓算出來一樣,兩支手機一起養也不會各生各的病 */
 export const ILL = {
   tummy: { n: '腸胃不舒服', c: { bowl: '聞了聞飯,沒吃就走開', hunch: '縮成一團不想動', heave: '一直乾嘔' }, see: '肚子有點脹脹的', tip: '這幾天飯分成小份,慢慢吃。' },
@@ -88,6 +94,7 @@ export function trick(S, k, r = Math.random) { const n = skill(S, k), ok = r() <
 
 /* ---------- 習慣圖鑑:[名稱, 分類, 怎麼遇到, 說明] ---------- */
 export const HABITS = {
+  stray: ['窗外的朋友', '社交', '有時候窗外會有誰在看', '一隻住在外面的貓,每天靠近你一點點'],
   carrier: ['看到外出籠就消失', '害怕', '互動裡的「看醫生」', '不管平常多黏人,一看到外出籠就不見了'], clue: ['不舒服會藏起來', '日常', '看牠是不是跟平常不一樣', '貓很會隱藏不舒服。不吃、一直躲、不理毛,都是線索'],
   dress: ['穿上就定格', '好笑', '互動裡的「打扮」', '第一次戴東西會呆住,過一會兒甩甩頭就習慣了'],
   beg: ['敲碗', '吃飯', '肚子餓、碗又空的時候', '越餓、越被寵,敲得越大聲;不理牠,最後會把碗推下碗架'], fake: ['假裝沒吃過', '吃飯', '剛吃飽的時候留意牠', '裝可憐騙第二餐。上當會變胖,也會更愛討'], wait: ['到點就等飯', '吃飯', '常在同一個時間餵牠', '牠記得你幾點餵飯,會先去碗邊等'], sip: ['偷喝你的水', '吃飯', '小桌上放著水杯時', '自己的水不喝,偏要喝你的'],
