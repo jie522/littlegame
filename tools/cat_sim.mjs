@@ -14,4 +14,5 @@ for (const [nm, k] of [['認真', 1], ['隨便', 0.35]]) {
   console.log(nm, L.join(' | '), '魚乾', S.fish);
 }
 const S = K.adopt('a', 'orange', 0, () => 0.99); K.away(S, 1e12); for (const [s] of K.STATS) ok(S[s] >= 12, '離開很久 ' + s + S[s]); ok(K.like(S, 'belly') < 0, 'belly'); S.lv = 10; ok(K.has(S, 'gold') && K.love(S, 'pet', 999) === 0, 'lv10');
+{ const q = K.adopt('b', 'orange', 0, () => 0.5); q.fish = 10; ok(!K.buy(q, 'bed', 'shark', 12) && q.fish === 10, '魚乾不夠還是買到'); ok(K.buy(q, 'nook', 'bear', 10) && q.fish === 0 && K.owns(q, 'nook', 'bear'), '買不到'); q.fish = 99; ok(!K.buy(q, 'nook', 'bear', 10) && q.fish === 99, '重複扣款'); }
 console.log(bad ? bad + ' 個錯' : '全部通過'); process.exit(bad ? 1 : 0);
