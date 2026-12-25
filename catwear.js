@@ -71,9 +71,13 @@ const BACK = {
 };
 
 /* 一隻貓一份。cat 是 makeCat 的結果;set(穿什麼);step(dt, 暫時拿掉的位置) 要在 cat.pose() 之後呼叫 */
+const BY = 0.335, BZ1 = -0.575;
 export function makeWear(cat) {
   const root = new THREE.Group(), on = {}, J = n => cat.joints.indexOf(n + '_skin'), MB = new THREE.Matrix4(); root.matrixAutoUpdate = false;
   const kill = g => g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }), AT = { hat: ['head', 0, 1.05, 0.54], eye: ['head', 0, 0, 0], back: ['chest', 0, 0.795, 0.03] };
+  // 公貓的蛋蛋:兩顆小毛球,跟著骨盆走;小貓還小小的
+  const BC = { ragdoll: '#efe8da', orange: '#eeb27a', tabby: '#b2aba3', calico: '#fbf4e8', blue: '#a4acb5', black: '#6a5f5b', tuxedo: '#665a56', white: '#fbf4ea', cream: '#f3d6ae', brown: '#bd9268', tortie: '#7a6055', cow: '#fbf4ea', silver: '#e2e0da', siam: '#8d6f5e' }; let bk = '';
+  const setBoy = (coat, age = 1) => { const v = coat ? coat + (age * 8 | 0) : ''; if (v === bk) return; bk = v; if (on.boy) drop('boy'); if (!v) return; const r = 0.034 + 0.020 * Math.min(1, age), g = G([-1, 1].map(s => { const m = sp(r, BC[coat] || '#fbf4ea', s * r * 0.82, 0, 0, [0.95, 1.12, 1]); return m; })); g.position.set(0, BY, BZ1); on.boy = { id: v, L: [piece(g, J('pelvis'))], s: 0 }; };
   const drop = k => { const w = on[k]; if (!w) return; w.L.forEach(l => { root.remove(l.g); kill(l.g); }); if (w.belt) { cat.root.remove(w.belt); w.belt.geometry.dispose(); w.belt.material.dispose(); } delete on[k]; };
   const piece = (inner, bone, ra) => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.add(inner); root.add(g); return { g, inner, bone, ra }; };
   const set = w => { for (const k in WEAR) { const v = w && w[k] || ''; if ((on[k]?.id || '') === v) continue; drop(k); if (!v || v !== 'petal' && !WEAR[k].o.some(o => o.id === v)) continue; const e = on[k] = { id: v, L: [], s: 0 };
@@ -83,5 +87,5 @@ export function makeWear(cat) {
     else { const q = G(NECK[v]()); cat.ringAt(54, 0, q); e.L.push(piece(q, -1, 54)); if (v !== 'tie') e.belt = v === 'scarf' ? cat.belt(0.018, 0.024, 0.044, '#d99a4e', 251) : v === 'jingle' ? cat.belt(0.017, 0.022, 0.04, '#c9564b', 251) : v === 'ny' ? cat.belt(0.01, 0.012, 0.028, '#47557f', 251) : v === 'bib' ? cat.belt(0.012, 0.012, 0.026, '#e0796c', 251) : cat.belt(0.008, 0.011, 0.024, '#c23b36', 251); }
     if (e.belt) cat.root.add(e.belt); } };
   const step = (dt, off = {}) => { for (const k in on) { const e = on[k]; e.s += ((off[k] ? 0 : 1) - e.s) * Math.min(1, dt * 9); const s = e.s, v = s > 0.03; e.L.forEach(l => { l.g.visible = v; if (!v) return; if (l.bone >= 0) l.g.matrix.copy(cat.BN[l.bone]); else cat.ringM(l.ra, l.g.matrix); l.inner.scale.setScalar(s); l.g.matrixWorldNeedsUpdate = true; }); } };
-  return { root, set, step, on, dispose: () => { for (const k in on) drop(k); } };
+  return { root, set, setBoy, step, on, dispose: () => { for (const k in on) drop(k); } };
 }
