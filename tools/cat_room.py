@@ -166,7 +166,7 @@ def pillow(x, y, z, s, m, rot, n=30, press=2.2):  # 抱枕:兩片布縫起來灌
 
 
 # ---- 房間外殼(左牆有大窗戶)
-X0, X1, Z0, Z1, HT = -7., 7., -5.2, 6.4, 9.2; WZ0, WZ1, WY0, WY1 = -.4, 4.6, 2.2, 7.6
+X0, X1, Z0, Z1, HT = -7., 9.4, -5.2, 9.4, 9.2; WZ0, WZ1, WY0, WY1 = -.4, 4.6, 2.2, 7.6
 grid(lambda u, v: (X0 + (X1 - X0) * u, 0, Z1 + (Z0 - Z1) * v), 4, 4, 'floor', 'a', False)
 wl = lambda f, m='wall': grid(f, 4, 4, m, 'c', False)
 wl(lambda u, v: (X0 + (X1 - X0) * u, HT * v, Z0)); wl(lambda u, v: (X1, HT * v, Z0 + (Z1 - Z0) * u)); wl(lambda u, v: (X0 + (X1 - X0) * u, HT, Z0 + (Z1 - Z0) * v), 'ceil')
@@ -237,6 +237,31 @@ grid(lambda u, v: (bx + .82 * v * math.cos(u * 6.28319), .2 + .09 * (1 - v * v) 
 box(3.75, .025, -1.0, 2.1, .05, 1.15, 'k4', 'a', bev=.02)
 box(4.75, .35, 1.7, 1.2, .7, .95, 'wood', bev=.04)  # 玩具箱(空心用深色蓋住)
 box(4.75, .69, 1.7, 1.02, .05, .77, 'soil', bev=0)
+
+# ---- 右邊和前面的新空間:矮書櫃、掛畫、單人沙發、小地毯、鞋櫃、門墊、盆栽
+wx, wz = 8.8, 1.6; box(wx, .1, wz, 1.0, .2, 3.6, 'dark', bev=.02); box(wx, 1.92, wz, 1.12, .12, 3.8, 'wood', bev=.03); box(wx + .46, 1.03, wz, .08, 1.7, 3.6, 'wood', bev=.01); box(wx, 1.03, wz, .98, .08, 3.6, 'wood', bev=.01); box(wx, .24, wz, .98, .08, 3.6, 'wood', bev=.01)
+for z in (-1.78, -.6, .6, 1.78): box(wx, 1.05, wz + z, 1.0, 1.7, .09, 'wood', bev=.015)
+for i, yy in enumerate((.28, 1.07)):
+    for k in range(3):
+        zz = wz - 1.7 + k * 1.19 + (.05 if k else 0)
+        if (i + k) % 3 == 1: cyl(wx - .05, yy + .3, zz + .5, .3, .6, 'pot2' if k else 'pot'); continue
+        for j in range(random.randint(5, 7)): t = random.uniform(.1, .16); h = random.uniform(.48, .66); box(wx - .08, yy + h / 2, zz + t / 2, .6, h, t * .93, random.choice(['k1', 'k2', 'k3', 'k4', 'k5']), bev=.01, seg=1); zz += t + .004
+plant(wx - .28, 1.98, wz - 1.25, .5, 9, 'leaf2', 'pot'); cyl(wx - .05, 2.16, wz + .1, .2, .36, 'k2', r2=.13); box(wx - .05, 2.05, wz + 1.2, .6, .14, .84, 'k1', bev=.01); box(wx - .05, 2.18, wz + 1.16, .56, .12, .76, 'k5', bev=.01); box(wx - .05, 2.3, wz + 1.2, .5, .12, .7, 'k4', bev=.01)
+box(X1 - .07, 5., wz - .75, .1, 1.7, 1.35, 'wood', bev=.015); box(X1 - .12, 5., wz - .75, .03, 1.46, 1.11, 'k5', bev=0); box(X1 - .14, 4.7, wz - .75, .02, .5, .8, 'k4', bev=.01); box(X1 - .14, 5.25, wz - .55, .02, .34, .34, 'k3', bev=.01)
+box(X1 - .07, 5.2, wz + .95, .1, 1.2, 1.5, 'wood', bev=.015); box(X1 - .12, 5.2, wz + .95, .03, .96, 1.26, 'k5', bev=0); box(X1 - .14, 5.05, wz + .95, .02, .3, 1.0, 'k2', bev=.01)
+ax, az, ar = 8.05, 5.3, -1.75; ca, sa = math.cos(ar), math.sin(ar)
+def seat(dx, y, dz, w, h, d, m, thin, **k): o = cushion(0, 0, 0, w, h, d, m, thin, n=9, **k); o.rotation_euler = (o.rotation_euler[0], o.rotation_euler[1], ar); o.location = B(ax + dx * ca + dz * sa, y, az - dx * sa + dz * ca)
+seat(0, .62, 0, 1.75, .8, 1.75, 'bed', 1, r=.2, bulge=.02, pipe=False); seat(0, 1.18, .12, 1.4, .42, 1.55, 'bed', 1, r=.17, bulge=.08, pipe=False); seat(0, 1.75, -.72, 1.9, 2.1, .5, 'bed', 2, r=.24, bulge=.08, pipe=False)
+for q in (-1, 1): seat(q * .92, 1.05, .05, .42, 1.2, 1.8, 'bed', 0, r=.2, bulge=.03, pipe=False)
+for q in (-1, 1):
+    for r in (-1, 1): cyl(ax + q * .75 * ca + r * .72 * sa, .13, az - q * .75 * sa + r * .72 * ca, .07, .26, 'dark', r2=.06)
+def rug_o(cx_, cz_, rx, rz, L):
+    for r0, r1, m in L: grid(lambda u, v, a=r0, b=r1: (cx_ + rx * (a + (b - a) * v) * math.cos(u * 6.28319), .03 - (.029 if v == 1 and b == 1 else 0), cz_ - rz * (a + (b - a) * v) * math.sin(u * 6.28319)), 64, 3, m, 'a')
+rug_o(4.95, 5.1, 1.85, 1.6, ((0, .72, 'rug4'), (.72, .84, 'rug3'), (.84, 1, 'rug')))
+sx_, sz_ = -5.0, 8.85; box(sx_, .62, sz_, 2.9, 1.24, .95, 'wood', bev=.04); box(sx_, 1.3, sz_, 3.05, .12, 1.05, 'cream', bev=.03)
+for q in (-.71, .71): box(sx_ + q, .64, sz_ - .49, 1.32, 1.0, .04, 'cream', bev=.015); cyl(sx_ + q * .25, .7, sz_ - .53, .05, .05, 'brass')
+plant(sx_ - .85, 1.36, sz_ - .2, .5, 8, 'leaf', 'pot2'); cyl(sx_ + .7, 1.45, sz_, .34, .18, 'k3', r2=.4)
+box(-1.7, .03, 8.35, 2.3, .06, 1.15, 'sisal', 'a', bev=.02); plant(8.55, 0, 8.55, .55, 9, 'leaf', 'pot2', 1.1)
 
 # ---- 匯出:每個物件一個編號(描線靠它分辨物件),同樣的頂點合併
 import numpy as np, json, struct, gzip
