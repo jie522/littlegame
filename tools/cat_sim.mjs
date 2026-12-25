@@ -20,6 +20,7 @@ const S = K.adopt('a', 'orange', 0, () => 0.99); K.away(S, 1e12); for (const [s]
 { // 節日:2027–2030 的日期、期間、撞期
   const T = (y, m, d) => new Date(y, m - 1, d, 12).getTime(), at = (y, m, d) => K.festNow(T(y, m, d))?.id || ''; ok(at(2027, 1, 27) === '' && at(2027, 1, 28) === 'spring' && at(2027, 2, 12) === 'spring' && at(2027, 2, 13) === 'lantern' && at(2027, 2, 22) === 'lantern' && at(2027, 2, 23) === '', '春節和元宵的期間'); ok(at(2027, 6, 2) === 'dragon' && at(2027, 6, 11) === 'dragon' && at(2027, 6, 12) === '' && at(2027, 9, 15) === 'moon', '端午中秋');
   for (let y = 2027; y < 2036; y++) for (const id in K.FEST) { const t = K.festDay(id, y); ok(t > 0 && new Date(t).getFullYear() === y, `${y} ${id} 沒有日期`); const n = K.festNow(t + 432e5); ok(n && n.id === id && n.d === 0, `${y} ${id} 當天不對`); }
+  ok(at(2026, 12, 25) === 'xmas' && at(2026, 12, 27) === 'xmas' && at(2026, 12, 28) === 'newyear' && at(2027, 1, 2) === 'newyear' && at(2027, 1, 3) === '', '聖誕接跨年'); ok(K.festNow(T(2027, 1, 1)).key === 'newyear2026' && K.festNow(T(2026, 12, 31)).key === 'newyear2026', '跨年前後要算同一次'); ok(at(2027, 8, 12) === '' && at(2027, 8, 13) === 'ghost' && at(2027, 8, 18) === '' && at(2027, 10, 24) === 'hween', '中元和萬聖');
   ok(K.festNow(T(2029, 2, 28))?.quiet === true, '和平紀念日要安靜'); ok(K.festNext('moon', T(2027, 9, 16)) === new Date(2028, 9, 3).getTime(), '下一次中秋');
 }
 console.log(bad ? bad + ' 個錯' : '全部通過'); process.exit(bad ? 1 : 0);
