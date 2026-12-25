@@ -55,6 +55,9 @@ export function did(S, k, n = 1) { // 今日任務;剛好完成時回傳 true
   const d = S.day; if (!d.t.includes(k)) return false; const a = d.n[k] || 0, g = TASKS[k][1]; d.n[k] = Math.min(g, a + n); return a < g && d.n[k] >= g;
 }
 export function claim(S, k) { const d = S.day; if (d.got[k] || (d.n[k] || 0) < TASKS[k][1]) return null; d.got[k] = 1; S.fish++; const all = d.t.every(t => d.got[t]); if (all) S.fish += 2; return { all, up: love(S, 'task', 14) }; }
+/* 小魚乾商店:買過的東西記在 S.own(「格子:編號」),付得起才扣 */
+export const owns = (S, slot, id) => !!(S.own && S.own.includes(slot + ':' + id));
+export function buy(S, slot, id, price) { if (owns(S, slot, id) || !(S.fish >= price)) return false; S.fish -= price; (S.own = S.own || []).push(slot + ':' + id); return true; }
 export const claimable = S => S.day.t.filter(k => !S.day.got[k] && (S.day.n[k] || 0) >= TASKS[k][1]).length;
 /* 吃、喝:每秒從碗裡拿一些;回傳還要不要繼續 */
 export function eat(S, k, dt) { const b = k === 'food' ? 'bowlF' : 'bowlW', d = Math.min(S[b], dt * 9); S[b] -= d; S[k] = cl(S[k] + d * 0.62); return S[b] > 0.5 && S[k] < 99; }
