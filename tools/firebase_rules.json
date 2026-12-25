@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "players": { ".read": true, ".write": true },
+    "homes": {
+      "$code": {
+        ".read": "$code.matches(/^[A-HJ-NP-Z2-9]{10}$/)",
+        ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{10}$/) && newData.exists()",
+        ".validate": "newData.hasChildren(['d', 'log', 'on', 'rev', 't'])",
+        "d": { ".validate": "newData.isString() && newData.val().length < 50000" },
+        "log": { ".validate": "newData.isString() && newData.val().length < 9000" },
+        "on": { ".validate": "newData.isString() && newData.val().length < 3000" },
+        "rev": { ".validate": "newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
