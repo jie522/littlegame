@@ -4,7 +4,7 @@
 import os
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cat_room.py'), encoding='utf8').read(); cut = lambda a, b=None: src[src.index(a):src.index(b) if b else None]
 exec(cut('import bpy', '# ---- 房間外殼')); exec(cut('def plant(', "plant(5.95"))
-for k in 'mu1 mu2 mu3 rb1 rb2 rb3 rb4 rb5 sun cact cact2 mat1 pink'.split(): M[k] = mat(k, '#ffffff')
+for k in 'mu1 mu2 mu3 rb1 rb2 rb3 rb4 rb5 sun cact cact2 mat1 pink pic1 pic2 pic3 pic4 pic5 pic6'.split(): M[k] = mat(k, '#ffffff')
 random.seed(11); R5 = ['rb1', 'rb2', 'rb3', 'rb4', 'rb5']; T = 6.28319
 X0, X1, Z0, Z1, HT = -7., 9.4, -5.2, 9.4, 9.2; WZ0, WZ1, WY0, WY1 = -2.0, 5.2, .22, 7.7
 def ball(x, y, z, r, m, k=(1, 1, 1), n=0, u=20, v=14, amp=0): return grid(lambda a, b: (lambda p: (x + p[0] * r * k[0], y + p[1] * r * k[1], z + p[2] * r * k[2]))((lambda d: [c * (1 + amp * noise.noise(Vector(d) * 2.2 + Vector((n, n, n)))) for c in d])((math.cos(a * T) * math.sin(b * math.pi), math.cos(b * math.pi), math.sin(a * T) * math.sin(b * math.pi)))), u, v, m, 'b', flip=True)
@@ -120,4 +120,11 @@ for i, (x, m) in enumerate(((-1.05, 'rb3'), (-.62, 'rb1'), (-.82, 'rb5'))): ball
 ball(qx + .35, 1.62, qz, .24, 'k2', k=(1.5, .85, .9)); [ball(qx + .66, 1.84, qz + s * .14, .09, 'pink', k=(.5, 1, 1)) for s in (-1, 1)]; ball(qx + .72, 1.62, qz, .035, 'soil'); rope([(qx + .02, 1.58, qz), (qx - .18, 1.6, qz + .05), (qx - .3, 1.5, qz + .1)], .02, 'pink'); plant(qx + 1.12, 1.4, qz, .45, 8, 'leaf2', 'pot')
 bx, bz = -2.3, 8.35; ball(bx, .56, bz, .98, 'pil2', k=(1, .6, 1), u=40, v=24, n=5, amp=.08); [(lambda o: setattr(o, 'rotation_euler', (0, s * .32, 0)))(cyl(bx + s * .5, 1.16, bz - .1, .27, .5, 'pil2', r2=.03, v=28, bev=.02)) for s in (-1, 1)]; [ball(bx + s * .52, .56, bz - .82, .13, 'pink', k=(1, .7, .4)) for s in (-1, 1)]; [rope([(bx + s * .02, .56, bz - .97), (bx + s * .1, .48, bz - .96), (bx + s * .2, .53, bz - .95)], .016, 'soil') for s in (-1, 1)]; [ball(bx + s * .3, .75, bz - .86, .06, 'soil', k=(1, 1.3, .5)) for s in (-1, 1)]; ball(bx, .62, bz - .94, .05, 'pink', k=(1.2, .8, .5))
 plant(8.6, 0, -4.45, 1.0, 11, 'leaf', 'k3', 1.2)
-exec(cut('# ---- 匯出').split('at = Image.new')[0].replace("'cat_room.bin'", "'cat_playroom.bin'").replace("k = mn if mn.startswith('rug') else 0; k = 'rug' if k else k", "k = 'rug' if mn.startswith('rug') else 'wall' if mn == 'wall' or o in GROUPS['c'] and mn[:2] in ('mu', 'rb', 'su', 'cr') else 0"))
+# ---- 六幅貓畫(cat_art3.webp,由 cat_playroom_art.py 裁好):side r 右牆、l 左牆、f 前牆;s 是沿著牆的位置
+def pic(i, side, s, y, w, m='wood'):
+    n = -1 if side != 'l' else 1; c = {'r': X1, 'l': X0, 'f': Z1}[side]
+    for dp, k, q in ((.07, 0, m), (.12, .16, 'cream'), (.135, .34, f'pic{i}')):
+        d = .1 if not k else .03; e = w - k; o = box(s, y, c + n * dp, e, e, d, q, bev=0 if k else .02) if side == 'f' else box(c + n * dp, y, s, d, e, e, q, bev=0 if k else .02)
+        if q[:3] == 'pic': duv(o, lambda v, _, e=e: ({'r': .5 - v.y / e, 'l': .5 + v.y / e, 'f': .5 - v.x / e}[side], v.z / e + .5))
+pic(6, 'r', .35, 4.75, 2.3); pic(1, 'r', 2.55, 5.45, 1.5, 'rb5'); pic(5, 'r', 2.55, 3.8, 1.5, 'rb1'); pic(2, 'l', 7.85, 4.5, 1.9, 'rb3'); pic(4, 'f', -2.4, 4.4, 2.2); pic(3, 'f', .3, 4.4, 2.2, 'rb4')
+exec(cut('# ---- 匯出').split('at = Image.new')[0].replace("'cat_room.bin'", "'cat_playroom.bin'").replace("ART = {'art1': (0, 256, 376), 'art2': (256, 300, 196), 'art3': (556, 240, 340)}", "ART = {f'pic{i + 1}': (384 * i, 384, 384) for i in range(6)}").replace('/ 796', '/ 2304').replace('/ 376', '/ 384').replace("k = mn if mn.startswith('rug') else 0; k = 'rug' if k else k", "k = 'rug' if mn.startswith('rug') else 'wall' if mn == 'wall' or o in GROUPS['c'] and mn[:2] in ('mu', 'rb', 'su', 'cr') else 0"))
