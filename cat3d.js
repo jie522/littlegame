@@ -36,13 +36,13 @@ function rides(u, scn) {
   for (let c = 0; c < 3; c++) { let s = t * v - c * 4.55; if (s < 0 || s > R.n) continue; if (back) s = R.n - s; let j = 1; while (j < R.L.length - 1 && R.L[j] < s) j++; const f = (s - R.L[j - 1]) / (R.L[j] - R.L[j - 1]), a = R.P[j - 1], b = R.P[j], p0 = R.P[Math.max(0, j - 3)], p1 = R.P[Math.min(R.P.length - 1, j + 2)], y = lerp(a.y, b.y, f), g = (back ? -1 : 1) * (c === 2 ? -1 : 1), dx = (p1.x - p0.x) * g, dy = (p1.y - p0.y) * 2.9 * g, l = Math.hypot(dx, dy) || 1; A[n].set(lerp(a.x, b.x, f), y, R.sc(y), 1 - Math.min(1, (R.n - s) / 7)); B[n++].set(hd(dx, dy), c === 1 ? 1 : 0, dx / l, dy / l * 0.345); }
 }
 export const LIT = { sunD: { value: V3(-0.55, 0.72, 0.42).normalize() }, shM: { value: null }, shP: { value: new THREE.Matrix4() }, shK: { value: 1 }, tvL: { value: 0 }, tvC: { value: 0 }, time: { value: 0 }, nite: { value: 0 }, dusk: { value: 0 }, wx: { value: new THREE.Vector4() }, sea: { value: 1 }, fes: { value: 0 }, mph: { value: 0.35 }, vup: { value: 0 }, scn: { value: 0 }, pnt: { value: null } }; // wx:雨、雪、雲、閃電;sea:季節 0–3
-const SHADOW_GLSL = `uniform sampler2D shM; uniform mat4 shP; uniform float shK;
+export const SHADOW_GLSL = `uniform sampler2D shM; uniform mat4 shP; uniform float shK;
   float shOne(vec2 uv, float z){ vec4 c = texture2D(shM, uv); return step(z, dot(c, vec4(1., 1./255., 1./65025., 1./16581375.))); }
   float shade(vec3 wp, float bias, float r){ vec4 p = shP * vec4(wp, 1.); vec3 q = p.xyz * .5 + .5; if (q.x < .01 || q.y < .01 || q.x > .99 || q.y > .99) return 1.; float z = q.z - bias, s = 0.;
     for (int i = 0; i < 8; i++) { float a = float(i) * 2.399, d = r * sqrt((float(i) + .5) / 8.); s += shOne(q.xy + vec2(cos(a), sin(a)) * d, z); } return mix(1., s / 8., shK); }`;
-const SKIN_GLSL = `uniform mat4 BN[31]; attribute vec4 skinIndex, skinWeight; mat4 boneMat(){ return BN[int(skinIndex.x)] * skinWeight.x + BN[int(skinIndex.y)] * skinWeight.y + BN[int(skinIndex.z)] * skinWeight.z + BN[int(skinIndex.w)] * skinWeight.w; }`;
+export const SKIN_GLSL = `uniform mat4 BN[31]; attribute vec4 skinIndex, skinWeight; mat4 boneMat(){ return BN[int(skinIndex.x)] * skinWeight.x + BN[int(skinIndex.y)] * skinWeight.y + BN[int(skinIndex.z)] * skinWeight.z + BN[int(skinIndex.w)] * skinWeight.w; }`;
 // 共用:雜訊、清楚的色塊邊、兩張輸出(顏色+檯燈照到多少;法線+物件編號+1/深度)
-const OUT_GLSL = `precision highp float; layout(location = 0) out vec4 oC; layout(location = 1) out highp vec4 oG; varying vec3 vN, vW; uniform float nite, tvL; uniform vec3 sunD; uniform sampler2D pnt;
+export const OUT_GLSL = `precision highp float; layout(location = 0) out vec4 oC; layout(location = 1) out highp vec4 oG; varying vec3 vN, vW; uniform float nite, tvL; uniform vec3 sunD; uniform sampler2D pnt;
   vec3 soft(float d, float k){ return mix(vec3(.86, .82, .825), vec3(1.025, 1.01, .98), smoothstep(-k, k, d)); } // 柔柔的明暗
   float h3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); vec2 e = vec2(0., 1.); i += 57.; return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
@@ -51,7 +51,7 @@ const OUT_GLSL = `precision highp float; layout(location = 0) out vec4 oC; layou
   void put(vec3 c, vec3 N, float id){ oC = vec4(c, lamp(vW)); vec3 v = normalize(mat3(viewMatrix) * N); oG = vec4(v.xy, id, gl_FragCoord.w); }`;
 
 /* ---------- 讀檔 ---------- */
-async function unpack(url) {
+export async function unpack(url) {
   const r = await fetch(url); if (!r.ok) throw new Error('cat ' + r.status);
   const raw = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(raw).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)));
   const T = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array, f4: Float32Array }, get = k => { const [o, c, t] = h.s[k]; return new T[t](raw, 4 + n + o, c); };
@@ -503,10 +503,11 @@ export function makeShadow(size = 1024) {
   const rt = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), cam = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 9); LIT.shM.value = rt.texture;
   const pk = `vec4 pk(float z){ vec4 e = fract(vec4(1., 255., 65025., 16581375.) * z); return e - e.yzww * vec4(1./255., 1./255., 1./255., 0.); }`;
   const mk = v => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: v, fragmentShader: pk + 'void main(){ gl_FragColor = pk(gl_FragCoord.z); }' });
-  const skinM = [0, 1].map(() => mk(`${SKIN_GLSL} uniform vec3 fluff; void main(){ vec3 P0 = position * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}); { float hd = smoothstep(.52, .60, P0.y) * smoothstep(.36, .5, P0.z), tl = smoothstep(-.47, -.6, P0.z), k = fluff.x * smoothstep(.1, .3, P0.y) * (1. - hd) * (1. - tl); k += fluff.y * .016 * sin(P0.x * 71. + P0.y * 43.) * sin(P0.z * 57. - P0.y * 31.) * (1. - hd) * smoothstep(.08, .25, P0.y); k *= 1. - smoothstep(-.17, -.03, dot(P0 - vec3(0., .65, .43), vec3(0., .813, .582))); P0 += normal * (k + (fluff.z - 1.) * .05 * tl); } gl_Position = projectionMatrix * viewMatrix * boneMat() * vec4(P0, 1.); }`));
+  const skinM = [0, 1, 2, 3].map(() => mk(`${SKIN_GLSL} uniform vec3 fluff; void main(){ vec3 P0 = position * ${SPAN.toFixed(1)} + vec3(${LO.toFixed(1)}, ${LOY.toFixed(1)}, ${LO.toFixed(1)}); { float hd = smoothstep(.52, .60, P0.y) * smoothstep(.36, .5, P0.z), tl = smoothstep(-.47, -.6, P0.z), k = fluff.x * smoothstep(.1, .3, P0.y) * (1. - hd) * (1. - tl); k += fluff.y * .016 * sin(P0.x * 71. + P0.y * 43.) * sin(P0.z * 57. - P0.y * 31.) * (1. - hd) * smoothstep(.08, .25, P0.y); k *= 1. - smoothstep(-.17, -.03, dot(P0 - vec3(0., .65, .43), vec3(0., .813, .582))); P0 += normal * (k + (fluff.z - 1.) * .05 * tl); } gl_Position = projectionMatrix * viewMatrix * boneMat() * vec4(P0, 1.); }`));
   const plain = mk('void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }');
   const sc = new THREE.Scene(); sc.matrixAutoUpdate = false; const white = new THREE.Color(1, 1, 1), old = new THREE.Color();
-  return { rt, cam, render(R, cats, center, extra = []) {
+  return { rt, cam, render(R, cats, center, extra = [], half = 1.7) {
+    if (cam.right !== half) { cam.left = cam.bottom = -half; cam.right = cam.top = half; cam.updateProjectionMatrix(); }
     cam.position.copy(center).addScaledVector(LIT.sunD.value, 4.5); cam.lookAt(center); cam.updateMatrixWorld(); LIT.shP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     R.getClearColor(old); const oa = R.getClearAlpha(); R.setRenderTarget(rt); R.setClearColor(white, 1); R.clear(); const ac = R.autoClear; R.autoClear = false;
     const one = (m, mat) => { const p = m.parent, o = m.material, au = m.matrixAutoUpdate; m.material = mat; const kids = m.children; m.children = []; sc.children[0] = m; sc.children.length = 1; m.matrixWorldAutoUpdate = false; R.render(sc, cam); m.matrixWorldAutoUpdate = true; m.children = kids; m.material = o; m.parent = p; sc.children.length = 0; };
