@@ -1,7 +1,7 @@
 /* 貓咪日常:一起養的即時畫面。同一時間只有一支手機「主演」(算貓要做什麼),把樣子一直傳到 live/代碼,其他手機照著演。
    誰伸手互動誰就接手;主演的人離開,別人自動接上。只有兩支以上同時開著才會傳。
    live/代碼 = { s: 主演傳的畫面(字串), p: { 手機: 還在的時間 } },規則見 tools/firebase_rules.json */
-const SKIP = new Set(['roll', 'pf', 'hv', 'tp', 'kn', 'knT', 'nk', 'eatK', 'tc', 'bump', 'irkT', 'v0']);
+const SKIP = new Set(['roll', 'pf', 'hv', 'tp', 'kn', 'knT', 'nk', 'eatK', 'tc', 'bump', 'irkT', 'v0', 'zw', 'bn', 'jw', 'jl']);
 const q3 = v => Math.round(v * 1000) / 1000, nums = v => Array.isArray(v) && v.length < 6 && v.every(n => typeof n === 'number' && isFinite(n));
 
 /* 貓的狀態裡能傳的部分:數字、開關、文字、短的數字陣列;是 0 的不傳 */
