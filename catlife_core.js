@@ -10,16 +10,23 @@ export const COLLAR = { red: '#c23b36', blue: '#2f64a8', green: '#2f8a5c', gold:
 export const TRAITS = { cling: ['黏人', '喜歡待在你旁邊'], wild: ['活潑', '一看到玩具就衝'], lazy: ['愛睡', '隨時都能睡著'], foodie: ['貪吃', '聽到飯碗聲就來'], proud: ['傲嬌', '假裝不在意,其實很在意'], shy: ['害羞', '一開始離你遠遠的,熟了就很黏'], chatty: ['話多', '什麼事都要跟你說'], curious: ['好奇', '常常湊過來看你在做什麼'], gentle: ['溫柔', '脾氣好,很容易呼嚕'], naughty: ['調皮', '會突然暴衝,教才藝要多點耐心'] };
 export const SEA = { spring: '春天', summer: '夏天', autumn: '秋天', winter: '冬天' };
 export const WX = { sun: '晴天', cloud: '陰天', rain: '下雨', storm: '雷雨', snow: '下雪' };
-export const season = (t = Date.now()) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((new Date(t).getMonth() + 1) % 12) / 3)];
-// 天氣:每 3 小時換一次,同一天同一段時間都一樣;雷雨多半在夏天下午,雪只在冬天
+// 時間一律用台灣時間(UTC+8),手機設在哪個時區都一樣
+export const tw = (t = Date.now()) => { const d = new Date(t + 288e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), i: d.getUTCMinutes(), s: d.getUTCSeconds() }; };
+export const twT = (y, m, d) => Date.UTC(y, m, d) - 288e5; // 台灣那一天的 0 點
+export const season = (t = Date.now()) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((tw(t).m + 1) % 12) / 3)];
+// 天氣:照東京每個月的樣子。先決定那天是哪一種天,再每 3 小時變一次;同一天同一段時間,每支手機都一樣
+// 冬天乾、常常是晴天,1、2 月偶爾下雪;3 月起多雨;6 到 7 月中是梅雨;8 月晴熱、下午有雷雨;9 月到 10 月上旬秋雨和颱風;11 月起又放晴
+const TKO = [[0.72, 0.13, 0.08, 0, 0.07], [0.62, 0.18, 0.12, 0, 0.08], [0.5, 0.22, 0.27, 0.01, 0], [0.48, 0.23, 0.27, 0.02, 0], [0.48, 0.24, 0.25, 0.03, 0], [0.22, 0.32, 0.42, 0.04, 0], [0.42, 0.26, 0.22, 0.1, 0], [0.58, 0.18, 0.1, 0.14, 0], [0.34, 0.27, 0.29, 0.1, 0], [0.42, 0.27, 0.28, 0.03, 0], [0.6, 0.21, 0.19, 0, 0], [0.74, 0.14, 0.11, 0, 0.01]], REP = { spring: 3, summer: 7, autumn: 10, winter: 0 };
+const RAINY = [0.18, 0.36, 0.45, 0.01, 0];
 export function weather(t = Date.now(), sea = season(t)) {
-  const d = new Date(t), b = Math.floor(d.getHours() / 3); let h = Math.imul(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(), 2654435761) ^ Math.imul(b + 7, 1597334677); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  const q = { spring: [0.45, 0.68, 0.96, 1], summer: b > 3 && b < 7 ? [0.45, 0.58, 0.72, 1] : [0.66, 0.82, 0.95, 1], autumn: [0.62, 0.84, 0.98, 1], winter: [0.42, 0.72, 0.84, 0.84] }[sea];
-  return r < q[0] ? 'sun' : r < q[1] ? 'cloud' : r < q[2] ? 'rain' : r < q[3] ? 'storm' : 'snow';
+  const d = tw(t), b = Math.floor(d.h / 3), m = sea === season(t) ? d.m : REP[sea], rnd = k => { let h = Math.imul(d.y * 372 + d.m * 31 + d.d, 2654435761) ^ Math.imul(k + 7, 1597334677); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const q = m === d.m && (m === 6 && d.d < 20 || m === 9 && d.d < 11) ? RAINY : TKO[m]; let r = rnd(50), k = 0; while (k < 4 && (r -= q[k]) >= 0) k++; r = rnd(b);
+  if (k === 0) return r < 0.86 ? 'sun' : 'cloud'; if (k === 1) return r < 0.72 ? 'cloud' : 'sun'; if (k === 2) return r < 0.66 ? 'rain' : 'cloud';
+  if (k === 3) return m === 8 ? (r < 0.4 ? 'storm' : 'rain') : b > 3 && b < 7 ? (r < 0.7 ? 'storm' : 'rain') : r < 0.65 ? 'sun' : 'cloud'; return r < 0.62 ? 'snow' : 'cloud';
 }
 export const TASKS = { feed: ['餵牠吃飽一次', 1], water: ['讓牠喝水', 1], pet: ['摸摸牠 40 秒', 40], brush: ['梳毛 15 秒', 15], play: ['陪牠玩,抓到玩具 6 次', 6], photo: ['幫牠拍一張照片', 1], treat: ['給牠吃一個小魚乾', 1], talk: ['跟牠聊天 3 次', 3], trick: ['才藝表演成功 2 次', 2] };
 const cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
-export const dayKey = t => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+export const dayKey = t => { const d = tw(t); return d.y * 10000 + (d.m + 1) * 100 + d.d; };
 export const need = lv => 50 + 45 * lv; // 從 lv 升到 lv + 1 要的親密度
 export const has = (S, k) => Object.entries(UNLOCK).some(([l, u]) => u[0] === k && S.lv >= +l);
 export const age = S => cl(S.grow / 100, 0, 1);
@@ -73,7 +80,7 @@ export function sick(S, now = Date.now()) { // 每天看一次;剛生病回傳 t
   if (S.ill) { if (S.ill.st === 'sick' && now - S.ill.t > 6 * 864e5) { S.ill = 0; S.hl = now; } return false; }
   const k = dayKey(now); if (S.sd === k) return false; S.sd = k; if (now - S.born < 3 * 864e5 || now - (S.hl || S.born) < 5 * 864e5) return false;
   let h = (k ^ (S.born / 1000 | 0)) >>> 0; const r = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 1013904223) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; r(); r();
-  if (r() > 0.2) return false; const d = new Date(now); S.ill = { k: Object.keys(ILL)[Math.floor(r() * 4)], st: 'sick', t: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), c: {} }; return true;
+  if (r() > 0.2) return false; const d = tw(now); S.ill = { k: Object.keys(ILL)[Math.floor(r() * 4)], st: 'sick', t: twT(d.y, d.m, d.d), c: {} }; return true;
 }
 export function treated(S, now = Date.now()) { if (S.ill) S.ill = { ...S.ill, st: 'med', n: 2, nx: now }; else S.hl = now; S.vt = dayKey(now); }
 export function dose(S, now = Date.now()) { const q = S.ill; if (!q || q.st !== 'med' || now < q.nx) return 0; if (q.n <= 1) { S.ill = 0; S.hl = now; return 2; } S.ill = { ...q, n: q.n - 1, nx: now + DOSE }; return 1; } // 2:痊癒
@@ -107,14 +114,14 @@ export const HABITS = {
   rain: ['聽雨發呆', '天氣季節', '下雨天', '眼睛跟著雨滴往下走。下雨天牠會比較懶'], thunder: ['躲打雷', '天氣季節', '雷雨的時候', '摸摸牠、陪著牠,很快就不怕了'], snow: ['看雪', '天氣季節', '下雪的時候', '隔著玻璃,想抓那些白白的東西'], quilt: ['鑽被窩', '天氣季節', '冬天', '只露出一顆頭。掀被子牠會抗議'],
   heat: ['烤暖爐', '天氣季節', '冬天', '烤完一面,再翻另一面'], fan: ['吹電風扇', '天氣季節', '夏天', '占住最涼的位子,不讓給你'], petal: ['追花瓣和落葉', '天氣季節', '春天或秋天,天氣好的時候', '窗外飄進來的東西都要抓'],
   tissue: ['抽衛生紙', '新物品', '玩具 → 放物品 → 衛生紙', '抽到沒有為止。點一下可以捲回去'], suitcase: ['躺行李箱', '新物品', '玩具 → 放物品 → 行李箱', '「帶我一起去,不然不准出門」'], washer: ['看洗衣機轉', '新物品', '玩具 → 放物品 → 洗衣機', '頭會跟著衣服一起轉圈圈'],
-  fountain: ['玩流動的水', '新物品', '玩具 → 放物品 → 飲水機', '先用手試試看,再喝。會多喝很多水'], xmas: ['拍聖誕樹吊飾', '新物品', '玩具 → 放物品 → 聖誕樹', '吊飾是拿來打的。點掉下來的吊飾可以掛回去']
+  fountain: ['玩流動的水', '新物品', '玩具 → 放物品 → 飲水機', '先用手試試看,再喝。會多喝很多水'], tv: ['看電視', '客廳', '在客廳,電視開著的時候', '點電視可以轉台。小魚和小鳥,牠看得最認真'], tvpaw: ['抓電視裡的魚', '客廳', '看電視看到忍不住', '跳上電視櫃,擋住整個畫面'], couch: ['占走你的位子', '客廳', '在客廳待久一點', '沙發中間最軟的地方,永遠是牠的'], xmas: ['拍聖誕樹吊飾', '新物品', '玩具 → 放物品 → 聖誕樹', '吊飾是拿來打的。點掉下來的吊飾可以掛回去']
 };
 export const GIFTS = { sock: '一隻襪子', bug: '玩具甲蟲', feather: '羽毛', leaf: '落葉', button: '鈕扣', cap: '瓶蓋', ribbon: '緞帶', star: '星星貼紙' };
 export function see(S, id) { S.bk = S.bk || {}; const n = S.bk[id] || 0; S.bk[id] = n + 1; return n === 0; } // 第一次看到回傳 true
 export const spoil = (S, d) => { S.sp = cl((S.sp ?? 20) + d); }; // 任性值(不顯示):0 很乖、100 被寵壞
 export const sp = S => S.sp ?? 20;
-export const ate = (S, h = new Date().getHours()) => { S.fh = S.fh || {}; S.fh[h] = Math.min(9, (S.fh[h] || 0) + 1); for (const k in S.fh) if (+k !== h && Math.random() < 0.08) S.fh[k] = Math.max(0, S.fh[k] - 1); };
-export const mealTime = (S, h = new Date().getHours()) => !!S.fh && ((S.fh[h] || 0) >= 3 || (S.fh[(h + 1) % 24] || 0) >= 3);
+export const ate = (S, h = tw().h) => { S.fh = S.fh || {}; S.fh[h] = Math.min(9, (S.fh[h] || 0) + 1); for (const k in S.fh) if (+k !== h && Math.random() < 0.08) S.fh[k] = Math.max(0, S.fh[k] - 1); };
+export const mealTime = (S, h = tw().h) => !!S.fh && ((S.fh[h] || 0) >= 3 || (S.fh[(h + 1) % 24] || 0) >= 3);
 /* 摸多久會不耐煩(秒):看個性和親密度 */
 export const patience = S => ({ proud: 11, gentle: 40, cling: 34, shy: 14, naughty: 15 }[S.trait] || 20) + S.lv * 1.6 - (S.grow >= 35 && S.grow < 80 ? 4 : 0);
 
@@ -130,16 +137,16 @@ export const FEST = { // r 佈置程度、hol 放不放假;撞期時先比 r、�
   newyear: { n: '跨年', r: 2, hol: 1, x: 6, slot: { wall: '時鐘和月曆', ceil: '彩帶和彩球', table: '氣泡飲和派對帽', corner: '新年氣球', win: '窗外的煙火', rug: '星空地毯', bed: '金色貓窩' }, tip: ['酒對貓有毒,氣泡飲也不行。', '氣球皮和彩帶很容易被吞下去,玩完要收好。煙火的巨響也會嚇到牠。'] },
   moon: { n: '中秋節', r: 3, hol: 1, x: 4, slot: { wall: '月亮燈', ceil: '星星和雲', table: '月餅和文旦', corner: '烤肉架', win: '窗外的大月亮', rug: '夜空地毯', bed: '月亮貓窩' }, tip: ['月餅太甜太油,巧克力口味對貓還有毒。', '烤肉常有蔥、蒜和洋蔥,對貓有毒;烤肉架也很燙。'] },
 };
-const day0 = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }, DAY = 864e5, dd = (a, b) => Math.round((day0(a) - day0(b)) / DAY);
-export function festDay(id, y) { // 那一年的節日是哪一天(當地時間 0 點)
-  if (FX[id]) return new Date(y, FX[id][0] - 1, FX[id][1]).getTime(); const q = FD[id][y - 2027]; if (q) { const [m, d] = q.split('/'); return new Date(y, m - 1, +d).getTime(); }
-  try { const f = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }), [m, d] = LU[id]; for (let i = 19; i < 340; i++) { const t = new Date(y, 0, 1 + i, 12); if (f.format(t) === `${m}/${d}`) return day0(t); } } catch (e) { /* 沒有農曆資料就不排 */ } return 0;
+const day0 = t => { const d = tw(t); return twT(d.y, d.m, d.d); }, DAY = 864e5, dd = (a, b) => Math.round((day0(a) - day0(b)) / DAY);
+export function festDay(id, y) { // 那一年的節日是哪一天(台灣時間 0 點)
+  if (FX[id]) return twT(y, FX[id][0] - 1, FX[id][1]); const q = FD[id][y - 2027]; if (q) { const [m, d] = q.split('/'); return twT(y, m - 1, +d); }
+  try { const f = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Taipei' }), [m, d] = LU[id]; for (let i = 19; i < 340; i++) { const t = twT(y, 0, 1 + i) + 432e5; if (f.format(t) === `${m}/${d}`) return day0(t); } } catch (e) { /* 沒有農曆資料就不排 */ } return 0;
 }
 export function festNow(now = Date.now()) { // 今天在哪個節日的期間;沒有就是 null
-  const y = new Date(now).getFullYear(), L = []; for (const id in FEST) for (const y1 of id === 'newyear' ? [y, y - 1] : [y]) { const t = festDay(id, y1); if (!t) continue; const d = dd(now, t), [a, b] = id === 'spring' ? [-9, dd(festDay('lantern', y1), t) - 8] : id === 'newyear' ? [-3, 2] : FEST[id].r > 2 ? [-7, 2] : [-3, 1]; if (d >= a && d <= b) L.push({ id, key: id + y1, y: y1, d }); } // 跨年算到 1/2
-  L.sort((p, q) => FEST[q.id].r - FEST[p.id].r || FEST[q.id].hol - FEST[p.id].hol || Math.abs(p.d) - Math.abs(q.d)); const o = L[0] || null, n = new Date(now); if (o) o.quiet = n.getMonth() === 1 && n.getDate() === 28; return o; // 2/28 用安靜版
+  const y = tw(now).y, L = []; for (const id in FEST) for (const y1 of id === 'newyear' ? [y, y - 1] : [y]) { const t = festDay(id, y1); if (!t) continue; const d = dd(now, t), [a, b] = id === 'spring' ? [-9, dd(festDay('lantern', y1), t) - 8] : id === 'newyear' ? [-3, 2] : FEST[id].r > 2 ? [-7, 2] : [-3, 1]; if (d >= a && d <= b) L.push({ id, key: id + y1, y: y1, d }); } // 跨年算到 1/2
+  L.sort((p, q) => FEST[q.id].r - FEST[p.id].r || FEST[q.id].hol - FEST[p.id].hol || Math.abs(p.d) - Math.abs(q.d)); const o = L[0] || null, n = tw(now); if (o) o.quiet = n.m === 1 && n.d === 28; return o; // 2/28 用安靜版
 }
-export function festNext(id, now = Date.now()) { const y = new Date(now).getFullYear(); for (const k of [y, y + 1]) { const t = festDay(id, k); if (t && dd(t, now) >= 0) return t; } return 0; }
+export function festNext(id, now = Date.now()) { const y = tw(now).y; for (const k of [y, y + 1]) { const t = festDay(id, k); if (t && dd(t, now) >= 0) return t; } return 0; }
 export function festPhase(id, d) { // 節日裡的每一天
   if (id === 'spring') return d < -2 ? ['快過年了', '家裡開始有年味了'] : d === -2 ? ['小年夜', '今天要大掃除,牠卻一直坐在你要掃的地方'] : d === -1 ? ['除夕', '一起圍爐,牠也有一份'] : d === 0 ? ['初一', '新年快樂!記得拿紅包'] : d === 1 ? ['初二', '今天有客人來'] : d === 2 ? ['初三', '早睡晚起,牠也不想起床'] : ['年還沒過完', '桌上的糖果盒還沒空'];
   if (id === 'newyear' && d >= 0) return d === 0 ? ['跨年夜', '晚上十二點一起倒數,牠可能會先睡著'] : d === 1 ? ['元旦', '新的一年,牠還是一早就來叫你'] : ['一月了', '換上新月曆,裝飾也差不多該收了']; if (id === 'ghost' && d === 0) return ['中元普渡', '桌上的供品先不能吃,牠一直在看'];
