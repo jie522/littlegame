@@ -7,7 +7,8 @@ export const PIT = [6.6, 1.6], WHEEL = [6.7, 1.82, -3.65], TRAMP = [-5, 3.7], TO
 export const bridgeY = x => 3.55 - 0.3 * Math.sin(Math.PI * clamp((2.15 - x) / 2.3, 0, 1)); // 吊橋中間往下垂
 export const SPOTS = [ // 點哪裡、叫牠去玩什麼
   ['pr_ball', 6.6, 0.5, 1.6, 1.75], ['pr_wheel', 6.7, 1.8, -3.65, 1.6], ['pr_tube', -1.5, 0.7, 4.75, 0.8], ['pr_tube', -0.2, 0.7, 4.75, 0.85], ['pr_tube', 1.1, 0.7, 4.75, 0.8], ['pr_tramp', -5, 0.4, 3.7, 1.1],
-  ['pr_track', 3, 0.4, 2.3, 0.65], ['pr_path', 1, 3.7, -4.6, 0.7], ['pr_path', 0, 3.8, -4.6, 0.7], ['pr_path', 2.2, 3.8, -4.6, 0.7], ['pr_path', 4, 2.7, -4.6, 0.7], ['pr_path', -2.2, 4.4, -4.6, 0.7], ['pr_pom', 1.5, 2.3, -4.05, 0.62], ['pr_pom', 0.9, 2.3, -4.05, 0.5], ['pr_cact', 8.35, 1.2, 5.75, 0.9]];
+  ['pr_track', 3, 0.4, 2.3, 0.65], ['pr_path', 1, 3.7, -4.6, 0.7], ['pr_path', 0, 3.8, -4.6, 0.7], ['pr_path', 2.2, 3.8, -4.6, 0.7], ['pr_path', 4, 2.7, -4.6, 0.7], ['pr_path', -2.2, 4.4, -4.6, 0.7], ['pr_pom', 1.5, 2.3, -4.05, 0.62], ['pr_pom', 0.9, 2.3, -4.05, 0.5], ['pr_cact', 8.35, 1.2, 5.75, 0.9],
+  ['pr_loft', 8.32, 5, 8.2, 1], ['pr_loft', 8.3, 4.5, 6.3, 0.9], ['pr_loft', 8.3, 4.5, 4, 0.9], ['pr_loft', 6.55, 2.6, 6.8, 0.7], ['pr_loft', 6.55, 1.2, 8, 0.7], ['pr_dive', 6.7, 4.3, 1.6, 0.55]];
 
 export function makePlay(aud) {
   const g = new THREE.Group(), tint = [], M = (k, id, c = '#ffffff') => { const m = toon(c, { id }); if (k) tint.push([k, m]); return m; }, put = (geo, m, x = 0, y = 0, z = 0, p = g) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.frustumCulled = false; p.add(q); return q; }, R5 = ['rb1', 'rb2', 'rb3', 'rb4', 'rb5'];
