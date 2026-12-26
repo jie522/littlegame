@@ -32,7 +32,7 @@ export function merge(b, l, r) { // {c: [每隻貓], s: 共用的}
 export function pack(cats, share) { const c = [], s = {}; cats.forEach((m, i) => { const o = {}; for (const k in m) { if (LOCAL.includes(k) || m[k] === undefined) continue; if (share.includes(k)) { if (!i) s[k] = m[k]; } else o[k] = m[k]; } c.push(o); }); return JSON.parse(JSON.stringify({ c, s }, (k, v) => num(v) && !Number.isInteger(v) ? r3(v) : v)); }
 
 /* 紀錄:誰做了什麼 */
-export const DID = { feed: '餵了飯', water: '加了水', treat: '給了小魚乾', pet: '摸了摸牠', brush: '幫牠梳毛', play: '陪牠玩', dream: '陪牠做了一個夢', hug: '抱了牠', talk: '跟牠聊天', trick: '教牠才藝', dress: '幫牠打扮', deco: '重新佈置了房間', buy: '買了新東西', photo: '拍了照片', item: '放了新物品', adopt: '帶了新的貓回家', clue: '發現牠不太對勁', vet: '帶牠去看醫生', med: '餵牠吃藥', stray: '去窗邊看流浪貓', make: '建立了這個家', join: '加入了這個家' };
+export const DID = { feed: '餵了飯', water: '加了水', treat: '給了小魚乾', pet: '摸了摸牠', brush: '幫牠梳毛', play: '陪牠玩', dream: '陪牠做了一個夢', garden: '照顧了小花園', show: '帶牠參加才藝大賽', hug: '抱了牠', talk: '跟牠聊天', trick: '教牠才藝', dress: '幫牠打扮', deco: '重新佈置了房間', buy: '買了新東西', photo: '拍了照片', item: '放了新物品', adopt: '帶了新的貓回家', clue: '發現牠不太對勁', vet: '帶牠去看醫生', med: '餵牠吃藥', stray: '去窗邊看流浪貓', make: '建立了這個家', join: '加入了這個家' };
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newCode = () => { const a = new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(v => AB[v % AB.length]).join(''); };
 export const cleanCode = s => { const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 10 && [...c].every(q => AB.includes(q)) ? c : ''; };
