@@ -15,3 +15,7 @@ wood = np.vstack([lng(np.roll(s, o, 1)) for s, o in [(st, 0), (st[::-1], 333), (
 wall = seam(hp(cv2.resize(g[60:940, 1060:1940], (N, N)), 90)); lin = seam(hp(cv2.resize(g[1040:1960, 40:960], (N, N)), 90)); wv = seam(hp(cv2.resize(g[1040:1960, 1040:1960], (N, N)), 90))
 o = np.dstack([wood, 1 + (wall - 1) * 2.2, lin]) * .5; Image.fromarray((o.clip(0, 1) * 255).round().astype('u1')).save(OUT + '/cat_paint.webp', quality=88)
 for f, n in ((FA, 'cat_view2'), (WI, 'cat_view3')): Image.open(f).convert('RGB').resize((1440, 810), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=82)
+# cat_soft.webp:遊戲實際用的乾淨版,把上面的筆觸磨平,只留一點木紋(不要手繪感)
+b = o.clip(0, 1) - .5; w = lambda x, sx, sy: cv2.GaussianBlur(np.pad(x, 64, mode='wrap'), (0, 0), sigmaX=sx, sigmaY=sy)[64:-64, 64:-64]
+R = np.vstack([cv2.GaussianBlur(np.pad(s, ((8, 8), (64, 64)), mode='wrap'), (0, 0), sigmaX=9, sigmaY=1.6)[8:-8, 64:-64] for s in np.split(b[..., 0], 4)]) * .62
+Image.fromarray(((np.dstack([R, w(b[..., 1], 22, 22) * .45, w(b[..., 2], 3, 3) * .16]) + .5).clip(0, 1) * 255).round().astype('u1')).save(OUT + '/cat_soft.webp', quality=90)
