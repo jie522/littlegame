@@ -7,9 +7,10 @@ export const PARK = { // n 名稱、t 一句話玩法、u 分數單位、g 三�
   hop: { n: '跳跳毛線球', t: '點一下跳過去,空中可以再跳一次', u: '分', g: [10, 25, 45] },
   boxes: { n: '紙箱捉迷藏', t: '牠從哪個紙箱探頭,就點哪個', u: '次', g: [8, 14, 20] },
   cups: { n: '小魚乾在哪', t: '盯緊杯子,猜小魚乾在哪一個', u: '關', g: [3, 6, 9] },
+  long: { n: '長長貓', t: '按住讓牠伸長,搭到對面再放開', u: '分', g: [6, 14, 26] },
   echo: { n: '跟著喵', t: '記住牠叫的順序,照著按一遍', u: '個', g: [4, 6, 9] },
 };
-export const IDS = Object.keys(PARK), MILE = [[5, '小魚乾 +5', 5], [10, '小魚乾 +8', 8], [15, '冠軍獎牌', 0]];
+export const IDS = Object.keys(PARK), MILE = [[5, '小魚乾 +5', 5], [10, '小魚乾 +8', 8], [15, '冠軍獎牌', 0], [18, '小魚乾 +10', 10]];
 const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
 export const pk = S => { const q = S.pk || {}; return { s: { ...q.s }, b: { ...q.b }, dy: { ...q.dy }, ms: num(q.ms), dr: { ...q.dr } }; };
 export const starsOf = (id, n) => PARK[id].g.filter(g => n >= g).length;
