@@ -35,9 +35,9 @@ for i, m in enumerate(R5): grid(lambda u, v, r=4.0 - i * .36: (1.0 + (r - .36 * 
 disc(0, 6.2, 7.3, .62, 'sun', .012); [grid(lambda u, v, a=a: (6.2 + math.cos(a) * (.78 + .26 * v) - math.sin(a) * .055 * (u - .5) * 2, 7.3 + math.sin(a) * (.78 + .26 * v) + math.cos(a) * .055 * (u - .5) * 2, Z0 + .012), 1, 1, 'sun', 'c', False) for a in [i * T / 12 for i in range(12)]]
 hill(0, X0, X1, 'mu1', .018, lambda s: 3.0 + .75 * math.sin(s * .62 + 1.1) + .2 * math.sin(s * 1.7)); hill(0, X0, X1, 'mu2', .026, lambda s: 2.0 + .55 * math.sin(s * .8 + 3.4) + .12 * math.sin(s * 2.3)); hill(0, X0, X1, 'mu3', .034, lambda s: 1.15 + .3 * math.sin(s * .95 + .4))
 hill(1, Z0, Z1, 'mu1', .018, lambda s: 2.9 + .7 * math.sin(s * .62 + 2.6) + .2 * math.sin(s * 1.7)); hill(1, Z0, Z1, 'mu2', .026, lambda s: 1.9 + .5 * math.sin(s * .8 + .6)); hill(1, Z0, Z1, 'mu3', .034, lambda s: 1.1 + .28 * math.sin(s * .95 + 2))
-cloud(0, -2.7, 3.55, .62); cloud(0, 4.75, 3.6, .62); cloud(0, 7.9, 5.5, .55); cloud(0, -5.0, 7.6, .5); cloud(1, -2.9, 5.9, .62); cloud(1, 5.9, 6.4, .7); cloud(1, 8.2, 4.4, .42)
+cloud(0, -2.7, 3.55, .62); cloud(0, 4.75, 3.6, .62); cloud(0, 7.9, 5.5, .55); cloud(0, -5.0, 7.6, .5); cloud(1, -2.9, 5.9, .62); cloud(1, 6.9, 7.1, .55)
 for x, y in ((5.3, 1.55), (5.75, 1.9), (-1.0, 2.0), (8.3, 1.8), (7.9, 1.45)): [disc(0, x + .09 * math.cos(a), y + .09 * math.sin(a), .065, 'cream', .038, n=12) for a in [i * T / 5 for i in range(5)]]; disc(0, x, y, .05, 'sun', .042, n=12)
-for z, y, m in ((-1.6, 4.3, 'rb1'), (5.0, 4.9, 'rb5')):  # 右牆的熱氣球
+for z, y, m in ((-1.6, 4.3, 'rb1'), (6.75, 5.75, 'rb5')):  # 右牆的熱氣球
     disc(1, z, y, .62, m, .046, 1.12); disc(1, z, y, .3, 'cream', .052, 2.3); box(X1 - .06, y - 1.16, z, .05, .24, .34, 'wood', bev=.02); [rope([(X1 - .05, y - .5, z + s * .34), (X1 - .05, y - 1.05, z + s * .14)], .012, 'wood') for s in (-1, 1)]
 # ---- 圓地毯:彩虹圈
 RX, RZ = .35, .75
@@ -120,11 +120,44 @@ for i, (x, m) in enumerate(((-1.05, 'rb3'), (-.62, 'rb1'), (-.82, 'rb5'))): ball
 ball(qx + .35, 1.62, qz, .24, 'k2', k=(1.5, .85, .9)); [ball(qx + .66, 1.84, qz + s * .14, .09, 'pink', k=(.5, 1, 1)) for s in (-1, 1)]; ball(qx + .72, 1.62, qz, .035, 'soil'); rope([(qx + .02, 1.58, qz), (qx - .18, 1.6, qz + .05), (qx - .3, 1.5, qz + .1)], .02, 'pink'); plant(qx + 1.12, 1.4, qz, .45, 8, 'leaf2', 'pot')
 bx, bz = -2.3, 8.35; ball(bx, .56, bz, .98, 'pil2', k=(1, .6, 1), u=40, v=24, n=5, amp=.08); [(lambda o: setattr(o, 'rotation_euler', (0, s * .32, 0)))(cyl(bx + s * .5, 1.16, bz - .1, .27, .5, 'pil2', r2=.03, v=28, bev=.02)) for s in (-1, 1)]; [ball(bx + s * .52, .56, bz - .82, .13, 'pink', k=(1, .7, .4)) for s in (-1, 1)]; [rope([(bx + s * .02, .56, bz - .97), (bx + s * .1, .48, bz - .96), (bx + s * .2, .53, bz - .95)], .016, 'soil') for s in (-1, 1)]; [ball(bx + s * .3, .75, bz - .86, .06, 'soil', k=(1, 1.3, .5)) for s in (-1, 1)]; ball(bx, .62, bz - .94, .05, 'pink', k=(1.2, .8, .5))
 plant(8.6, 0, -4.45, 1.0, 11, 'leaf', 'k3', 1.2)
+# ---- 樓中樓:右邊球池上面的閣樓(板面高 4.2)、木樓梯、欄杆、跳板、小帳篷(走的路線在 catlife.js 的 LOFT)
+LX, LY, LA, LB = 7.0, 4.2, -.35, 9.35; box((LX + X1) / 2, LY - .09, (LA + LB) / 2, X1 - LX, .18, LB - LA, 'floor', 'a', bev=0); box(LX + .02, LY - .14, (LA + LB) / 2, .14, .34, LB - LA + .1, 'wood', bev=.03); box((LX + X1) / 2, LY - .14, LA + .02, X1 - LX, .34, .14, 'wood', bev=.03)
+for i in range(7): box((LX + X1) / 2, LY - .27, LA + 1.3 + i * 1.35, X1 - LX - .1, .18, .14, 'wood', bev=.02)
+for z in (LA + .12, 3.62, LB - .16):
+    rope([(LX + .16, .02, z), (LX + .16, LY - .2, z)], .12, 'wood')
+    for s in (-1, 1):
+        if LA < z + s * .8 < LB: rope([(LX + .16, LY - .95, z), (LX + .16, LY - .25, z + s * .72)], .07, 'wood')
+def rail(P): # 柱子頭上有貓耳朵,中間拉兩條繩子
+    n = len(P)
+    for i, (x, z) in enumerate(P):
+        cyl(x, LY + .38, z, .055, .78, 'wood', v=16, bev=.015); ball(x, LY + .84, z, .1, R5[i % 5]); [cyl(x + (s * .055 if P[0][1] == P[-1][1] else 0), LY + .94, z + (0 if P[0][1] == P[-1][1] else s * .055), .035, .09, R5[i % 5], r2=.004, v=10, bev=0) for s in (-1, 1)]
+        if i < n - 1:
+            for h, d in ((.62, .05), (.32, .05)): rope([(x + (P[i + 1][0] - x) * t, LY + h - d * math.sin(math.pi * t), z + (P[i + 1][1] - z) * t) for t in [k / 8 for k in range(9)]], .028, 'sisal')
+rail([(X1 - .1, LA + .08), (8.2, LA + .08), (LX + .08, LA + .08)]); rail([(LX + .08, LA + .08), (LX + .08, 1.08)]); rail([(LX + .08, 2.12), (LX + .08, 3.1), (LX + .08, 4.0), (LX + .08, 4.86)]); rail([(LX + .08, 6.0), (LX + .08, 7.1), (LX + .08, 8.2), (LX + .08, 9.25)])
+box(6.72, LY - .02, 1.6, .86, .09, .8, 'rb1', bev=.04); box(6.72, LY + .035, 1.6, .7, .03, .22, 'cream', bev=.01) # 跳板
+N = 8 # 樓梯:從前面往後面走上去
+for i in range(N): t = (i + .5) / N; box(6.55, LY * (i + 1) / N - .06, 8.75 - 3.25 * t, .84, .11, .5, 'wood', bev=.03); box(6.55, LY * (i + 1) / N + .005, 8.75 - 3.25 * t, .56, .035, .36, R5[i % 5], bev=.012)
+for s in (-1, 1): rope([(6.55 + s * .43, .06, 8.98), (6.55 + s * .43, LY - .22, 5.52)], .075, 'wood')
+rope([(6.12, .75, 8.75), (6.12, LY + .6, 5.5)], .045, 'sisal'); [rope([(6.12, LY * k - .05, 8.75 - 3.25 * k), (6.12, LY * k + .68, 8.75 - 3.25 * k)], .04, 'wood') for k in (.02, .34, .67, 1)]
+for k, y, m in ((1, .02, 'rug2'), (.86, .028, 'rug4'), (.62, .034, 'rug')): o = cyl(0, 0, 0, 1.0 * k, y, m, 'a', v=70, bev=0); o.location = B(8.2, LY + y / 2, 3.3); o.scale = (.98, 1.5, 1)
+cushion(8.62, LY + .16, .75, 1.2, .3, 1.2, 'rb3', 1, r=.14, bulge=.03, n=16, seed=3, pipe=False)
+tx, tz = 8.32, 8.25 # 小帳篷:四根棍子、兩片布,前面開口
+for s in (-1, 1):
+    rope([(tx + s * .92, LY, tz - .85), (tx - s * .16, LY + 2.25, tz - .05)], .045, 'wood'); rope([(tx + s * .92, LY, tz + .85), (tx - s * .16, LY + 2.25, tz + .12)], .045, 'wood')
+    grid(lambda u, v, s=s: (tx + s * (.95 * (1 - v) + .03), LY + .02 + 1.95 * v, tz + (-.9 + 1.8 * u) * (1 - v * .92)), 10, 12, 'cream', 'b'); grid(lambda u, v, s=s: (tx + s * (.95 * (1 - v) * (1 - .58 * u * (1 - v) ** .5) + .02), LY + .02 + 1.95 * v, tz - .92 * (1 - v * .92) - .02), 10, 12, 'rb5', 'b')
+grid(lambda u, v: (tx + (-.95 + 1.9 * u) * (1 - v), LY + .02 + 1.95 * v, tz + .9 * (1 - v * .92)), 10, 12, 'cream', 'b'); cushion(tx, LY + .1, tz + .05, 1.35, .16, 1.3, 'pink', 1, r=.08, bulge=.02, n=12, seed=8, pipe=False)
+for s in (-1, 1): [grid(lambda u, v, s=s, k=k: (tx + s * (.95 * (1 - k) + .035 * u) + s * .05, LY + .02 + 1.95 * k + (u - .5) * .3 * (1 - v) * .9, tz - .92 * (1 - k * .92) - .05 - .22 * v), 4, 4, R5[int(k * 5) % 5], 'b') for k in (.25, .45, .65)]
+box(9.16, LY + .5, 4.75, .42, 1.0, 1.5, 'cream', bev=.04); [box(8.99, LY + .27 + .47 * j, 4.75, .12, .38, 1.34, 'soil', bev=.01) for j in (0, 1)] # 小書櫃
+for j in range(2):
+    z = 4.14
+    while z < 5.3: w = random.uniform(.07, .13); h = random.uniform(.24, .34); box(8.98, LY + .09 + .47 * j + h / 2, z + w / 2, .2, h, w * .9, random.choice(R5 + ['cream']), bev=.01); z += w + random.choice((0, 0, .01, .12))
+plant(9.12, LY + 1.0, 4.4, .42, 8, 'leaf2', 'pot'); ball(9.12, LY + 1.17, 5.15, .17, 'k2'); [cyl(9.12, LY + 1.35, 5.15 + s * .1, .05, .1, 'k2', r2=.005, v=10, bev=0) for s in (-1, 1)]; plant(9.0, LY, 6.35, .62, 9, 'leaf', 'k3')
+string((LX - .06, LY - .3, LA), (LX - .06, LY - .3, 5.4), .16, 11, bulb); string((LX - .06, LY - .3, 6.1), (LX - .06, LY - .3, 9.3), .16, 6, bulb)
 # ---- 六幅貓畫(cat_art3.webp,由 cat_playroom_art.py 裁好):side r 右牆、l 左牆、f 前牆;s 是沿著牆的位置
 def pic(i, side, s, y, w, m='wood'):
     n = -1 if side != 'l' else 1; c = {'r': X1, 'l': X0, 'f': Z1}[side]
     for dp, k, q in ((.07, 0, m), (.12, .16, 'cream'), (.135, .34, f'pic{i}')):
         d = .1 if not k else .03; e = w - k; o = box(s, y, c + n * dp, e, e, d, q, bev=0 if k else .02) if side == 'f' else box(c + n * dp, y, s, d, e, e, q, bev=0 if k else .02)
         if q[:3] == 'pic': duv(o, lambda v, _, e=e: ({'r': .5 - v.y / e, 'l': .5 + v.y / e, 'f': .5 - v.x / e}[side], v.z / e + .5))
-pic(6, 'r', .35, 4.75, 2.3); pic(1, 'r', 2.55, 5.45, 1.5, 'rb5'); pic(5, 'r', 2.55, 3.8, 1.5, 'rb1'); pic(2, 'l', 7.85, 4.5, 1.9, 'rb3'); pic(4, 'f', -2.4, 4.4, 2.2); pic(3, 'f', .3, 4.4, 2.2, 'rb4')
+pic(6, 'r', 1.5, 5.95, 2.1); pic(1, 'r', 3.45, 6.15, 1.4, 'rb5'); pic(5, 'r', 5.1, 6.05, 1.4, 'rb1'); pic(2, 'l', 7.85, 4.5, 1.9, 'rb3'); pic(4, 'f', -2.4, 4.4, 2.2); pic(3, 'f', .3, 4.4, 2.2, 'rb4')
 exec(cut('# ---- 匯出').split('at = Image.new')[0].replace("'cat_room.bin'", "'cat_playroom.bin'").replace("ART = {'art1': (0, 256, 376), 'art2': (256, 300, 196), 'art3': (556, 240, 340)}", "ART = {f'pic{i + 1}': (384 * i, 384, 384) for i in range(6)}").replace('/ 796', '/ 2304').replace('/ 376', '/ 384').replace("k = mn if mn.startswith('rug') else 0; k = 'rug' if k else k", "k = 'rug' if mn.startswith('rug') else 'wall' if mn == 'wall' or o in GROUPS['c'] and mn[:2] in ('mu', 'rb', 'su', 'cr') else 0"))
