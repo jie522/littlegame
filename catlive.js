@@ -14,14 +14,14 @@ export function makeLive(url, h, cb) {
   const put = (p, v, keep) => fetch(at(p) + '&x-http-method-override=PUT', { method: 'POST', body: JSON.stringify(v), headers: { 'content-type': 'text/plain' }, keepalive: !!keep, signal: AbortSignal.timeout(6000) });
   const J = s => { try { return JSON.parse(s); } catch (e) { return null; } }, api = { err: '', maxE: 0 };
   const peer = (id, v, first) => { if (id === h.id) return; if (!v) delete peers[id]; else if (!first || Math.abs(Date.now() - v) < 12000) { const n = !peers[id]; peers[id] = performance.now(); if (n) beat(); } };
-  const state = (s, first) => { const k = typeof s === 'string' ? J(s) : null; if (!k || !k.i) return; api.maxE = Math.max(api.maxE, k.e || 0); if (first || k.i === h.id) return; peers[k.i] = performance.now(); cb(k); };
+  const state = (s, first) => { const k = typeof s === 'string' ? J(s) : null; const id = k && (k.i || k.u); if (!id) return; api.maxE = Math.max(api.maxE, k.e || 0); if (first || id === h.id) return; peers[id] = performance.now(); cb(k); };
   const got = first => e => { const m = J(e.data); if (!m) return; const { path, data } = m; if (path === '/') { if (!data) return; const one = first && !t0; t0 = 1; if (data.s) state(data.s, one); for (const k in data.p || {}) peer(k, data.p[k], one); } else if (path === '/s') state(data); else if (path === '/p') { for (const k in data || {}) peer(k, data[k]); } else if (path.startsWith('/p/')) peer(path.slice(3), data); };
   const beat = async () => { if (off) return; clearTimeout(bt); bt = setTimeout(beat, 6000); try { const r = await put('/p/' + h.id, Date.now()); api.err = r.status === 401 || r.status === 403 ? 'rule' : r.ok ? '' : 'net'; if (r.ok && !es && !off) open(); if (api.err === 'rule') { clearTimeout(bt); bt = setTimeout(beat, 60000); } } catch (e) { api.err = 'net'; } };
   const open = () => { if (typeof EventSource === 'undefined') return; es = new EventSource(`${url}/live/${h.code}.json`); t0 = 0; es.addEventListener('put', got(true)); es.addEventListener('patch', got(false)); es.onerror = () => { t0 = 0; if (es && es.readyState === 2) es = null; }; es.addEventListener('cancel', () => { es?.close(); es = null; }); };
   beat();
   return Object.defineProperties(api, Object.getOwnPropertyDescriptors({
-    get on() { const t = performance.now(); return Object.keys(peers).filter(k => t - peers[k] < 15000); }, get busy() { return busy; },
-    async send(o) { if (busy || off) return; busy = true; const s = JSON.stringify(o); if (s.length > 7800) { busy = false; return; } api.maxE = Math.max(api.maxE, o.e); try { const r = await put('/s', s); if (r.status === 401 || r.status === 403) api.err = 'rule'; } catch (e) { /* 掉一格沒關係,下一格會補上 */ } busy = false; },
+    get on() { const t = performance.now(); return Object.keys(peers).filter(k => t - peers[k] < 15000); }, get busy() { return busy; }, get ids() { return api.on; },
+    async send(o) { if (busy || off) return; busy = true; const s = JSON.stringify(o); if (s.length > 7800) { busy = false; return; } api.maxE = Math.max(api.maxE, o.e || 0); try { const r = await put('/s', s); if (r.status === 401 || r.status === 403) api.err = 'rule'; } catch (e) { /* 掉一格沒關係,下一格會補上 */ } busy = false; },
     close(last) { if (off) return; off = true; clearTimeout(bt); es?.close(); es = null; if (last && Object.keys(peers).length) put('/s', JSON.stringify(last), true).catch(() => {}); if (api.err !== 'rule') put('/p/' + h.id, 0, true).catch(() => {}); },
   }));
 }

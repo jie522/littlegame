@@ -3,7 +3,7 @@
    每次同步都是三方合併:上次同步的樣子(base)、這支手機、雲端;兩邊同時做的事都會留下來。 */
 import { need } from './catlife_core.js';
 
-export const LOCAL = ['light', 'q', 'vo', 'ph']; // 每支手機自己的設定,照片也不上傳
+export const LOCAL = ['light', 'q', 'vo', 'ph', 'rm']; // 每支手機自己的設定,照片也不上傳
 const MAXD = ['food', 'water', 'clean', 'energy', 'mood', 'bowlF', 'bowlW', 'sp', 'grow'], SUM = ['fish'], obj = v => v && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v), cl = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const total = (l, e) => { let t = e || 0; for (let i = 1; i < l; i++) t += need(i); return t; }, unTotal = t => { let lv = 1; while (lv < 10 && t >= need(lv)) t -= need(lv++); return [lv, Math.min(t, need(10))]; };
@@ -21,6 +21,7 @@ function one(b, l, r) {
     else if (k === 'own') o[k] = [...new Set([...(y || []), ...(x || [])])]; else if (k === 'bk' || k === 'gf' || k === 'tr') o[k] = count(B[k], x, y); else if (k === 'day') o[k] = day(B[k], x, y);
     else if (k !== 'lv' && k !== 'exp') { const v = plain(B[k], x, y); if (v !== undefined) o[k] = v; }
   }
+  if (num(l.atT) && num(r.atT)) { const q = l.atT > r.atT ? l : r; o.at = q.at; o.atT = q.atT; } // 貓在哪個房間:看誰最後看到
   if (num(l.lv) && num(r.lv)) { const t = total(r.lv, r.exp) + total(l.lv, l.exp) - (num(B.lv) ? total(B.lv, B.exp) : total(l.lv, l.exp)); [o.lv, o.exp] = unTotal(Math.max(0, t)); o.exp = r3(o.exp); }
   return o;
 }

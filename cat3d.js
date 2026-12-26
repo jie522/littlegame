@@ -352,8 +352,13 @@ export async function loadRoom(base, kind = 0) { // kind:0 房間、1 客廳、2
         box(H, 1.84, 1.5, 0.18, c2, 1.15, 1.15, 0, 244); box(H, 1.84, 2.6, 0.18, c2, 1.15, 3.55, 0, 244); const pm = toon('#fdf5e8', { id: 246 }); for (const e of [-1, 1]) for (const [a, b, r] of [[0, 3.35, 0.36], [-0.44, 3.78, 0.15], [-0.16, 4.02, 0.16], [0.16, 4.02, 0.16], [0.44, 3.78, 0.15]]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05, 36).rotateX(Math.PI / 2), pm); if (r > 0.3) q.scale.set(1.15, 0.9, 1); q.position.set(1.15 + a, b, e * 0.1); H.add(q); }
         const mt = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.05, 60), toon('#e9a08f', { id: 247 })); mt.scale.z = 0.62; mt.position.set(x, 0.025, 8.45); F.add(mt); const mi = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.056, 60), toon('#fdf0dc', { id: 248 })); mi.scale.z = 0.58; mi.position.set(x, 0.028, 8.45); F.add(mi);
       } else [[0.63, 3.9], [1.67, 3.9], [0.63, 1.5], [1.67, 1.5]].forEach(([a, y]) => box(H, 0.8, 1.9, 0.18, c2, a, y, 0, 244));
+      { // 貓門:門板下面的小洞,貓自己推開小門進出
+        const fr = pl ? '#fdf0dc' : '#8f6647', fl = [-1, 1].map(e => { const q = new THREE.Group(); q.position.set(1.15, 1.32, e * 0.125); H.add(q); return q; }); box(H, 1.3, 1.5, 0.2, fr, 1.15, 0.78, 0, 249); box(H, 1.04, 1.24, 0.215, '#3a2a24', 1.15, 0.7, 0, 250); fl.forEach(q => box(q, 1.02, 1.22, 0.05, pl ? '#e9a08f' : '#d9ad7c', 0, -0.62, 0, 251)); LF[x].fl = fl;
+        const pw = toon(pl ? '#fdf5e8' : '#8f6647', { id: 252 }); for (const e of [0, 1]) for (const [a, b, r] of [[0, -0.72, 0.15], [-0.18, -0.52, 0.065], [-0.065, -0.42, 0.07], [0.065, -0.42, 0.07], [0.18, -0.52, 0.065]]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.02, 24).rotateX(Math.PI / 2), pw); q.position.set(a, b, e ? 0.025 : -0.025); fl[e].add(q); }
+      }
       for (const q of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), toon('#e8c06a', { id: 245 })); k.position.set(2.1, 2.6, q * 0.16); H.add(k); }
     } g.add(F);
+    g.flap = (x, v) => { const q = LF[x]; if (q) q.fl.forEach(k => { k.rotation.x = v; }); }; // 貓門推開多少
     // a:門開多少 0–1;sd:門是從哪一邊推開的;other:這個房間現在是門外的那一間(整間轉半圈接在門後);x:哪一扇門
     g.portal = (a, sd, other, x) => { for (const k in LF) { const { D, H } = LF[k], on = +k === x, v = on ? a : 0; D.visible = !(other && on); D.position.z = v > 0 ? 9.45 : 9.4; D.rotation.y = on && sd ? Math.PI : 0; H.rotation.y = -1.85 * v * v * (3 - 2 * v); } g.rotation.y = other ? Math.PI : 0; g.position.set(other ? 2 * x : 0, 0, other ? 18.9 : 0); FL.value = other ? -1 : 1; FX.value = 2 * (x || 0); };
   }
