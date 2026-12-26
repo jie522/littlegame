@@ -3,7 +3,7 @@ import * as K from '../catlife_core.js'; import { merge, pack, cleanCode, newCod
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('✗', m); } }, cp = o => JSON.parse(JSON.stringify(o));
 const SH = ['bowlF', 'bowlW', 'fish', 'deco', 'own']; const m0 = K.adopt('麻糬', 'orange', Date.now(), () => 0.5); m0.food = 40; m0.fish = 10; m0.deco = { wall: 'cream' }; m0.ph = ['x']; const b = pack([m0], SH);
 const t = f => { const a = cp(b), c = cp(b); f(a, c); return merge(b, a, c); }; let r;
-ok(!('ph' in b.c[0]) && !('ph' in b.s) && !('light' in b.c[0]), '照片或手機設定被上傳');
+ok(!('ph' in b.c[0]) && !('ph' in b.s) && !('q' in b.s), '照片或手機設定被上傳');
 r = t((a, c) => { a.c[0].food = 39; c.c[0].food = 38.5; }); ok(r.c[0].food === 38.5, '兩邊一起餓,扣了兩次');
 r = t((a, c) => { a.s.bowlF = 100; c.s.bowlF = 100; }); ok(r.s.bowlF === 100, '兩邊都餵');
 r = t((a, c) => { a.c[0].food = 35; c.c[0].food = 80; }); ok(r.c[0].food === 75, '一餓一飽');

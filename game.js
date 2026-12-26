@@ -91,18 +91,31 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.1.24';
+const APP_VERSION = '2027.1.25';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
-let actx = null;
+let actx = null, iosEl = null;
+// iPhone 側邊的靜音鍵會連網頁的聲音一起關掉:告訴系統這是「播放」的聲音就不受影響;遊戲裡按靜音時改回預設,不打斷別的音樂
+function soundMode() {
+  try {
+    if (navigator.audioSession) { navigator.audioSession.type = S.muted ? 'auto' : 'playback'; return; }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return; // 舊的 iOS:放一段無聲的音檔,效果一樣
+    if (S.muted) { if (iosEl) iosEl.pause(); return; }
+    if (!iosEl) { const n = 8000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); }; w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); iosEl = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); iosEl.loop = true; iosEl.setAttribute('playsinline', ''); }
+    if (iosEl.paused) iosEl.play().catch(() => {});
+  } catch (e) { /* 不支援就照原本的 */ }
+}
 function unlockAudio() {
   try {
+    soundMode();
+    if (actx && actx.state === 'closed') actx = null;
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state !== 'running') actx.resume().catch(() => {}); // 接電話、切到別的 App 回來會變成 interrupted
   } catch (e) { actx = null; }
 }
-document.addEventListener('pointerdown', unlockAudio, { passive: true });
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(k => document.addEventListener(k, unlockAudio, { passive: true, capture: true })); // iPhone 只認手指放開的那一下
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (iosEl) iosEl.pause(); } else if (actx) unlockAudio(); });
 function beep(freq, dur = 0.12, type = 'sine', vol = 0.15, when = 0) {
   if (S.muted || !actx) return;
   try {
@@ -705,7 +718,7 @@ function home() {
   $('#ideas', h)?.addEventListener('click', () => { saveName(); SFX.tap(); ideasView(); });
   $('#mute', h).addEventListener('click', e => {
     S.muted = !S.muted;
-    store.set('muted', S.muted);
+    store.set('muted', S.muted); soundMode();
     e.currentTarget.innerHTML = gl(S.muted ? 'mute' : 'sound');
   });
 }

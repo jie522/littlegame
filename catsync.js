@@ -3,7 +3,7 @@
    每次同步都是三方合併:上次同步的樣子(base)、這支手機、雲端;兩邊同時做的事都會留下來。 */
 import { need } from './catlife_core.js';
 
-export const LOCAL = ['light', 'q', 'vo', 'ph', 'rm']; // 每支手機自己的設定,照片也不上傳
+export const LOCAL = ['q', 'vo', 'ph', 'rm']; // 每支手機自己的設定,照片也不上傳
 const MAXD = ['food', 'water', 'clean', 'energy', 'mood', 'bowlF', 'bowlW', 'sp', 'grow'], SUM = ['fish'], obj = v => v && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v), cl = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const total = (l, e) => { let t = e || 0; for (let i = 1; i < l; i++) t += need(i); return t; }, unTotal = t => { let lv = 1; while (lv < 10 && t >= need(lv)) t -= need(lv++); return [lv, Math.min(t, need(10))]; };
