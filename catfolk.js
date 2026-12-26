@@ -155,7 +155,7 @@ export function makeCrew(C) {
       else { s.tx = v[1]; s.tz = v[2]; s.ty = v[3]; s.pose = POSE[v[4]] || 'stand'; s.seat = v[5] / BIG[q.k]; s.hand = v[6] ? (s.hand || V3()).set(v[7], v[8], v[9]) : null; if (!f.root.visible) { s.new = 1; f.root.visible = true; if (q.in === 1) { if (q.from >= 0) { s.x = C.door(C.rm(), q.from); s.z = 9.2; s.yaw = PI; s.new = 0; } C.say(q.from >= 0 ? `${q.n}過來了` : `${q.n}也在這裡`); } s.joy = 2.6; q.in = 0; } }
       const d = Math.hypot(s.tx - s.x, s.tz - s.z); q.sl = d > 0.8 && d >= (q.d0 ?? 99) - dt * 0.5 ? (q.sl || 0) + dt : 0; q.d0 = d; // 卡住就直接穿過去
       s.look = s.joy > 0 || LIT.time.value % 13 < 3.5 ? C.cam.position : cat && (s.pose !== 'stand' || Math.hypot(cat.x - s.x, cat.z - s.z) < 3) ? T.set(cat.x, cat.y + 0.6, cat.z) : null;
-      f.step(dt, q.sl > 1 ? null : (x, z) => C.walk.free(x, z, id)); f.head(q.s.position); q.s.position.y += 0.98 * BIG[q.k]; const near = f.root.position.distanceTo(C.cam.position); q.s.visible = near > 2.2; q.s.scale.set(1.15, 0.2875, 1).multiplyScalar(Math.min(1.6, 0.5 + near * 0.08));
+      f.step(dt, q.sl > 1 ? null : (x, z) => C.walk.free(x, z, id)); f.head(q.s.position); q.s.position.y += 0.98 * BIG[q.k]; const near = f.root.position.distanceTo(C.cam.position); q.s.visible = C.walk.on && near > 2.2; q.s.scale.set(1.15, 0.2875, 1).multiplyScalar(Math.min(1.6, 0.5 + near * 0.08));
       if (Math.hypot(C.cam.position.x - s.x, C.cam.position.z - s.z) < 0.85) f.root.visible = false, q.hid = 1; else if (q.hid) { q.hid = 0; f.root.visible = true; }
     });
   }
