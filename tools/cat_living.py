@@ -63,8 +63,8 @@ TH = [(sx - 1.25, .75), (sx - 1.23, 1.2), (sx - 1.16, 1.58), (sx - .85, 1.70), (
 def thr(u, v): k = min(len(TH) - 1.001, v * (len(TH) - 1)); i = int(k); f = k - i; a, b = TH[i], TH[i + 1]; w = math.sin(u * 19) * .018 * (1.4 - v); return (a[0] + (b[0] - a[0]) * f - w, a[1] + (b[1] - a[1]) * f + abs(w) * .5, sz + .15 + 1.25 * u + .03 * math.sin(v * 5))
 grid(thr, 40, 30, 'throw', 'b')
 for i in range(20): z = sz + .17 + i * 1.21 / 19; tube([B(sx - 1.26, .76, z), B(sx - 1.28, .6, z + random.uniform(-.02, .02))], .012, 'throw', cyc=False)
-# ---- 沙發上面的兩幅畫、一片小層板
-for z, y, w, h, a in ((.1, 5.45, 2.0, 1.5, 'art2'), (2.75, 5.45, 1.3, 1.7, 'art1')): box(X1 - .07, y, z, .1, h, w, 'frame', bev=.015); box(X1 - .12, y, z, .03, h - .14, w - .14, 'cream', bev=0); duv(box(X1 - .135, y, z, .03, h - .5, w - .5, a, bev=0), lambda v, c, w=w - .5, h=h - .5: (.5 - v.y / w, v.z / h + .5))
+# ---- 沙發上面的大畫(三隻貓)
+for z, y, w, h, a in ((1.3, 5.6, 2.75, 1.97, 'art2'),): box(X1 - .07, y, z, .1, h, w, 'frame', bev=.015); box(X1 - .12, y, z, .03, h - .14, w - .14, 'cream', bev=0); duv(box(X1 - .135, y, z, .03, h - .5, w - .5, a, bev=0), lambda v, c, w=w - .5, h=h - .5: (.5 - v.y / w, v.z / h + .5))
 # ---- 三腳落地燈、大盆栽、懶骨頭
 lx, lz = 6.0, -1.4
 for i in range(3): a = i * 2.094 + .5; tube([B(lx + .55 * math.cos(a), .02, lz + .55 * math.sin(a)), B(lx + .06 * math.cos(a), 4.7, lz + .06 * math.sin(a))], .045, 'wood', cyc=False)

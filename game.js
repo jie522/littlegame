@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.1.13';
+const APP_VERSION = '2027.1.14';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -160,6 +160,7 @@ const buzzOther = () => buzz(10); // 換成對方了:更輕的一下(只是提�
 const UI_ICON = ['robot', 'mount', 'house', 'trophy', 'star', 'medal1', 'medal2', 'medal3', 'rosette', 'dice', 'glass', 'watch', 'popper', 'tier0', 'tier1', 'tier2', 'tier3', 'tier4', 'tier5', 'tier6', 'bus', 'crown', 'replay', 'scroll'];
 const ui = n => { const k = UI_ICON.indexOf(n); return `<i class="ui" style="--ix:${k % 6};--iy:${Math.floor(k / 6)}"></i>`; };
 const GLYPH = {
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.7.6 1.100 1.300 1.100 2.200h5c0-.9.4-1.600 1.100-2.200A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   back: '<path d="M15 4.5 7.5 12l7.5 7.5"/>', next: '<path d="M9 4.5 16.5 12 9 19.5"/>', down: '<path d="M4.5 9 12 16.5 19.5 9"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', pen: '<path d="M5 19l1-4L16.5 4.5l3 3L9 18z"/>',
   share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20h14v-7.5"/>', play: '<path d="M7.5 5v14L19 12z" fill="currentColor"/>',
@@ -668,6 +669,7 @@ function home() {
         <input class="field" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="輸入房號" value="${esc(roomParam)}">
         <button class="btn blue" id="join">加入</button>
       </div>
+      ${CLOUD_URL ? `<button class="hidea" id="ideas">${gl('bulb')}遊戲建議・留言給我們</button>` : ''}
       <p class="tip">2~4 人各用自己的手機,建議連同一個 Wi-Fi・v${APP_VERSION}</p>
     </div>`;
   app.appendChild(h);
@@ -700,6 +702,7 @@ function home() {
   $('#join', h).addEventListener('click', () => { saveName(); joinRoom(codeIn.value); });
   codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') { saveName(); joinRoom(codeIn.value); } });
   $('#stats', h).addEventListener('click', () => statsView());
+  $('#ideas', h)?.addEventListener('click', () => { saveName(); SFX.tap(); ideasView(); });
   $('#mute', h).addEventListener('click', e => {
     S.muted = !S.muted;
     store.set('muted', S.muted);
@@ -1131,7 +1134,7 @@ function statsView() {
 
 /* ---------- 雲端戰績(選用):把每位玩家的戰績存到 Firebase Realtime Database,任何人都能反查 ----------
    用法:建立一個 Realtime Database,把網址貼到 CLOUD_URL(例如 'https://xxx-default-rtdb.firebaseio.com'),
-   規則用 tools/firebase_rules.json(players 是戰績、homes 是貓咪的一起養)。CLOUD_URL 空白時整個功能隱藏,遊戲照常運作。 */
+   規則用 tools/firebase_rules.json(players 是戰績、homes 是貓咪的一起養、ideas 是遊戲建議)。CLOUD_URL 空白時整個功能隱藏,遊戲照常運作。 */
 const CLOUD_URL = 'https://little-game-d8f72-default-rtdb.asia-southeast1.firebasedatabase.app';
 const myPid = () => { let id = store.get('pid', ''); if (!id) { id = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); store.set('pid', id); } return id; };
 function cloudSync() {
@@ -1139,6 +1142,43 @@ function cloudSync() {
   const st = getStats(), tot = statsTotal(st);
   const body = { name: myName() || CHARS[myChar()].name, ch: myChar(), t: Date.now(), p: tot.p, w: tot.w, d: tot.d, best: st.best, g: st.g, log: st.log.slice(0, 20) };
   fetch(CLOUD_URL + '/players/' + myPid() + '.json', { method: 'PUT', body: JSON.stringify(body), keepalive: true }).catch(() => { /* 離線就算了,下一場會再同步 */ });
+}
+/* 遊戲建議:公開的留言板。規則只准新增,不准改或刪別人的;要刪就到 Firebase 主控台的 ideas 底下刪 */
+const IDEA_G = ['貓咪日常', '其他遊戲', '想要新遊戲', '回報問題'];
+async function ideasView() {
+  resetView(); app.innerHTML = '';
+  const d = el('div', 'screen stats ideas'), url = CLOUD_URL + '/ideas'; let g = store.get('ideaG', 0), list = null, err = '', sending = false;
+  d.innerHTML = `${ribbon('遊戲建議', 'gold')}
+    <div class="ibox"><div class="ichip">${IDEA_G.map((n, i) => `<button data-i="${i}" class="${i === g ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <textarea maxlength="200" rows="3" placeholder="想加什麼、哪裡怪怪的,都可以寫" aria-label="建議內容">${esc(store.get('ideaT', ''))}</textarea>
+      <div class="isend"><small></small><button class="btn green">送出留言</button></div></div>
+    <p class="snote">大家都看得到,請不要寫電話、地址</p>
+    <div class="ilist"><p class="lempty">讀取中…</p></div>
+    <div class="sbtns"><button class="btn big blue back"><span class="bi">${gl('back')}</span><span class="bt">回首頁</span></button></div>`;
+  app.appendChild(d);
+  const tx = $('textarea', d), cnt = $('.isend small', d), box = $('.ilist', d), send = $('.isend .btn', d), me = myPid();
+  const count = () => { cnt.textContent = `${tx.value.length}/200`; store.set('ideaT', tx.value); }; count(); tx.addEventListener('input', count);
+  const why = r => (r.status === 401 || r.status === 403 ? '留言板還沒開通,要先更新 Firebase 的規則' : '連不上雲端,晚點再試試');
+  const draw = () => {
+    if (!list) { box.innerHTML = `<p class="lempty">${err}</p>`; return; }
+    box.innerHTML = list.map(x => { const v = Object.keys(x.v || {}), t = new Date(x.t); return `<div class="irow"><div class="ihead"><b>${esc(x.n)}</b><i>${IDEA_G[x.g] || IDEA_G[1]}</i><small>${t.getMonth() + 1}/${t.getDate()}</small></div><p>${esc(x.x)}</p><button class="ilike ${v.includes(me) ? 'on' : ''}" data-id="${esc(x.id)}">+1 我也想要${v.length ? `・${v.length}` : ''}</button></div>`; }).join('') || '<p class="lempty">還沒有留言,來寫第一個吧!</p>';
+  };
+  const load = async () => {
+    try { const r = await fetch(url + '.json?orderBy=%22%24key%22&limitToLast=80'); if (r.ok) list = Object.entries(await r.json() || {}).map(([id, x]) => ({ ...x, id })).sort((a, b) => b.t - a.t); else { list = null; err = why(r); } } catch (e) { list = null; err = '連不上雲端,晚點再試試'; }
+    if (d.isConnected) draw();
+  };
+  $('.ichip', d).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; g = +b.dataset.i; store.set('ideaG', g); $$('.ichip button', d).forEach(q => q.classList.toggle('on', q === b)); SFX.tap(); });
+  send.addEventListener('click', async () => {
+    const x = tx.value.trim(); if (sending) return; if (x.length < 2) return toast('先寫一點內容再送出'); if (Date.now() - store.get('ideaL', 0) < 20000) return toast('剛剛才送出一則,等一下再寫');
+    sending = true; send.disabled = true; const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6).padEnd(4, '0'); let bad = '';
+    try { const r = await fetch(`${url}/${id}.json`, { method: 'PUT', body: JSON.stringify({ n: (myName() || CHARS[myChar()].name).slice(0, 8), x, g, t: { '.sv': 'timestamp' } }) }); if (!r.ok) bad = why(r); } catch (e) { bad = '連不上雲端,留言先幫你留在這裡'; }
+    sending = false; send.disabled = false; if (bad) return toast(bad); store.set('ideaL', Date.now()); tx.value = ''; store.set('ideaT', ''); if (!d.isConnected) return; count(); SFX.good(); toast('收到你的建議了,謝謝!'); load();
+  });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('.ilike'); if (!b || b.disabled) return; const x = list.find(q => q.id === b.dataset.id), on = !(x.v || {})[me]; b.disabled = true; SFX.tap();
+    try { const r = await fetch(`${url}/${x.id}/v/${me}.json`, on ? { method: 'PUT', body: 'true' } : { method: 'DELETE' }); if (!r.ok) throw 0; x.v = { ...x.v }; if (on) x.v[me] = true; else delete x.v[me]; } catch (e) { toast('沒有送出去,晚點再試試'); } if (d.isConnected) draw();
+  });
+  $('.back', d).addEventListener('click', () => home()); load();
 }
 async function cloudView(pid) {
   resetView();

@@ -14,6 +14,19 @@
         "$other": { ".validate": false }
       }
     },
+    "ideas": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists() && $id.matches(/^[0-9a-z]{13}$/)",
+        ".validate": "newData.hasChildren(['n', 'x', 'g', 't'])",
+        "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8" },
+        "x": { ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 200" },
+        "g": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10" },
+        "t": { ".validate": "newData.val() == now" },
+        "v": { "$pid": { ".write": "data.parent().parent().child('t').exists() && $pid.matches(/^[0-9a-z]{4,12}$/)", ".validate": "newData.val() == true" } },
+        "$other": { ".validate": false }
+      }
+    },
     "live": {
       "$code": {
         ".read": "$code.matches(/^[A-HJ-NP-Z2-9]{10}$/)",
