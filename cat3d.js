@@ -139,10 +139,10 @@ export function toon(c, o = {}) {
       if (id < 254.) { c *= soft(dot(N, sunD) + .12, .42); vec3 q = abs(vO); c *= 1. + (texture2D(pnt, (N.y > .6 ? vO.xz : vO.xy + vO.z) * .6).g * 2. - 1.) * .9; } put(c, N, id); }` });
 }
 
-export function decal(canvas, id = 226) { // 有圖案的平面(春聯、燈謎…)
+export function decal(canvas, id = 226, lit = 0) { // 有圖案的平面(春聯、燈謎…)
   const t = new THREE.CanvasTexture(canvas); t.anisotropy = 4; return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...LIT, map: { value: t }, id: { value: id } },
     vertexShader: 'varying vec3 vN, vW; varying vec2 vU; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vU = uv; vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: OUT_GLSL + 'varying vec2 vU; uniform sampler2D map; uniform float id; void main(){ vec4 q = texture2D(map, vU); if (q.a < .5) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 c = q.rgb * (1. + (texture2D(pnt, vU * .7).g * 2. - 1.) * .8); put(c, N, id); }' });
+    fragmentShader: OUT_GLSL + 'varying vec2 vU; uniform sampler2D map; uniform float id; void main(){ vec4 q = texture2D(map, vU); if (q.a < .5) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 c = q.rgb * (1. + (texture2D(pnt, vU * .7).g * 2. - 1.) * .8);' + (lit ? 'c *= soft(dot(N, sunD) + .12, .42);' : '') + ' put(c, N, id); }' });
 }
 
 /* ---------- 貓 ---------- */
