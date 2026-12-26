@@ -277,6 +277,7 @@ const MODEL = (() => {
   };
 })();
 export const tvAt = (t = LIT.time.value) => V3(1.35 + 4.6 / 1.797 * 0.62 * Math.sin(t * 0.5), 2.98 + 2.56 * 0.22 * Math.sin(t * 0.83), -4.5); // 電視裡主角現在的位置
+export const EXIT = [1.45, 9.45, 1.4]; // 客廳往玄關的拉門:位置、半寬
 export const DOORS = [{ x: -1.7, r: [0, 1] }, { x: 4.6, r: [1, 2] }]; // 前面那面牆上的門:位置、通哪兩個房間
 export const ROOM = { night: LIT.nite, dusk: LIT.dusk, blobY: { value: 0 }, blob: { value: Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0.2, 0)) } };
 const texture = (u, f = t => t) => new Promise((ok, no) => new THREE.TextureLoader().load(u, t => { f(t); ok(t); }, undefined, no));
@@ -344,7 +345,8 @@ export async function loadRoom(base, kind = 0) { // kind:0 房間、1 客廳、2
   { // 前面的牆和大門:鏡頭轉過去才看得到
     // 每扇門留一個門洞,走動的時候可以打開(z = 9.45 是相鄰兩個房間共用的那一面)
     const F = g.front = new THREE.Group(), box = (p, w, h, d, c, x, y, z, id) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), c.isMaterial ? c : toon(c, { id })); q.position.set(x, y, z); p.add(q); return q; }, m = (...a) => box(F, ...a), wm = toon(PL.wall, { id: 240 }), xs = DOORS.filter(d => d.r.includes(kind)).map(d => d.x), LF = {};
-    const wall = (a, b) => { const q = m(b - a, 9.2, 0.04, wm, (a + b) / 2, 4.6, 9.43), l = a > -6 ? a + 0.2 : a, h = b < 9 ? b - 0.2 : b; m(h - l, 0.4, 0.1, PL.wain, (l + h) / 2, 0.2, 9.38, 241); return q; }; let at0 = -7; for (const x of xs) { g.fw = wall(at0, x - 1.15); at0 = x + 1.15; } wall(at0, 9.4);
+    const wall = (a, b) => { const q = m(b - a, 9.2, 0.04, wm, (a + b) / 2, 4.6, 9.43), l = a > -6 ? a + 0.2 : a, h = b < 9 ? b - 0.2 : b; m(h - l, 0.4, 0.1, PL.wain, (l + h) / 2, 0.2, 9.38, 241); return q; }; let at0 = -7; for (const [a, b] of [...xs.map(x => [x - 1.15, x + 1.15]), ...(kind === 1 ? [[EXIT[0] - EXIT[2], EXIT[0] + EXIT[2]]] : [])].sort((p, q) => p[0] - q[0])) { g.fw = wall(at0, a); at0 = b; } wall(at0, 9.4);
+    if (kind === 1) { m(EXIT[2] * 2, 3.9, 0.04, wm, EXIT[0], 7.25, 9.43); g.exw = m(EXIT[2] * 2, 5.3, 0.04, wm, EXIT[0], 2.65, 9.43); } // 玄關的門洞;玄關還沒載好以前先用牆擋著
     for (const x of xs) {
       m(2.3, 3.98, 0.04, wm, x, 7.21, 9.43); m(0.2, 5.42, 0.13, PL.wain, x - 1.25, 2.71, 9.385, 242); m(0.2, 5.42, 0.13, PL.wain, x + 1.25, 2.71, 9.385, 242); m(2.7, 0.2, 0.13, PL.wain, x, 5.32, 9.385, 242); m(2.3, 0.03, 0.12, PL.wain, x, 0.012, 9.45, 242);
       const D = new THREE.Group(), H = new THREE.Group(), pl = x > 0, c1 = pl ? '#a9c9b0' : '#b98a62', c2 = pl ? '#bcd8c0' : '#c79a72'; D.position.set(x, 0, 9.4); H.position.x = -1.15; D.add(H); F.add(D); box(H, 2.28, 5.18, 0.1, c1, 1.15, 2.62, 0, 243); LF[x] = { D, H };
