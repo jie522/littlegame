@@ -24,7 +24,7 @@ export function weather(t = Date.now(), sea = season(t)) {
   if (k === 0) return r < 0.86 ? 'sun' : 'cloud'; if (k === 1) return r < 0.72 ? 'cloud' : 'sun'; if (k === 2) return r < 0.66 ? 'rain' : 'cloud';
   if (k === 3) return m === 8 ? (r < 0.4 ? 'storm' : 'rain') : b > 3 && b < 7 ? (r < 0.7 ? 'storm' : 'rain') : r < 0.65 ? 'sun' : 'cloud'; return r < 0.62 ? 'snow' : 'cloud';
 }
-export const TASKS = { feed: ['餵牠吃飽一次', 1], water: ['讓牠喝水', 1], pet: ['摸摸牠 40 秒', 40], brush: ['梳毛 15 秒', 15], play: ['陪牠玩,抓到玩具 6 次', 6], photo: ['幫牠拍一張照片', 1], treat: ['給牠吃一個小魚乾', 1], talk: ['跟牠聊天 3 次', 3], trick: ['才藝表演成功 2 次', 2] };
+export const TASKS = { feed: ['餵牠吃飽一次', 1], water: ['讓牠喝水', 1], pet: ['摸摸牠 40 秒', 40], brush: ['梳毛 15 秒', 15], play: ['陪牠玩,抓到玩具 6 次', 6], photo: ['幫牠拍一張照片', 1], treat: ['給牠吃一個小魚乾', 1], talk: ['跟牠聊天 3 次', 3], trick: ['才藝表演成功 2 次', 2], park: ['到遊樂場玩完一局', 1] };
 const cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const dayKey = t => { const d = tw(t); return d.y * 10000 + (d.m + 1) * 100 + d.d; };
 export const need = lv => 50 + 45 * lv; // 從 lv 升到 lv + 1 要的親密度

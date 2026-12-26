@@ -1,0 +1,13 @@
+// 遊樂場和夢遊冒險的規則:node tools/cat_park_test.mjs
+import * as K from '../catlife_core.js'; import * as G from '../catpark_core.js'; import { merge, pack } from '../catsync.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('✗', m); } }, T = d => K.twT(2027, 0, 5 + d) + 36e6, cat = () => K.adopt('咪', 'orange', T(0), () => 0.3);
+{ const S = cat(); S.fish = 0; const g = G.PARK.cups.g, id = 'cups'; let d = 0; while (G.daily(T(d)) === id) d++;
+  ok(G.finish(S, id, 0, T(d)).fish === 0 && !S.pk.dy[id], '零分不該有獎勵'); ok(G.finish(S, id, g[1], T(d)).fish === 3, '兩顆新星 + 今天第一次'); ok(G.finish(S, id, g[1], T(d)).fish === 0, '同一天重複領'); ok(G.finish(S, id, g[2], T(d)).fish === 1, '補一顆星');
+  ok(G.finish(S, id, 1, T(d + 1)).n === 0 && S.pk.s[id] === 3 && S.pk.b[id] === g[2], '低分不能蓋掉紀錄'); let e = d + 1; while (G.daily(T(e)) !== id) e++; ok(G.finish(S, id, g[2], T(e)).fish === 4, '今日挑戰'); }
+{ const S = cat(); S.fish = 0; let m = 0; for (const id of G.IDS) if (G.finish(S, id, 999, T(0)).medal) m++; ok(G.total(S) === 15 && m === 1 && S.pk.ms === 3, '里程碑'); ok(!G.finish(S, 'cups', 999, T(1)).medal, '獎牌領兩次'); }
+{ const n = {}; for (let d = 0; d < 400; d++) n[G.daily(T(d))] = (n[G.daily(T(d))] || 0) + 1; ok(G.IDS.every(k => n[k] > 40), '今日挑戰不平均 ' + JSON.stringify(n)); }
+for (const w of G.WORLDS) for (const [t, L] of G.DREAM[w].e) { ok(t && L.length === 2, w + t); for (const c of L) ok(c.y && c.n && c.tr.every(k => K.TRAITS[k]), '個性寫錯:' + c.t); }
+for (const tr of Object.keys(K.TRAITS)) ok(G.WORLDS.some(w => G.DREAM[w].e.some(e => e[1].some(c => c.tr.includes(tr)))), tr + ' 沒有擅長的選項');
+{ const S = cat(), n = [0, 0, 0, 0]; let days = 0, cap = 0; for (let i = 0; i < 4000; i++) { const D = G.dreamStart(G.WORLDS[i % 4]); let r; do r = G.dreamPick(S, D, Math.random() * 2 | 0); while (!r.over); ok(D.hp >= 0 && D.i <= 5, '夢沒有結束'); const e = G.dreamEnd(S, D, T(i)); n[Math.max(0, e.lv)]++; if (e.cap) { cap++; days = i + 1; } } console.log('夢的結果(沒有/普通/少見/稀有)', n.map(v => (v / 40).toFixed(0) + '%').join(' '), `收集完要 ${days} 天`); ok(cap === 1 && n.every(v => v > 200), '夢的分布'); const D = { w: 'sea', e: [], i: 5, hp: 3, li: 9 }; ok(G.dreamEnd(S, D, T(9000)).fish > 0 && G.dreamEnd(S, D, T(9000)).again, '一天領兩次夢'); }
+{ const a0 = cat(), b = pack([a0], ['fish', 'pk']), a = JSON.parse(JSON.stringify(b)), c = JSON.parse(JSON.stringify(b)), A = { ...a.c[0], ...a.s }, C = { ...c.c[0], ...c.s }; G.finish(A, 'cups', 9, T(0)); G.finish(C, 'echo', 9, T(0)); a.s = { fish: A.fish, pk: A.pk }; c.s = { fish: C.fish, pk: C.pk }; const m = merge(b, a, c).s; ok(m.pk.s.cups === 3 && m.pk.s.echo === 3, '一起養:紀錄互相蓋掉'); }
+console.log(bad ? bad + ' 個錯' : '全部通過'); process.exit(bad ? 1 : 0);
