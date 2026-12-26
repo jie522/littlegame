@@ -1,0 +1,47 @@
+/* 貓咪日常:改善留言。按一下就拍下當時的畫面,可以圈起來、打字;存在這支手機(IndexedDB),
+   要給開發的人看的時候整理成圖片分享出去。不會自動上傳。 */
+const TAGS = ['破圖', '動作怪怪的', '聲音', '想要新功能', '其他'], MAX = 60, DOT = '・';
+const db = () => new Promise((ok, no) => { const r = indexedDB.open('catNotes', 1); r.onupgradeneeded = () => r.result.createObjectStore('n', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const run = async (mode, f) => { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('n', mode), q = f(t.objectStore('n')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); } };
+export const notes = { all: async () => (await run('readonly', s => s.getAll()) || []).sort((a, b) => b.t - a.t), put: n => run('readwrite', s => s.put(n)), del: id => run('readwrite', s => s.delete(id)) };
+const two = v => String(v).padStart(2, '0'), when = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+export const device = () => { const u = navigator.userAgent, i = u.match(/OS (\d+[_\d]*) like Mac/), a = u.match(/Android ([\d.]+)/); return `${i ? 'iOS ' + i[1].replace(/_/g, '.') : a ? 'Android ' + a[1] : '電腦'} ${innerWidth}×${innerHeight}@${Math.round((devicePixelRatio || 1) * 10) / 10}`; };
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const shrink = (s, w, h, m = 1100) => { const k = Math.min(1, m / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); return c; };
+function wrap(x, s, w) { const L = []; for (const p of String(s).split('\n')) { let l = ''; for (const c of p) { if (l && x.measureText(l + c).width > w) { L.push(l); l = ''; } l += c; } L.push(l); } return L; }
+
+/* 一則留言排成一張圖:照片在上、字在下,資料寫小小的 */
+export async function sheet(n) {
+  const W = 1080, P = 44, im = n.img ? await load(n.img) : null, c = document.createElement('canvas'), x = c.getContext('2d'), F = (s, b = 400) => `${b} ${s}px system-ui, sans-serif`, k = im ? Math.min((W - P * 2) / im.width, 1250 / im.height) : 0, ih = im ? Math.round(im.height * k) : 0;
+  x.font = F(42, 600); const A = wrap(x, n.text || '(沒有寫字)', W - P * 2); x.font = F(27); const B = wrap(x, n.ctx.join('\n'), W - P * 2); c.width = W; c.height = P + 62 + (im ? ih + 34 : 0) + A.length * 60 + 26 + B.length * 39 + P;
+  x.fillStyle = '#fffaf2'; x.fillRect(0, 0, W, c.height); x.textBaseline = 'top'; let y = P; x.fillStyle = '#c0683c'; x.font = F(34, 700); x.fillText(`${n.tag}${n.by ? DOT + n.by : ''}`, P, y); x.textAlign = 'right'; x.fillStyle = '#a08d7b'; x.font = F(28); x.fillText(when(n.t), W - P, y + 4); x.textAlign = 'left'; y += 62;
+  if (im) { const w = Math.round(im.width * k); x.drawImage(im, (W - w) / 2, y, w, ih); y += ih + 34; } x.fillStyle = '#4a3729'; x.font = F(42, 600); A.forEach(l => { x.fillText(l, P, y); y += 60; }); y += 26; x.fillStyle = '#927f6e'; x.font = F(27); B.forEach(l => { x.fillText(l, P, y); y += 39; });
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)); return new File([b], `cat-note-${n.id}.jpg`, { type: 'image/jpeg' });
+}
+
+/* C:card、shut、esc、toast、tap、shot()(現在的畫面)、ctx()(現在的狀況)、by() */
+export function makeNotes(C) {
+  const fail = e => { console.error(e); C.toast('這支手機沒辦法存留言,可能是無痕模式或空間不足'); };
+  function write() { // 新留言
+    const s = C.shot(), d = { id: Date.now().toString(36), t: Date.now(), by: C.by(), ctx: C.ctx(), tag: TAGS[0] }; let base = shrink(s, s.width, s.height), L = [], cur = null, pic = true;
+    const c = C.card(`<div class="cln"><h2>改善留言</h2><div class="clnp"><canvas></canvas></div><div class="clnt"><small>用手指圈出有問題的地方</small><button data-a="undo">復原</button><button data-a="pick">換照片</button><button data-a="none">不要圖</button></div><input type="file" accept="image/*" hidden><div class="clchip">${TAGS.map((t, i) => `<button class="${i ? '' : 'on'}">${t}</button>`).join('')}</div><textarea maxlength="400" rows="3" placeholder="發生什麼事?希望怎麼改?"></textarea><div class="clrow"><button class="btn blue cllist">看留言</button><button class="btn green clsave">存起來</button></div><p class="clnn">只存在這支手機,不會自動傳出去</p><button class="clre clok">關閉</button></div>`, 'tall'), cv = c.querySelector('canvas'), x = cv.getContext('2d'), Q = q => c.querySelector(q);
+    const paint = () => { cv.width = base.width; cv.height = base.height; x.drawImage(base, 0, 0); x.strokeStyle = '#e8372c'; x.lineWidth = Math.max(5, base.width / 90); x.lineCap = x.lineJoin = 'round'; for (const l of cur ? [...L, cur] : L) { x.beginPath(); l.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); if (l.length === 1) x.lineTo(l[0][0] + 0.1, l[0][1]); x.stroke(); } }; paint();
+    const at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * cv.width, (e.clientY - b.top) / b.height * cv.height]; }; let pid = -1;
+    cv.onpointerdown = e => { e.preventDefault(); if (pid >= 0) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) { /* 測試用的假事件 */ } cur = [at(e)]; paint(); }; cv.onpointermove = e => { if (cur && e.pointerId === pid) { cur.push(at(e)); paint(); } }; cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId !== pid) return; pid = -1; if (cur) L.push(cur); cur = null; paint(); };
+    const show = v => { pic = v; Q('.clnp').hidden = !v; Q('[data-a=none]').textContent = v ? '不要圖' : '放回圖'; Q('[data-a=undo]').hidden = !v; };
+    Q('.clnt').onclick = e => { const a = e.target.dataset.a; if (!a) return; C.tap(); if (a === 'undo') { L.pop(); paint(); } else if (a === 'none') show(!pic); else Q('input').click(); };
+    Q('input').onchange = async e => { const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f); try { const i = await load(u); base = shrink(i, i.naturalWidth, i.naturalHeight); L = []; show(true); paint(); } catch (_) { C.toast('這張圖打不開,換一張試試'); } URL.revokeObjectURL(u); };
+    Q('.clchip').onclick = e => { const b = e.target.closest('button'); if (!b) return; C.tap(); d.tag = b.textContent; Q('.clchip').querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b)); };
+    Q('.clsave').onclick = async e => { const b = e.currentTarget, text = Q('textarea').value.trim(); if (!text && !L.length) return C.toast('寫幾個字,或在圖上圈一下'); b.disabled = true; try { const old = await notes.all(); if (old.length >= MAX) { b.disabled = false; return C.toast('留言滿了,先整理掉一些舊的'); } await notes.put({ ...d, text, img: pic ? cv.toDataURL('image/jpeg', 0.82) : '' }); C.toast('存好了,謝謝你的留言'); list(); } catch (er) { b.disabled = false; fail(er); } };
+    Q('.cllist').onclick = () => { if ((Q('textarea').value.trim() || L.length) && !Q('.cllist').dataset.s) { Q('.cllist').dataset.s = 1; return C.toast('這則還沒存,再按一次就不存了'); } C.tap(); list(); };
+  }
+  async function list() { // 看留言、選幾則分享
+    let N; try { N = await notes.all(); } catch (e) { return fail(e); } const on = new Set(N.filter(n => !n.sent).slice(0, 10).map(n => n.id)), made = new Map(); let files = null, seq = 0;
+    const c = C.card(`<div class="cln"><h2>留言 ${N.length} 則</h2>${N.length ? '<p class="clnn">勾選要給的留言,分享出去或存成照片</p>' : '<p>還沒有留言。<br>玩到一半覺得怪怪的,按上面的留言按鈕就會拍下畫面。</p>'}<div class="clnl">${N.map(n => `<div data-id="${n.id}" class="${on.has(n.id) ? 'on' : ''}"><i></i>${n.img ? `<img src="${n.img}" alt="">` : ''}<span><b>${C.esc(n.tag)}${n.by ? DOT + C.esc(n.by) : ''}</b>${C.esc(n.text || '(只有圈圖)')}<small>${when(n.t)}${n.sent ? DOT + '分享過了' : ''}</small></span><button aria-label="刪除">刪除</button></div>`).join('')}</div>${N.length ? '<button class="btn green clgive" disabled>整理中…</button>' : ''}<button class="clre clok">關閉</button></div>`, 'tall'), G = c.querySelector('.clgive');
+    const prep = async () => { if (!G) return; const my = ++seq; files = null; G.disabled = true; G.textContent = on.size ? '整理中…' : '先勾選留言'; const F = []; for (const n of N) { if (!on.has(n.id)) continue; if (!made.has(n.id)) made.set(n.id, await sheet(n)); if (my !== seq) return; F.push(made.get(n.id)); } if (F.length) { files = F; G.disabled = false; G.textContent = `分享 ${F.length} 則`; } }; // 先做好圖:手機要求按下去馬上分享
+    c.querySelector('.clnl').onclick = async e => { const r = e.target.closest('[data-id]'); if (!r) return; const id = r.dataset.id; if (e.target.tagName === 'BUTTON') { if (!e.target.dataset.s) { e.target.dataset.s = 1; e.target.textContent = '確定?'; return; } try { await notes.del(id); } catch (er) { return fail(er); } return list(); } C.tap(); if (on.has(id)) on.delete(id); else if (on.size >= 10) return C.toast('一次最多 10 則'); else on.add(id); r.classList.toggle('on', on.has(id)); prep().catch(fail); };
+    if (G) G.onclick = async () => { const F = files; if (!F) return; const ids = [...on]; if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F }); } catch (e) { if (e.name !== 'AbortError') C.toast('分享沒有成功,再試一次'); return; } } else F.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); }, i * 350)); try { for (const n of N) if (ids.includes(n.id)) await notes.put({ ...n, sent: 1 }); } catch (e) { return fail(e); } if (c.isConnected) list(); };
+    prep().catch(fail);
+  }
+  return { write, list };
+}
