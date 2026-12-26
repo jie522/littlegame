@@ -163,7 +163,7 @@ export async function catLife(add) { // add:再養第二隻
   const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }; let night = 0, dusk = 0, lt = -1;
   function light(dt) {
     const d = K.tw(), h = d.h + d.i / 60; let n = Math.max(1 - ss(5.5, 7, h), ss(17.6, 19, h)), k = Math.max(0, 1 - Math.abs(h - 17.3) / 1.4, 1 - Math.abs(h - 6.8) / 1.0) * (1 - n); if (vt && vt.in) n = k = 0; else if (sy && sy.rain) { n = 0.72; k = 0; } else if (sy) { n = 0; k = [0.7, 0, 0, 0, 0.8, 0.25][sy.s]; } else if (me.light !== 'auto') { n = me.light === 'night' ? 1 : 0; k = me.light === 'dusk' ? 1 : 0; }
-    LIT.vup.value = rmV ? 0 : 0.17; LIT.mph.value = ((Date.now() / 864e5 - 10962.76) % 29.5306) / 29.5306; night = lt < 0 ? n : damp(night, n, 1.6, dt); dusk = lt < 0 ? k : damp(dusk, k, 1.6, dt); lt = 1; ROOM.night.value = night; ROOM.dusk.value = dusk;
+    LIT.scn.value = [1, 0, 2][rmV]; LIT.mph.value = ((Date.now() / 864e5 - 10962.76) % 29.5306) / 29.5306; night = lt < 0 ? n : damp(night, n, 1.6, dt); dusk = lt < 0 ? k : damp(dusk, k, 1.6, dt); lt = 1; ROOM.night.value = night; ROOM.dusk.value = dusk;
     const a = V3(-0.42, lerp(0.86, 0.62, dusk), 0.36).normalize(), b = V3(6 - P.x, 5.35 - P.y, -1.4 - P.z).normalize(); b.z += 0.25; LIT.sunD.value.copy(a.lerp(b.normalize(), night)).normalize(); if (night > 0.02 && night < 0.98) LIT.sunD.value.y = Math.max(LIT.sunD.value.y, 0.6), LIT.sunD.value.normalize();
   }
 
