@@ -20,10 +20,21 @@ const S = {
   // 滾來滾去:手腳伸直,P.br 是轉了幾度
   log: { h: 0.355, r: [0, 0, 0], b: { neck: [0.45, 0, 0], head: [-0.1, 0, 0], tail1: [0.5, 0, 0] }, d: { scap: [-0.3, 0, 0], arm: [-0.8, 0, 0], fore: [-0.3, 0, 0], hand: [0.4, 0, 0], thigh: [1.2, 0, 0], shin: [0.4, 0, 0], meta: [-0.3, 0, 0], foot: [1.2, 0, 0] } },
 };
+/* 伸懶腰的姿勢;身體拉長多少另外用 P.len(0–1,比原本多幾倍) */
+const HD = m => ({ [`thigh${m}`]: [1.25, 0, 0], [`shin${m}`]: [0.35, 0, 0], [`meta${m}`]: [-0.3, 0, 0], [`foot${m}`]: [1.25, 0, 0] }), bk = m => ({ h: 0.565, r: [0.1, 0, 0], b: { spine2: [-0.08, 0, 0], chest: [-0.1, 0, 0], neck: [-0.35, 0, 0], head: [0.05, 0, 0], tail1: [0.7, 0, 0], tail2: [0.3, 0, 0], ...HD(m) }, d: { arm: [0.32, 0, 0], fore: [-0.18, 0, 0], hand: [-0.1, 0, 0], thigh: [-0.12, 0, 0], shin: [0, 0, 0], meta: [0, 0, 0], foot: [0, 0, 0] } });
+Object.assign(S, {
+  st_backL: bk('L'), st_backR: bk('R'), // 後腿往後蹬,一次一條
+  st_arch: { h: 0.6, r: [-0.52, 0, 0], b: { spine1: [0.34, 0, 0], spine2: [0.42, 0, 0], chest: [0.36, 0, 0], neck: [0.5, 0, 0], head: [0.12, 0, 0], tail1: [1.0, 0, 0], tail2: [0.4, 0, 0], tail3: [0.3, 0, 0] }, d: { arm: [-0.5, 0, 0], fore: [-0.08, 0, 0], hand: [0, 0, 0], thigh: [0.36, 0, 0], shin: [0, 0, 0], meta: [0, 0, 0], foot: [0.1, 0, 0] } }, // 拱成一座橋
+  st_side: { h: 0.345, r: [0, 0, PI / 2], b: { spine2: [-0.08, 0, 0], neck: [-0.3, 0, 0], head: [-0.15, 0, 0], tail1: [0.5, 0, 0], tail2: [0.2, 0, 0] }, d: { scap: [-0.35, 0, 0], arm: [-1.15, 0, 0], fore: [-0.2, 0, 0], hand: [0.5, 0, 0], thigh: [1.15, 0, 0], shin: [0.4, 0, 0], meta: [-0.3, 0, 0], foot: [1.15, 0, 0] }, wob: 0.4 }, // 側躺拉成一長條
+  st_sky: { h: 0.455, r: [-1.42, 0, 0], b: { spine1: [-0.05, 0, 0], neck: [0.25, 0, 0], head: [0.25, 0, 0], tail1: [1.2, 0, 0] }, d: { scap: [-0.4, 0, 0], arm: [-1.55, 0, 0.12], fore: [-0.15, 0, 0], hand: [0.25, 0, 0], thigh: [1.28, 0, 0.08], shin: [0.1, 0, 0], meta: [0.05, 0, 0], foot: [0, 0, 0] }, wob: 0.3 }, // 站起來往上抓
+  st_belly: { h: 0.283, r: [0, 0, PI], b: { spine2: [-0.05, 0, 0], neck: [0.25, 0, 0], head: [0.2, 0, 0.18], tail1: [0.3, 0, 0], tail2: [0.2, 0.3, 0] }, d: { scap: [-0.4, 0, 0.1], arm: [-1.2, 0, 0.62], fore: [-0.15, 0, 0], hand: [0.6, 0, 0], thigh: [1.0, 0, 0.35], shin: [0.4, 0, 0], meta: [-0.3, 0, 0], foot: [1.0, 0, 0] }, wob: 0.6 }, // 肚子朝天,手腳一起伸直
+});
+const LEN = ['spine1', 'spine2', 'chest'];
 export const POSES = S;
 const TW = { flat: 1.3, off: 0.6 }; // 扭腰的樣子,睡著才會動
 /* N:骨頭;P:貓的狀態(bz 姿勢名、bw 比重、br 額外的側翻);t:時間 */
 export function poseCat(N, P, dt, t) {
+  P.ln = P.lnow ?? (P.ln || 0) + ((P.len || 0) - (P.ln || 0)) * (1 - Math.exp(-5 * dt)); if (P.ln > 0.002) { for (const n of LEN) N[n].position.multiplyScalar(1 + P.ln); N.pelvis.updateMatrixWorld(true); }
   const want = S[P.bz] ? 1 : 0; if (want && P.bn !== P.bz) { if ((P.zw || 0) > 0.04 && P.bn) { P.zw = Math.max(0, P.zw - dt * 5); } else { P.bn = P.bz; P.zw = P.zw || 0; } } else { const k = P.bz === 'off' ? 11 : 4.5; P.zw = (P.zw || 0) + (want - (P.zw || 0)) * (1 - Math.exp(-k * dt)); if (!want && P.zw < 0.004) { P.zw = 0; P.bn = ''; } }
   const s = S[P.bn], w = P.zw; if (!s || !(w > 0)) return 0; const put = (n, x, y, z) => N[n].quaternion.slerp(Q.setFromEuler(E.set(x, y, z)), w), wb = s.wob || 0;
   N.pelvis.position.lerp(V.set(0, s.h + (P.bn === 'log' ? 0.075 * Math.cos(P.br || 0) : 0) + Math.sin(t * 1.9) * 0.004, -0.25), w); put('pelvis', s.r[0], s.r[1], s.r[2] + (P.br || 0) + (TW[P.bn] ? Math.sin(t * 0.9) * 0.02 * TW[P.bn] : 0));
