@@ -2774,7 +2774,7 @@ body:has(.visit) .toast { bottom: auto; top: 96px; }
 .ckords { display: flex; gap: 5px; min-width: 0; }
 .ckcard { position: relative; width: 82px; padding: 7px 3px 4px; background: linear-gradient(#fffdf6, #fff2d8); border-radius: 0 0 12px 12px; box-shadow: 0 3px 0 rgba(90,50,20,.35), 0 6px 12px rgba(40,20,10,.25); text-align: center; line-height: 1; }
 .ckcard.new { animation: ckin .4s cubic-bezier(.3,1.5,.6,1); } @keyframes ckin { from { transform: translateY(-110%) rotate(-8deg); } }
-.ckcard.hur { animation: ckhur .35s ease-in-out infinite alternate; } @keyframes ckhur { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); background: #ffe0d6; } }
+.ckcard.vip.hur { box-shadow: 0 0 0 2.5px #e5484d, 0 5px 10px rgba(120,20,10,.35); } .ckcard.hur { background: linear-gradient(#fff1ec, #ffd3c6); box-shadow: 0 0 0 2.5px #e5484d, 0 5px 10px rgba(120,20,10,.35); } .ckcard.hur em { padding: 2px 5px; border-radius: 8px; background: #e5484d; color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; } /* 快來不及:固定的紅框 + 倒數秒數,不閃 */
 .ckt { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: rgba(80,50,30,.2); overflow: hidden; } .ckt b { display: block; height: 100%; }
 .ckd { width: 40px; height: 40px; display: block; margin: 0 auto -1px; }
 .ckcard em { font-style: normal; font-size: .6rem; white-space: nowrap; color: #7a4a2c; }
