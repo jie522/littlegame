@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.4.0';
+const APP_VERSION = '2027.5.0';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -701,7 +701,7 @@ function home() {
     saveName();
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
-      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>合作做菜・8 個世界 40 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>合作做菜・8 個世界 40 關 + 不打烊${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="ct"><span class="qe ctico"></span><span><b>中城夜行</b><small>3D 開放城市・開車、飛行、滑翔、劇情</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>日式動畫風 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>

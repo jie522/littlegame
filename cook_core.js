@@ -379,7 +379,15 @@ LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.W = l.map[0].leng
 /* 兩個電腦隊友(普通)的平均收入,tools/cook_test.mjs --par 量出來的;星星的門檻從這裡算 */
 export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 210, 433, 450, 393, 308, 358, 363, 458, 375, 372, 334, 231, 496, 269, 431, 301, 283, 500, 519, 484, 630, 513];
 const TEAM = { 1: 0.6, 2: 1, 3: 1.25, 4: 1.45 };
-export const goals = (lv, n) => [0.25, 0.52, 0.8].map(k => Math.max(20, Math.round((PAR[lv] || 200) * k * (TEAM[n] || 1) / 10) * 10));
+/* 不打烊:每個世界一間,出一道菜加幾秒,越後面訂單越密、加的時間越少 */
+export const ALL = [...LEVELS, ...WORLDS.map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 }))];
+/* 每關的任務:過關再加上做到這個,就有獎牌 */
+const MIS = { miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], gift: ['撿到 3 個禮物', G => G.gifts > 2], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
+export function mission(i) { const l = ALL[i]; if (l.end) return null; const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'gift', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
+/* 店鋪升級(每項最多 lv 級) */
+export const SHOP = { shoe: { n: '防滑好鞋', d: '大家跑得更快', lv: 3 }, knife: { n: '鋒利菜刀', d: '切菜更快', lv: 3 }, pot: { n: '厚底好鍋', d: '煮得更快', lv: 3 }, plate: { n: '備用盤子', d: '多一個盤子', lv: 2 }, tea: { n: '迎賓熱茶', d: '客人更有耐心', lv: 3 } }, COST = [600, 1800, 4000];
+export const GIFT = { cash: '紅包', time: '時鐘', tea: '熱茶', fire: '辣椒', pot: '魔法鍋' };
+export const goals = (lv, n) => lv >= 40 ? [500, 1100, 2000] : [0.25, 0.52, 0.8].map(k => Math.max(20, Math.round((PAR[lv] || 200) * k * (TEAM[n] || 1) / 10) * 10));
 
 /* ---------- 小工具 ---------- */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -388,19 +396,19 @@ export const minus = (a, b) => { a = a.slice(); for (const x of b) { const i = a
 const FLOOR = '.,1234unlrxy=@~', ALWAYS = '.,unlrxy=@'; // 可以走上去的格子;永遠都在的地板
 export const isFloor = c => FLOOR.includes(c);
 export const SPEED = 3.7, CHOP = 2.6, WASH = 2.2, BURN = 13;
-export const cookNeed = n => 4.5 + 2.6 * n;
+export const cookNeed = (G, n) => (4.5 + 2.6 * n) * G.ck;
 
 /* ---------- 開一關 ---------- */
-export function newGame(li, slots, seed = 1) {
-  const lv = LEVELS[li], W = lv.W, H = lv.H, ch = lv.map.join('').split(''), starts = [];
+export function newGame(li, slots, seed = 1, { up = {}, who = [] } = {}) { // up:店鋪等級;who:每個人的廚師 id(專長)
+  const lv = ALL[li], W = lv.W, H = lv.H, ch = lv.map.join('').split(''), starts = [];
   ch.forEach((c, i) => { if (c === '@') { starts.push(i); ch[i] = lv.map.some(r => r.includes(',')) ? ',' : '.'; } });
   const G = { li, lv, W, H, ch, t: 0, left: lv.T, items: ch.map(() => null), st: ch.map(c => COOKER[c] ? { c: [], p: 0, s: 0 } : c === 'S' ? { d: 0, c: 0, p: 0 } : c === 'B' || c === 'D' ? { n: 0 } : null),
-    fire: ch.map(() => 0), orders: [], oid: 1, next: 0, coins: 0, combo: 0, heat: 0, fv: 0, ok: 0, miss: 0, tips: 0, ret: [], fly: [], id: 1, fx: [], dirty: new Set(), R: rng(seed), cat: null, catT: 16, over: false, n: slots.length, cars: lv.cars || [], burns: 0 };
-  const bs = ch.flatMap((c, i) => c === 'B' ? [i] : []); for (let k = 0; k < lv.plates + (slots.length > 2 ? 1 : 0); k++) G.st[bs[k % bs.length]].n++;
+    fire: ch.map(() => 0), orders: [], oid: 1, next: 0, coins: 0, combo: 0, heat: 0, fv: 0, ok: 0, miss: 0, tips: 0, ret: [], fly: [], id: 1, fx: [], dirty: new Set(), R: rng(seed), cat: null, catT: 16, over: false, n: slots.length, cars: lv.cars || [], burns: 0, falls: 0, fevers: 0, gifts: 0, row: 0, best: 0, gift: null, gT: 22, up, burn: BURN * (who.includes('yue') ? 1.6 : 1), ck: 1 - 0.08 * (up.pot || 0), fever: FEVER + (who.includes('tan') ? 5 : 0) };
+  const bs = ch.flatMap((c, i) => c === 'B' ? [i] : []); for (let k = 0; k < lv.plates + (slots.length > 2 ? 1 : 0) + (up.plate || 0); k++) G.st[bs[k % bs.length]].n++;
   G.wash = ch.includes('S'); ch.forEach((c, i) => { if (c === 'E') G.items[i] = { id: G.id++, k: 'x' }; });
   // 第 1、2 位站在左右兩邊:隔開的廚房才會兩邊都有人
   const L0 = starts.slice().sort((a, b) => a % W - b % W), ord = [L0[0], L0[L0.length - 1], ...L0.slice(1, -1)];
-  G.ps = slots.map((s, k) => { const i = ord[k % ord.length]; return { s, x: i % W + 0.5, y: Math.floor(i / W) + 0.5, hx: i % W + 0.5, hy: Math.floor(i / W) + 0.5, vx: 0, vy: 0, ix: 0, iy: 0, a: Math.PI / 2, hold: null, act: 0, at: -1, b: 0, dash: 0, dcd: 0, dead: 0, tp: 0 }; });
+  G.ps = slots.map((s, k) => { const i = ord[k % ord.length]; return { s, sk: who[k] || '', x: i % W + 0.5, y: Math.floor(i / W) + 0.5, hx: i % W + 0.5, hy: Math.floor(i / W) + 0.5, vx: 0, vy: 0, ix: 0, iy: 0, a: Math.PI / 2, hold: null, act: 0, at: -1, b: 0, dash: 0, dcd: 0, dead: 0, tp: 0 }; });
   return G;
 }
 
@@ -424,9 +432,9 @@ export function windAt(G, t = G.t) { const w = G.lv.wind; if (!w) return [0, 0, 
 export function moveP(G, p, dt) {
   if (p.dead > 0) return; const ci = Math.floor(p.y) * G.W + Math.floor(p.x), c = G.ch[ci], m = Math.hypot(p.ix, p.iy), k = m > 1 ? 1 / m : 1;
   if (m > 0.12) p.a = Math.atan2(p.iy, p.ix);
-  let sp = SPEED * (G.fv > 0 ? 1.15 : 1), tx = p.ix * k * sp, ty = p.iy * k * sp; if (p.dcd > 0) p.dcd -= dt; if (p.dash > 0) { p.dash -= dt; tx = Math.cos(p.a) * SPEED * 2.5; ty = Math.sin(p.a) * SPEED * 2.5; }
-  const g = 1 - Math.exp(-(c === ',' && p.dash <= 0 ? 3.4 : 16) * dt); p.vx += (tx - p.vx) * g; p.vy += (ty - p.vy) * g;
-  const w = windAt(G); let ox = w[0], oy = w[1]; if (c === 'u') oy -= 1.5; else if (c === 'n') oy += 1.5; else if (c === 'l') ox -= 1.5; else if (c === 'r') ox += 1.5;
+  let sp = SPEED * (G.fv > 0 ? 1.15 : 1) * (p.sk === 'leo' ? 1.1 : 1) * (1 + 0.04 * (G.up.shoe || 0)), sea = p.sk === 'hai', tx = p.ix * k * sp, ty = p.iy * k * sp; if (p.dcd > 0) p.dcd -= dt; if (p.dash > 0) { p.dash -= dt; tx = Math.cos(p.a) * SPEED * 2.5; ty = Math.sin(p.a) * SPEED * 2.5; }
+  const g = 1 - Math.exp(-(c === ',' && p.dash <= 0 && !sea ? 3.4 : 16) * dt); p.vx += (tx - p.vx) * g; p.vy += (ty - p.vy) * g;
+  const w = sea ? [0, 0] : windAt(G); let ox = w[0], oy = w[1]; if (c === 'u') oy -= 1.5; else if (c === 'n') oy += 1.5; else if (c === 'l') ox -= 1.5; else if (c === 'r') ox += 1.5;
   const r = 0.3, sx = (p.vx + ox) * dt, sy = (p.vy + oy) * dt, hit = (x, y) => { for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked(G, Math.floor(x + a), Math.floor(y + b), ci)) return true; return false; };
   if (!hit(p.x + sx, p.y)) p.x += sx; else { p.vx = 0; if (sx && !sy) nudge(p, G, 'y', Math.sign(sx), dt, ci); }
   if (!hit(p.x, p.y + sy)) p.y += sy; else { p.vy = 0; if (sy && !sx) nudge(p, G, 'x', Math.sign(sy), dt, ci); }
@@ -499,7 +507,7 @@ function dropFloor(G, p) { const x = Math.floor(p.x + Math.cos(p.a) * 0.7), y = 
 export const FEVER = 12; // 「忙翻天時間」:照順序出餐四次就有,12 秒內 1.5 倍價錢、跑得更快、切得更快
 function serve(G, p, i) {
   const h = p.hold, k = G.orders.findIndex(o => { const m = minus(REC[o.r].t, h.c); return m && !m.length; }); if (k < 0) { ev(G, 'wrong', i, p.s); return false; }
-  const o = G.orders.splice(k, 1)[0]; G.combo = k === 0 ? Math.min(4, G.combo + 1) : 1; const tip = Math.round(clamp(o.left / o.pat, 0, 1) * 8) * G.combo, v = Math.round((price(o.r) * (o.v ? 2 : 1) + tip) * (G.fv > 0 ? 1.5 : 1)); G.coins += v; G.tips += tip; G.ok++; p.hold = null; G.ret.push([G.t + (G.wash ? 6 : 4), 1]); ev(G, 'serve', i, p.s, v, G.combo, o.r); if (G.fv <= 0 && (G.heat += k === 0 ? 0.25 : 0.12) >= 0.99) { G.heat = 0; G.fv = FEVER; ev(G, 'fever', i, p.s); } return true;
+  const o = G.orders.splice(k, 1)[0]; G.combo = k === 0 ? Math.min(4, G.combo + 1) : 1; const tip = Math.round(clamp(o.left / o.pat, 0, 1) * 8) * G.combo * (p.sk === 'nana' ? 2 : 1), v = Math.round((price(o.r) * (o.v ? 2 : 1) + tip) * (G.fv > 0 ? 1.5 : 1)); G.coins += v; G.tips += tip; G.ok++; p.hold = null; G.ret.push([G.t + (G.wash ? 6 : 4), 1]); ev(G, 'serve', i, p.s, v, G.combo, o.r); if (G.fv <= 0 && (G.heat += k === 0 ? 0.25 : 0.12) >= 0.99) { G.heat = 0; G.fv = G.fever; G.fevers++; ev(G, 'fever', i, p.s); } G.row = k === 0 ? G.row + 1 : 0; G.best = Math.max(G.best, G.row); if (G.lv.end) { const t = Math.max(4, Math.round(12 - G.ok * 0.2)); G.left = Math.min(120, G.left + t); ev(G, 'more', i, p.s, t); } return true;
 }
 
 /* 按「動作」:切、洗、丟;拿滅火器是噴 */
@@ -507,7 +515,7 @@ export function action(G, p) {
   const h = p.hold; if (p.dead > 0) return; if (h && h.k === 'x') { p.act = 3; return; } if (h && h.k === 'i') return toss(G, p); if (h) return dash(G, p);
   const i = target(G, p); if (i >= 0 && !G.fire[i]) { const it = G.items[i], s = G.st[i]; if (G.ch[i] === 'C' && it && chopped(it)) { p.act = 1; p.at = i; return; } if (G.ch[i] === 'S' && s.d) { p.act = 2; p.at = i; return; } } dash(G, p);
 }
-export function dash(G, p) { if (p.dcd > 0 || p.dead > 0) return; p.dash = 0.2; p.dcd = 0.75; p.act = 0; ev(G, 'dash', Math.floor(p.y) * G.W + Math.floor(p.x), p.s); }
+export function dash(G, p) { if (p.dcd > 0 || p.dead > 0) return; p.dash = 0.2; p.dcd = p.sk === 'leo' ? 0.45 : 0.75; p.act = 0; ev(G, 'dash', Math.floor(p.y) * G.W + Math.floor(p.x), p.s); }
 function toss(G, p) { const it = p.hold, fx = Math.cos(p.a), fy = Math.sin(p.a); p.hold = null; G.fly.push({ it, x: p.x + fx * 0.4, y: p.y + fy * 0.4, x0: p.x, y0: p.y, vx: fx * 9, vy: fy * 9, t: 0, T: 0.56, s: p.s }); ev(G, 'throw', Math.floor(p.y) * G.W + Math.floor(p.x), p.s); }
 function land(G, f, i) { // 東西落在這一格;放不下就找旁邊
   const tryAt = j => { const c = G.ch[j]; if (j < 0 || c == null || G.fire[j]) return false; if (COOKER[c] && cookable(G, j, f.it.t)) { const s = G.st[j]; s.c.push(f.it.t); s.s = 1; touch(G, j); ev(G, 'cook', j, f.s); return true; }
@@ -517,7 +525,7 @@ function land(G, f, i) { // 東西落在這一格;放不下就找旁邊
   const x = i % G.W, y = Math.floor(i / G.W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (x + a >= 0 && x + a < G.W && y + b >= 0 && y + b < G.H && tryAt((y + b) * G.W + x + a)) return; ev(G, 'splash', i, f.s);
 }
 function lose(G, it) { if (it && (it.k === 'p' || it.k === 'd')) G.ret.push([G.t + 4, it.k === 'd' ? it.n : 1, it.k === 'p']); if (it && it.k === 'x') { const i = G.ch.findIndex((c, j) => c === 'E' && !G.items[j]); const j = i >= 0 ? i : G.ch.findIndex((c, k) => c === '-' && !G.items[k]); if (j >= 0) { G.items[j] = it; touch(G, j); } } }
-function faint(G, p, k) { lose(G, p.hold); p.hold = null; p.act = 0; p.dead = k === 'fall' ? 2 : 2.4; p.vx = p.vy = 0; ev(G, k, clamp(Math.floor(p.y), 0, G.H - 1) * G.W + clamp(Math.floor(p.x), 0, G.W - 1), p.s); }
+function faint(G, p, k) { lose(G, p.hold); p.hold = null; p.act = 0; p.dead = k === 'fall' ? 2 : 2.4; p.vx = p.vy = 0; G.falls++; ev(G, k, clamp(Math.floor(p.y), 0, G.H - 1) * G.W + clamp(Math.floor(p.x), 0, G.W - 1), p.s); }
 
 /* ---------- 每一格 ---------- */
 export function step(G, dt) {
@@ -527,8 +535,8 @@ export function step(G, dt) {
     if (p.act && (Math.hypot(p.ix, p.iy) > 0.35 && p.act < 3)) p.act = 0; moveP(G, p, dt); if (p.tp > 0) p.tp -= dt;
     const ci = Math.floor(p.y) * G.W + Math.floor(p.x), c = G.ch[ci]; if (!solid(G, ci) && p.dash <= 0) { faint(G, p, 'fall'); continue; }
     if ((c === 'x' || c === 'y') && p.tp <= 0 && Math.hypot(p.x % 1 - 0.5, p.y % 1 - 0.5) < 0.34) { const o = G.ch.findIndex((q, j) => q === c && j !== ci); if (o >= 0) { p.x = o % G.W + 0.5; p.y = Math.floor(o / G.W) + 0.5; p.tp = 1.3; ev(G, 'warp', o, p.s, ci); } }
-    if (p.act === 1) { const it = G.items[p.at]; if (!it || !chopped(it) || target(G, p) !== p.at) p.act = 0; else { const a = it.p || 0; it.p = a + dt / CHOP * (G.fv > 0 ? 1.4 : 1); touch(G, p.at); if (Math.floor(it.p * 7) !== Math.floor(a * 7)) ev(G, 'chop', p.at, p.s); if (it.p >= 1) { it.t += 'c'; delete it.p; p.act = 0; ev(G, 'chopped', p.at, p.s); } } }
-    else if (p.act === 2) { const s = G.st[p.at]; if (!s || !s.d || target(G, p) !== p.at) p.act = 0; else { s.p += dt / WASH; touch(G, p.at); if (s.p >= 1) { s.p = 0; s.d--; s.c++; ev(G, 'washed', p.at, p.s); if (!s.d) p.act = 0; } } }
+    if (p.act === 1) { const it = G.items[p.at]; if (!it || !chopped(it) || target(G, p) !== p.at) p.act = 0; else { it.p = (it.p || 0) + dt / CHOP * (G.fv > 0 ? 1.4 : 1) * (p.sk === 'mai' ? 1.35 : 1) * (1 + 0.12 * (G.up.knife || 0)); touch(G, p.at); if (it.p >= 1) { it.t += 'c'; delete it.p; p.act = 0; ev(G, 'chopped', p.at, p.s); } } }
+    else if (p.act === 2) { const s = G.st[p.at]; if (!s || !s.d || target(G, p) !== p.at) p.act = 0; else { s.p += dt / WASH * (p.sk === 'hai' ? 1.6 : 1); touch(G, p.at); if (s.p >= 1) { s.p = 0; s.d--; s.c++; ev(G, 'washed', p.at, p.s); if (!s.d) p.act = 0; } } }
     else if (p.act === 3) { if (!p.b || !p.hold || p.hold.k !== 'x') p.act = 0; else for (let i = 0; i < G.fire.length; i++) if (G.fire[i]) { const dx = i % G.W + 0.5 - p.x, dy = Math.floor(i / G.W) + 0.5 - p.y, d = Math.hypot(dx, dy); if (d < 2.6 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > 0.6) { G.fire[i] -= dt * 1.1; touch(G, i); if (G.fire[i] <= 0) { G.fire[i] = 0; ev(G, 'out', i, p.s); } } } }
   }
   for (let a = 0; a < N.length; a++) for (let b = a + 1; b < N.length; b++) { const p = N[a], q = N[b]; if (p.dead > 0 || q.dead > 0) continue; part(G, p, q, dt, p.act > 0 && p.act < 3 ? 0 : q.act > 0 && q.act < 3 ? 1 : 0.5); }
@@ -537,17 +545,27 @@ export function step(G, dt) {
     const q = N.find(p => p.s !== f.s && !p.hold && p.dead <= 0 && Math.hypot(p.x - f.x, p.y - f.y) < 0.55); if (q) { q.hold = f.it; q.act = 0; end(); ev(G, 'catch', Math.floor(q.y) * G.W + Math.floor(q.x), q.s); continue; }
     const px = Math.floor(f.x - f.vx * dt), py = Math.floor(f.y - f.vy * dt); if (out || G.ch[i] === '#') { end(); land(G, f, clamp(py, 0, G.H - 1) * G.W + clamp(px, 0, G.W - 1)); continue; }
     if (f.t > 0.13 && !isFloor(G.ch[i]) && (Math.floor(f.x0) !== x || Math.floor(f.y0) !== y)) { const it = G.items[i], c = G.ch[i]; if ((top(c) && (!it || it.k === 'p')) || (COOKER[c] && cookable(G, i, f.it.t))) { end(); land(G, f, i); continue; } } if (f.t >= f.T) { end(); land(G, f, i); } }
-  for (let i = 0; i < G.ch.length; i++) { const K = COOKER[G.ch[i]]; if (!K) continue; const s = G.st[i]; if (s.s !== 1 && s.s !== 2) continue; if (G.fire[i]) continue; s.p += dt; const nd = cookNeed(s.c.length); if (s.s === 1 && s.p >= nd) { s.s = 2; s.p = nd; touch(G, i); ev(G, 'ding', i); } else if (s.s === 2 && s.p >= nd + BURN) { s.s = 3; G.burns++; touch(G, i); if (G.ch.includes('E')) { G.fire[i] = 1; ev(G, 'fire', i); } else ev(G, 'burnt', i); } }
+  for (let i = 0; i < G.ch.length; i++) { const K = COOKER[G.ch[i]]; if (!K) continue; const s = G.st[i]; if (s.s !== 1 && s.s !== 2) continue; if (G.fire[i]) continue; s.p += dt; const nd = cookNeed(G, s.c.length); if (s.s === 1 && s.p >= nd) { s.s = 2; s.p = nd; touch(G, i); ev(G, 'ding', i); } else if (s.s === 2 && s.p >= nd + G.burn) { s.s = 3; G.burns++; touch(G, i); if (G.ch.includes('E')) { G.fire[i] = 1; ev(G, 'fire', i); } else ev(G, 'burnt', i); } }
   G.fT = (G.fT || 0) + dt; if (G.fT > 7) { G.fT = 0; const f = G.fire.flatMap((v, i) => v ? [i] : []); if (f.length && f.length < 7) { const i = f[Math.floor(G.R() * f.length)], o = [i - 1, i + 1, i - G.W, i + G.W].filter(j => j >= 0 && j < G.ch.length && Math.abs(j % G.W - i % G.W) < 2 && !G.fire[j] && ('-C'.includes(G.ch[j]) || COOKER[G.ch[j]])); if (o.length) { const j = o[Math.floor(G.R() * o.length)]; G.fire[j] = 1; if (G.items[j] && G.items[j].k === 'i') G.items[j] = mk(G, { k: 'b' }); touch(G, j); ev(G, 'fire', j); } } }
   G.bT = (G.bT || 0) + dt; if (G.bT > 0.75) { G.bT = 0; const mv = []; G.ch.forEach((c, i) => { const d = { '^': -G.W, v: G.W, '<': -1, '>': 1 }[c]; if (!d || !G.items[i] || N.some(p => p.act && p.at === i)) return; const j = i + d; if (j < 0 || j >= G.ch.length || (Math.abs(d) === 1 && Math.floor(j / G.W) !== Math.floor(i / G.W))) return; mv.push([i, j]); }); // 輸送帶
     let go = true; while (go) { go = false; for (const m of mv.slice()) { const [i, j] = m; if (!G.items[j] && (top(G.ch[j]) || isFloor(G.ch[j])) && !G.fire[j]) { G.items[j] = G.items[i]; G.items[i] = null; G.items[j].mv = i; touch(G, i); touch(G, j); mv.splice(mv.indexOf(m), 1); go = true; } } } }
   for (const r of G.ret.slice()) if (G.t >= r[0]) { G.ret.splice(G.ret.indexOf(r), 1); const k = G.wash && !r[2] ? 'D' : 'B', js = G.ch.flatMap((c, i) => c === k ? [i] : []).sort((a, b) => G.st[a].n - G.st[b].n); G.st[js[0]].n += r[1]; touch(G, js[0]); ev(G, 'ret', js[0]); }
   /* 訂單(偶爾有貴客:兩倍價錢,但是比較急) */
   if (G.fv > 0) G.fv = Math.max(0, G.fv - dt);
-  for (const o of G.orders.slice()) { o.left -= dt; if (o.left <= 0) { G.orders.splice(G.orders.indexOf(o), 1); G.miss++; G.combo = 0; G.heat = Math.max(0, G.heat - 0.25); G.coins = Math.max(0, G.coins - 10); ev(G, 'late', 0, o.r); } }
-  if (G.t >= G.next && G.orders.length < 5 || !G.orders.length && G.left > 12) { const m = G.lv.menu; let r = m[Math.floor(G.R() * m.length)]; if (m.length > 1 && G.orders.length > 1 && G.orders.slice(-2).every(o => o.r === r)) r = m[(m.indexOf(r) + 1) % m.length]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (vip ? 0.7 : 1); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.oid === 2 ? 5 : G.lv.gap * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
-  if (G.lv.cat) catStep(G, dt);
+  for (const o of G.orders.slice()) { o.left -= dt; if (o.left <= 0) { G.orders.splice(G.orders.indexOf(o), 1); G.miss++; G.combo = 0; G.row = 0; if (G.lv.end) G.left = Math.max(0, G.left - 5); G.heat = Math.max(0, G.heat - 0.25); G.coins = Math.max(0, G.coins - 10); ev(G, 'late', 0, o.r); } }
+  if (G.t >= G.next && G.orders.length < 5 || !G.orders.length && G.left > 12) { const m = G.lv.menu; let r = m[Math.floor(G.R() * m.length)]; if (m.length > 1 && G.orders.length > 1 && G.orders.slice(-2).every(o => o.r === r)) r = m[(m.indexOf(r) + 1) % m.length]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.oid === 2 ? 5 : G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
+  giftStep(G, dt); if (G.lv.cat) catStep(G, dt);
   if (G.left <= 0) { G.left = 0; G.over = true; }
+}
+/* 驚喜禮物:掉在走得到的空地上,十秒內走過去就能撿 */
+function giftStep(G, dt) {
+  const g = G.gift; if (g) { const p = G.ps.find(p => p.dead <= 0 && Math.hypot(p.x - g.i % G.W - 0.5, p.y - Math.floor(g.i / G.W) - 0.5) < 0.6); if (p) { G.gift = null; G.gifts++; gain(G, g, p); } else if ((g.t -= dt) <= 0) G.gift = null; if (!G.gift) G.gT = 17 + G.R() * 9; return; }
+  if (G.li < 2 || G.left < 12 || (G.gT -= dt) > 0) return; const { r } = regions(G), a = G.ps.filter(p => p.dead <= 0), p = a[Math.floor(G.R() * a.length)]; G.gT = 2; if (!p) return; const me = r[Math.floor(p.y) * G.W + Math.floor(p.x)], c = G.ch.flatMap((c, i) => '.,'.includes(c) && r[i] === me && !G.items[i] && G.ps.every(q => Math.hypot(q.x - i % G.W - 0.5, q.y - Math.floor(i / G.W) - 0.5) > 1.7) ? [i] : []); if (!c.length) return;
+  const k = ['cash', 'time', 'tea', 'fire', ...(G.ch.some((c, i) => COOKER[c] && G.st[i].s === 1) ? ['pot', 'pot'] : [])]; G.gift = { i: c[Math.floor(G.R() * c.length)], k: k[Math.floor(G.R() * k.length)], t: 10 }; ev(G, 'giftin', G.gift.i);
+}
+function gain(G, { i, k }, p) {
+  if (k === 'cash') G.coins += 50; else if (k === 'time') G.left += 10; else if (k === 'tea') G.orders.forEach(o => { o.left = o.pat; }); else if (k === 'fire') { if (G.fv <= 0) { G.fevers++; ev(G, 'fever', i, p.s); } G.fv = G.fever; G.heat = 0; }
+  else G.ch.forEach((c, j) => { const s = G.st[j]; if (COOKER[c] && s.s === 1 && !G.fire[j]) { s.s = 2; s.p = cookNeed(G, s.c.length); touch(G, j); ev(G, 'ding', j); } }); ev(G, 'gift', i, p.s, k);
 }
 function catStep(G, dt) { // 偷魚的貓:會叼走檯面上放太久的食材;走近牠就會嚇跑
   const K = G.cat; if (!K) { if ((G.catT -= dt) > 0) return; const c = G.items.flatMap((it, i) => it && it.k === 'i' && '-C'.includes(G.ch[i]) && !G.ps.some(p => p.act && p.at === i) ? [i] : []); if (!c.length) { G.catT = 3; return; } const i = c[Math.floor(G.R() * c.length)]; G.cat = { x: i % G.W < G.W / 2 ? -2 : G.W + 2, y: Math.floor(i / G.W) + 0.5, i, h: null, go: 1 }; ev(G, 'cat', i); return; }
@@ -563,10 +581,10 @@ const r2 = v => Math.round(v * 100) / 100;
 export function snap(G, full) {
   const js = full ? G.ch.map((_, i) => i).filter(i => G.items[i] || G.st[i] || G.fire[i]) : [...G.dirty]; G.dirty.clear();
   const m = { t: r2(G.t), l: r2(G.left), c: G.coins, k: G.combo, p: G.ps.map(p => [p.s, r2(p.x), r2(p.y), r2(p.a), enc(p.hold), p.act, p.dead > 0 ? 1 : 0, r2(p.vx), r2(p.vy), p.at]), o: G.orders.map(o => [o.id, o.r, Math.round(o.left), o.pat, o.v]), h: r2(G.heat), v: r2(G.fv), x: js.map(i => [i, enc(G.items[i]), G.st[i], r2(G.fire[i])]), f: G.fx };
-  if (G.fly.length) m.y = G.fly.map(f => [f.it.id, enc(f.it), r2(f.x), r2(f.y), r2(f.t / f.T)]); if (G.cat) m.q = [r2(G.cat.x), r2(G.cat.y), G.cat.go, enc(G.cat.h)]; G.fx = []; return m;
+  if (G.fly.length) m.y = G.fly.map(f => [f.it.id, enc(f.it), r2(f.x), r2(f.y), r2(f.t / f.T)]); if (G.cat) m.q = [r2(G.cat.x), r2(G.cat.y), G.cat.go, enc(G.cat.h)]; if (G.gift) m.g = [G.gift.i, r2(G.gift.t)]; G.fx = []; return m;
 }
 export function apply(G, m) { // 收到快照:更新檯面、訂單(人的位置由畫面自己內插)
-  G.t = m.t; G.left = m.l; G.coins = m.c; G.combo = m.k; G.orders = m.o.map(o => ({ id: o[0], r: o[1], left: o[2], pat: o[3], v: o[4] })); G.heat = m.h; G.fv = m.v; m.x.forEach(([i, it, s, f]) => { G.items[i] = dec(it); if (s) G.st[i] = s; G.fire[i] = f; });
+  G.t = m.t; G.left = m.l; G.coins = m.c; G.combo = m.k; G.orders = m.o.map(o => ({ id: o[0], r: o[1], left: o[2], pat: o[3], v: o[4] })); G.heat = m.h; G.fv = m.v; G.gift = m.g ? { i: m.g[0], t: m.g[1] } : null; m.x.forEach(([i, it, s, f]) => { G.items[i] = dec(it); if (s) G.st[i] = s; G.fire[i] = f; });
 }
 
 /* =========================================================
@@ -616,7 +634,7 @@ export function bot(G, p, M, sk = 1) { // M:這隻電腦的記憶;sk 0 簡單 1 
     all((c, i) => c === 'S' && G.st[i].d > 0).forEach(i => c1(i, 'b', wp, 's' + i)); all((c, i) => c === 'D' && G.st[i].n > 0).forEach(i => { if (go(all(c => c === 'S')) >= 0) c1(i, 'a', wp + 1, 'd' + i); }); G.items.forEach((it, i) => { if (it && it.k === 'd' && all(c => c === 'S').some(can)) c1(i, 'a', wp, 'i' + it.id); if (it && it.k === 'b' && all(c => c === 'T').some(can)) c1(i, 'a', 12, 'i' + it.id); });
     let fb = boards.length - G.ps.filter(q => q !== p && q.hold && q.hold.k === 'i' && chopped(q.hold)).length;
     for (const j of PL.J) { const b = j.oi * 9;
-      if (j.k === 'plate') { if (j.wait > 4 && !j.g.some(g => g.c && G.st[g.i].s === 2 && G.st[g.i].p > cookNeed(G.st[g.i].c.length) + 2)) continue; const n = nextOf(j) || (j.g.find(g => g.c) ? [j.g.find(g => g.c).i] : null); if (!n) continue; if (j.P) { if (j.P.i >= 0 && n.some(can)) c1(j.P.i, 'a', b - 12, j.key); } else if (go(n) >= 0) for (const i of all((c, i) => (c === 'B' && G.st[i].n) || (c === 'S' && G.st[i].c))) c1(i, 'a', b - 8, j.key); continue; }
+      if (j.k === 'plate') { if (j.wait > 4 && !j.g.some(g => g.c && G.st[g.i].s === 2 && G.st[g.i].p > cookNeed(G, G.st[g.i].c.length) + 2)) continue; const n = nextOf(j) || (j.g.find(g => g.c) ? [j.g.find(g => g.c).i] : null); if (!n) continue; if (j.P) { if (j.P.i >= 0 && n.some(can)) c1(j.P.i, 'a', b - 12, j.key); } else if (go(n) >= 0) for (const i of all((c, i) => (c === 'B' && G.st[i].n) || (c === 'S' && G.st[i].c))) c1(i, 'a', b - 8, j.key); continue; }
       if (j.k === 'chop') { if (j.a.i < 0) continue; if (G.ch[j.a.i] === 'C') c1(j.a.i, 'b', b - 6, j.key); else if (boards.some(can) && fb > 0) c1(j.a.i, 'a', b - 4, j.key); continue; }
       if (j.k === 'carry') { if (j.a.i < 0) continue; if (j.d.i != null) { if (can(j.d.i)) c1(j.a.i, 'a', b - 7, j.key); else if (!([...adj[j.a.i]].some(x => adj[j.d.i].has(x))) && pass([j.d.i]) >= 0) c1(j.a.i, 'a', b - 5, j.key); } else { if (G.ch[j.a.i] === 'C' && boards.length < 1) c1(j.a.i, 'a', b + 3, j.key); else if (sharp && !adj[j.a.i].has(r[side(V[0])[0]]) && pass(V) >= 0) c1(j.a.i, 'a', b, j.key); } continue; }
       const raw = j.t.slice(0, 2), nx = j.t[2] === 'c' ? boards : j.d.i != null ? [j.d.i] : V; if (j.t[2] === 'c' && fb < 1) continue; if (go(nx) < 0) continue; crate(raw).forEach(i => c1(i, 'a', b, j.key)); }
