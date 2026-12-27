@@ -1,4 +1,4 @@
-// 停車大師:驗證每一關都停得進去,並重新算出 game.js 裡的 PK_PAR(三顆星秒數)和 PK_PATH(自動解法)
+// 停車大對決:驗證每一關都停得進去,並重新算出 game.js 裡的 PK_PAR(三顆星秒數)和 PK_PATH(自動解法)
 // 用法:node tools/park_levels.js          → 印出結果和新的兩行表格
 //       node tools/park_levels.js --write  → 直接寫回 game.js
 //       node tools/park_levels.js 51-60 [--write] → 只重算第 51~60 關(其他關保留 game.js 裡原本的)
@@ -9,7 +9,7 @@ const file = path.join(__dirname, '..', 'game.js');
 let src = fs.readFileSync(file, 'utf8');
 const grab = re => { const m = src.match(re); if (!m) throw new Error('找不到 ' + re); return m[0]; };
 const code = grab(/function busObbHit[\s\S]*?\n}\n/) + grab(/const busRng = [^\n]*\n/) +
-  src.slice(src.indexOf('const PK = {'), src.indexOf('/* ---------- 停車大師的 3D 畫面'));
+  src.slice(src.indexOf('const PK = {'), src.indexOf('/* ---------- 停車大對決的 3D 畫面'));
 const api = new Function(code + '\nreturn { PK_PLAN, PK_SALT, parkLevel, pkSolve, pkReplay, pkIn, pkHit, pkPathTime };')();
 
 const range = (process.argv.find(a => /^\d+-\d+$/.test(a)) || '1-9999').split('-').map(Number);

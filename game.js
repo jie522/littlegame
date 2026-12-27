@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.7.8';
+const APP_VERSION = '2027.7.9';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -686,7 +686,7 @@ function home() {
       <button class="btn big hero orange" id="create"><span class="bi">${ui('house')}</span><span class="bt">建立房間<small>邀請朋友一起玩</small></span>${gl('next')}</button>
       <div class="hrow2">
         <button class="btn big green" id="solo"><span class="bi">${ui('robot')}</span><span class="bt">單人遊戲<small>對戰電腦</small></span></button>
-        <button class="btn big blue" id="busg"><span class="bi">${ui('mount')}</span><span class="bt">闖關模式<small>開放城市・滑翔・塔防</small></span></button>
+        <button class="btn big blue" id="busg"><span class="bi">${ui('mount')}</span><span class="bt">闖關模式<small>廚房・養貓・滑翔・塔防</small></span></button>
       </div>
       <div class="joinbox">
         <input class="field" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="輸入房號" value="${esc(roomParam)}">
@@ -704,7 +704,7 @@ function home() {
   $('#solo', h).addEventListener('click', () => { saveName(); createSolo(); });
   const pickQ = m => e => {
       const o = e.target.closest('.qopt');
-      if (o) { m.remove(); if (o.dataset.q === 'cook') cookPick(); else if (o.dataset.q === 'cookf') { unlockAudio(); saveName(); createRoom(() => { addBot(); hostStartGame(GAME.cook); }); } else if (o.dataset.q === 'cook1') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
+      if (o) { m.remove(); if (o.dataset.q === 'cook') cookPick(); else if (o.dataset.q === 'cookf') { unlockAudio(); saveName(); createRoom(() => { addBot(); hostStartGame(GAME.cook); }); } else if (o.dataset.q === 'cook1') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); }
       else if (e.target === m || e.target.closest('.qx')) m.remove();
   };
   const cookPick = () => { // 忙翻天食堂:跟朋友還是自己玩
@@ -717,15 +717,12 @@ function home() {
     saveName();
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
-      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>和朋友一起闖關・8 個世界 40 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
-      <button class="qopt" data-q="ct"><span class="qe ctico"></span><span><b>中城夜行</b><small>3D 開放城市・開車、飛行、滑翔、劇情</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>和朋友一起闖關・11 個世界 88 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>日式動畫風 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>
       <button class="qopt" data-q="nw"><span class="qe" style="background:url(${nwIcon()}) center/cover"></span><span><b>燈塔守夜人</b><small>有挑戰的塔防・${NW_LEVELS.length} 關 + 無盡${nwStars().some(Boolean) ? `・★${nwStars().reduce((a, b) => a + b, 0)}` : ''}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="bus"><span class="qe" style="background:linear-gradient(#bfe6ff,#7cc4ff)">${ui('bus')}</span><span><b>公車大塞車</b><small>點公車開出停車場、載乘客</small></span>${gl('next')}</button>
-      <button class="qopt" data-q="park"><span class="qe">${gico(GAME.parking)}</span><span><b>停車大師</b><small>3D 開車停進格子・${PK_PLAN.length} 關</small></span>${gl('next')}</button>
-      <button class="qopt" data-q="tower"><span class="qe">${gico(GAME.tower)}</span><span><b>無限高樓</b><small>一個人一直疊,沒有時間限制${recGet('tower') ? `・最高 ${recGet('tower')} 層` : ''}</small></span>${gl('next')}</button>
-      <button class="qopt" data-q="star"><span class="qe">${gico(GAME.star)}</span><span><b>無限星軌</b><small>一直飛到愛心用完${recGet('starEnd') ? `・最高 ${recGet('starEnd')} 分` : ''}</small></span>${gl('next')}</button></div>`;
+      <button class="qopt" data-q="tower"><span class="qe">${gico(GAME.tower)}</span><span><b>無限高樓</b><small>一個人一直疊,沒有時間限制${recGet('tower') ? `・最高 ${recGet('tower')} 層` : ''}</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', pickQ(m));
     app.appendChild(m);
     SFX.tap();
@@ -6043,7 +6040,7 @@ function busGame() {
 }
 
 /* =========================================================
-   停車大師 🅿️(闖關 30 關 + 連線對戰「停車大對決」)
+   停車大對決 🅿️(連線對戰)
    世界座標:x 往右、y 往下,單位公尺;車子的角度 a:車頭朝 (cos a, sin a),往上是 -π/2
    ========================================================= */
 const PK = { W: 18, H: 30, L: 4.4, CW: 1.9, WB: 2.7, STEER: 0.6, VF: 6, VR: 3.4 };
@@ -6402,7 +6399,7 @@ function pkReplay(L, code) { // 把存好的解法(每個字 = 一步的檔位�
   return path;
 }
 
-/* ---------- 停車大師的 3D 畫面(Blender 做的車子、鴨子、香蕉皮、推車、柱子:assets/parking.glb) ---------- */
+/* ---------- 停車大對決的 3D 畫面(Blender 做的車子、鴨子、香蕉皮、推車、柱子:assets/parking.glb) ---------- */
 const PK_CAR_COLORS = ['#e53935', '#1e6fe0', '#f2f3f5', '#2b2f38', '#2eaa4f', '#fbc02d', '#8e44c8', '#9aa3b1'];
 function pkView3D(LD, L, host) {
   const { THREE, gltf } = LD, W = L.W, H = L.H, th = PK_THEMES[L.theme], dark = L.theme === 'night' || L.theme === 'garage', off = L.dark, VS = L.truck ? PK_TRUCK.STEER : PK.STEER; // off:停電
@@ -6970,120 +6967,6 @@ function pkSession(LD, L, o) {
     },
   };
   return api;
-}
-
-/* ---------- 單人闖關:100 關,有星星、可以選關、密碼 0522 跳關 ---------- */
-function pkStars(total, par) { return total <= par ? 3 : total <= par * 1.6 ? 2 : 1; }
-function pkComment(st, cr) {
-  if (st === 3 && !cr) return pick(['神之停車!駕訓班教練落淚', '完美!可以去考職業停車手', '這技術…你是代客泊車的吧']);
-  if (st === 3) return pick(['很快!雖然有點擦撞', '速度滿分,保險公司扣分']);
-  if (cr >= 4) return pick(['保險公司已經在路上了…', '你是來停車還是來玩碰碰車', '附近的車主都在哭']);
-  if (st === 2) return pick(['不錯喔!再快一點就三顆星', '穩穩的,有停進去就好']);
-  return pick(['有停進去就是好車手!', '慢慢來比較快', '至少沒有停到隔壁格']);
-}
-function parkGame() {
-  resetView();
-  app.innerHTML = '';
-  const stars = () => { const a = store.get('parkStars', []); return Array.isArray(a) ? a : []; };
-  const unlocked = () => !!store.get('parkKey', false);
-  const NL = PK_PLAN.length;
-  const maxLv = () => (unlocked() ? NL : Math.min(NL, Math.max(1, store.get('parkMax', 1) | 0)));
-  let level = Math.min(maxLv(), Math.max(1, store.get('parkLevel', 1) | 0)), sess = null, LD = null;
-  const scr = el('div', 'screen pkg');
-  setTimeout(() => { scr.style.animation = 'none'; scr.style.opacity = 1; }, 450); // 同上:淡入卡住就會霧霧的
-  scr.innerHTML = `
-    <div class="bgtop">
-      <button class="iconbtn pkback" aria-label="回首頁">✕</button>
-      <div class="bglv pklv">第 <b>1</b> 關<i class="pkname"></i></div>
-      <button class="iconbtn pkdemo" aria-label="教練示範">👻</button>
-      <button class="iconbtn pkretry" aria-label="重來">↻</button>
-    </div>
-    <div class="pkstage"><div class="bgov pkov"></div><div class="pktip"></div></div>
-    <div class="pkpadw"></div>`;
-  app.appendChild(scr);
-  const stage = $('.pkstage', scr), ov = $('.pkov', scr), padW = $('.pkpadw', scr), tipEl = $('.pktip', scr);
-  ov.innerHTML = '<div class="bgcard"><div class="bgbig">' + ui('glass') + '</div><h2>停車大師</h2><p>載入 3D 停車場中…</p></div>';
-  ov.classList.add('on');
-  function start(n, quiet) {
-    level = n;
-    store.set('parkLevel', n);
-    if (sess) sess.destroy();
-    $$('.pkhud, .pkmsg, .pkhold', stage).forEach(x => x.remove());
-    const L = parkLevel(n);
-    $('.pklv b', scr).textContent = n;
-    $('.pkname', scr).textContent = L.name;
-    ov.className = 'bgov pkov';
-    tipEl.innerHTML = `<b>${esc(L.name)}</b>${esc(L.tip)}<small>⭐⭐⭐ ${L.par} 秒內 · 撞車 +2 秒</small>`;
-    tipEl.classList.toggle('off', !!quiet);
-    if (!quiet) setTimeout(() => tipEl.classList.add('off'), 3800);
-    sess = pkSession(LD, L, {
-      stage, pad: padW, color: '#ffd23f',
-      onFail: () => {
-        SFX.bad(); buzz([100, 60, 160]);
-        ov.innerHTML = `<div class="bgcard"><div class="bgbig">🛒</div><h2>車位被搶走了!</h2><p class="pkcom">「${pick(['阿姨:少年仔,下次快一點', '阿姨:這格我先看到的', '阿姨已經去逛週年慶了'])}」</p>
-          <button class="btn big orange pkagain"><span class="bi">↻</span><span class="bt">再挑戰一次</span></button><div class="pkrow"><button class="btn white sm pkmenu">☰ 選關</button></div></div>`;
-        ov.classList.add('on');
-      },
-      onFinish: r => {
-        const st = pkStars(r.total, L.par), arr = stars();
-        arr[n - 1] = Math.max(arr[n - 1] || 0, st);
-        store.set('parkStars', arr);
-        store.set('parkMax', Math.max(store.get('parkMax', 1) | 0, Math.min(NL, n + 1)));
-        if (st === 3) { SFX.win(); confetti(); } else SFX.good();
-        buzz([60, 60, 120]);
-        setTimeout(() => {
-          ov.innerHTML = `<div class="bgcard"><div class="pkstars">${[1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}" style="animation-delay:${k * 0.18}s">★</span>`).join('')}</div>
-            <h2>第 ${n} 關 停好了!</h2><p class="pkres">⏱ <b>${r.total.toFixed(1)}</b> 秒${r.pen ? `<small>(開車 ${(r.ms / 1000).toFixed(1)} + 罰 ${r.pen})</small>` : ''} · 💥 ${r.crashes} 次</p>
-            <p class="pkcom">「${pkComment(st, r.crashes)}」</p>
-            ${n < NL ? '<button class="btn big green pknext"><span class="bi">▶</span><span class="bt">下一關</span></button>' : `<p class="pkcom">🏆 ${NL} 關全破!你是停車之神!</p>`}
-            <div class="pkrow"><button class="btn white sm pkagain">↻ 再一次</button><button class="btn white sm pkmenu">☰ 選關</button></div></div>`;
-          ov.classList.add('on');
-        }, 700);
-      },
-    });
-  }
-  function showMenu() {
-    if (sess) sess.stop();
-    const s = stars(), mx = maxLv(), total = s.reduce((a, b) => a + (b || 0), 0);
-    ov.innerHTML = `<div class="bgcard pkmenuc"><h2>停車大師</h2>
-      <p>左邊搖桿指向要去的方向(上下左右是畫面上的方向),右邊按「前進」或「倒車」,把車停進<b>發光的格子</b>!撞車、撞鴨子會扣時間 🦆</p>
-      <div class="pkgrid">${Array.from({ length: NL }, (_, i) => { const n = i + 1, lock = n > mx; return `<button class="pkl${lock ? ' lock' : ''}${n === level ? ' cur' : ''}" data-n="${n}" ${lock ? 'disabled' : ''}><b>${lock ? '🔒' : n}</b><small>${lock ? '' : '★'.repeat(s[i] || 0) + '☆'.repeat(3 - (s[i] || 0))}</small></button>`; }).join('')}</div>
-      <p class="pktot">⭐ ${total} / ${NL * 3}</p>
-      ${unlocked() ? '' : '<button class="btn white sm pkkey">🔑 輸入密碼</button>'}</div>`;
-    ov.classList.add('on');
-  }
-  ov.addEventListener('click', e => {
-    const b = e.target.closest('.pkl');
-    if (b && !b.disabled) { start(+b.dataset.n); return; }
-    if (e.target.closest('.pknext')) start(level + 1);
-    else if (e.target.closest('.pkagain')) start(level);
-    else if (e.target.closest('.pkmenu')) showMenu();
-    else if (e.target.closest('.pkkey')) {
-      const k = $('.pkkey', ov);
-      k.outerHTML = '<div class="bgkeyrow"><input class="bgkeyin" type="password" inputmode="numeric" maxlength="8" placeholder="密碼" autocomplete="off"><button class="btn green sm pkkeyok">確定</button></div>';
-      $('.bgkeyin', ov).focus();
-    } else if (e.target.closest('.pkkeyok')) tryKey();
-  });
-  ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.bgkeyin')) tryKey(); });
-  function tryKey() {
-    const inp = $('.bgkeyin', ov);
-    if (inp && inp.value.trim() === '0522') { store.set('parkKey', true); SFX.win(); toast('🔓 已解鎖全部關卡!'); showMenu(); }
-    else if (inp) { inp.value = ''; inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad'); SFX.bad(); buzz(80); }
-  }
-  $('.pkback', scr).addEventListener('click', () => { if (sess) sess.destroy(); home(); });
-  $('.pkretry', scr).addEventListener('click', () => { if (LD) start(level); });
-  $('.pkdemo', scr).addEventListener('click', () => { if (sess) { sess.playDemo(); toast('👻 教練示範一次給你看'); } });
-  $('.pklv', scr).addEventListener('click', () => { if (LD) showMenu(); });
-  glbLoad('assets/parking.glb').then(L => {
-    if (!scr.isConnected) return;
-    LD = L;
-    start(level, true);
-    showMenu();
-  }).catch(e => {
-    console.warn('停車大師 3D 載入失敗', e);
-    ov.innerHTML = '<div class="bgcard"><div class="bgbig">😢</div><h2>3D 載入失敗</h2><p>這支手機或瀏覽器不支援 3D,或是網路斷了。換個瀏覽器再試試!</p><button class="btn big blue pkhome"><span class="bi">◀</span><span class="bt">回首頁</span></button></div>';
-    $('.pkhome', ov).addEventListener('click', () => home());
-  });
 }
 
 /* ---------- 連線對戰:停車大對決(3 局,大家停同一個停車場,最快停好的拿最多分) ---------- */
@@ -8687,7 +8570,7 @@ function vG2048(V) {
    座標:寬 360,往上是負的;starCore 是純邏輯(不碰畫面),starView 負責畫
    素材(tools/star_art.py):star_planets.webp 4 x 2 格,每格 256,星球半徑 84,6 是冰晶(會碎)、7 是黃金;star_plane.webp 機頭朝右;star_bg.webp 上下無縫
    ========================================================= */
-const STAR = { T: 90, PTS: 10, LIVES: 3, W: 360, SIDE: 34, CRACK: 2.4, BACK: 0.9 };
+const STAR = { T: 90, PTS: 10, W: 360, SIDE: 34, CRACK: 2.4, BACK: 0.9 };
 const STAR_IMG = loadImg('assets/star_planets.webp'), STAR_PLANE = loadImg('assets/star_plane.webp'), STAR_BG = loadImg('assets/star_bg.webp');
 const imgOk = i => i.complete && i.naturalWidth > 0;
 const starMult = combo => Math.min(5, 1 + combo); // 連續「正中」的加乘:×2、×3…最多 ×5
@@ -8710,9 +8593,9 @@ function starMap(seed) { // 有種子的星圖:要到第幾顆才產生到第幾
   };
 }
 
-function starCore(seed, endless) {
+function starCore(seed) {
   const at = starMap(seed);
-  const S = { at, t: 0, mode: 'orbit', cur: 0, ang: Math.PI / 2, dir: 1, laps: 0, x: 180, y: 64, vx: 0, vy: 0, from: -1, fly: 0, wait: 0, best: 0, sent: 0, pts: 0, combo: 0, lives: STAR.LIVES, over: false, ev: [], seen: new Set([0]) };
+  const S = { at, t: 0, mode: 'orbit', cur: 0, ang: Math.PI / 2, dir: 1, laps: 0, x: 180, y: 64, vx: 0, vy: 0, from: -1, fly: 0, wait: 0, best: 0, sent: 0, pts: 0, combo: 0, ev: [], seen: new Set([0]) };
   const hard = i => Math.min(1, i / 60);
   S.px = p => p.x + (p.amp ? Math.sin(S.t * p.w + p.ph) * p.amp : 0);
   S.met = p => { const a = S.t * p.met.w + p.met.ph, d = p.R + 15; return [S.px(p) + Math.cos(a) * d, p.y + Math.sin(a) * d]; };
@@ -8721,11 +8604,10 @@ function starCore(seed, endless) {
   S.heading = () => (S.mode === 'fly' ? Math.atan2(S.vy, S.vx) : S.ang + S.dir * Math.PI / 2);
   function die(why) {
     S.mode = 'dead'; S.wait = STAR.BACK; S.combo = 0;
-    if (endless) S.lives--;
     S.ev.push({ e: 'die', why, x: S.x, y: S.y });
   }
   S.tap = () => {
-    if (S.mode !== 'orbit' || S.over) return false;
+    if (S.mode !== 'orbit') return false;
     const a = S.heading(), v = S.speed();
     S.vx = Math.cos(a) * v; S.vy = Math.sin(a) * v; S.from = S.cur; S.fly = 0; S.mode = 'fly';
     S.ev.push({ e: 'go', x: S.x, y: S.y });
@@ -8748,7 +8630,6 @@ function starCore(seed, endless) {
     if (S.mode === 'dead') {
       S.wait -= dt;
       if (S.wait <= 0) {
-        if (endless && S.lives <= 0) { S.over = true; return; }
         S.mode = 'orbit'; S.laps = 0; S.ang = Math.PI / 2; S.from = -1; place(); S.ev.push({ e: 'back' });
       }
       return;
@@ -8769,7 +8650,7 @@ function starCore(seed, endless) {
     }
     if (S.x < -STAR.SIDE || S.x > STAR.W + STAR.SIDE || S.fly > 2.6) die('out');
   }
-  S.step = dt => { while (dt > 1e-6 && !S.over) { const h = Math.min(1 / 120, dt); sub(h); dt -= h; } };
+  S.step = dt => { while (dt > 1e-6) { const h = Math.min(1 / 120, dt); sub(h); dt -= h; } };
   return S;
 }
 
@@ -8807,38 +8688,6 @@ function hStar(H) {
     },
     presence() {},
   };
-}
-
-/* 無限星軌(闖關模式):一個人一直飛,沒有時間限制,3 顆愛心用完結束 */
-function starEndless() {
-  resetView();
-  app.innerHTML = '';
-  const root = el('div', 'play play-star');
-  setTimeout(() => { root.style.animation = 'none'; root.style.opacity = 1; }, 450);
-  root.innerHTML = `
-    <div class="topbar"><button class="exit twback" aria-label="回首頁">✕</button><div class="chips"><div class="chip me"><span class="cn">最高</span><b class="twbest"></b></div></div></div>
-    <div class="stage"><div class="sin"></div></div>
-    <div class="pad"></div>`;
-  app.appendChild(root);
-  const showBest = () => { $('.twbest', root).textContent = (recGet('starEnd') || 0) + ' 分'; };
-  showBest();
-  $('.twback', root).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); home(); });
-  const V = { root, pad: $('.pad', root), me: 0, send() {}, on: () => {} };
-  const start = () => { $('.tov', root).classList.remove('on'); V.on({ e: 'go', seed: rand(1, 1e9), T: 0, order: [0] }); };
-  V.endless = (pts, n) => {
-    const nb = recBest('starEnd', pts, true);
-    showBest();
-    if (nb) { SFX.win(); confetti(); }
-    const ov = $('.tov', root);
-    ov.innerHTML = `<div class="stend">${nb ? '新紀錄!' : '今晚的信送完了'}</div><div class="stbig">${pts}<small>分</small></div>
-      <div class="small">送達 <b>${n}</b> 封信${nb ? '' : ` · 最高 ${recGet('starEnd') || 0} 分`}</div>
-      <div class="twbtns"><button class="btn big green twagain"><span class="bt">再飛一次</span></button></div>`;
-    ov.classList.add('on');
-    $('.twagain', ov).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); start(); });
-  };
-  vStar(V);
-  V.on({ e: 'prep', order: [0] });
-  setTimeout(() => { if (root.isConnected) start(); }, 3000);
 }
 
 function vStar(V) {
@@ -8910,7 +8759,6 @@ function vStar(V) {
       G.step(dt);
       G.ev.splice(0).forEach(handle);
       if (G.mode !== 'dead') { trail.push([G.x, G.y]); if (trail.length > 34) trail.shift(); } else if (trail.length) trail.shift();
-      if (G.over) { live = false; const p = G.pts, n = G.sent; setTimeout(() => { if (C.alive()) V.endless(p, n); }, 300); }
       if (endAt) {
         const left = Math.ceil((endAt - performance.now()) / 1000);
         if (left !== lastSec) { lastSec = left; if (left <= 5 && left > 0) beep(880, 0.06, 'sine', 0.08); }
@@ -9028,7 +8876,6 @@ function vStar(V) {
     text(`第 ${G.sent} 封`, 15, 60, 15, '#c9d3ff');
     if (G.combo) { ctx.fillStyle = G.combo >= 3 ? '#ff6fae' : '#ffb52e'; C.rr(14, 69, 74, 22, 11); ctx.font = `900 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(`連擊 ×${starMult(G.combo)}`, 51, 84.5); }
     if (endAt) { const left = Math.max(0, Math.ceil((endAt - performance.now()) / 1000)); text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), WW - 14, 38, 26, left <= 10 ? '#ff8a9a' : '#ffffff', 'right'); }
-    else for (let i = 0; i < STAR.LIVES; i++) { ctx.save(); ctx.globalAlpha = i < G.lives ? 1 : 0.22; drawPlane(WW - 26 - i * 34, 28, -0.6, i < G.lives ? myCol() : '#8890b8', 0.72, true); ctx.restore(); }
     if (big) { const t = big.t, s = t < 0.12 ? 0.4 + t * 6 : 1.12 - Math.min(0.12, (t - 0.12)); ctx.save(); ctx.globalAlpha = Math.min(1, (1 - t) * 3.5); ctx.translate(WW / 2, WH * 0.23); ctx.scale(s, s); text(big.text, 0, 0, 40, ['', '#ffffff', '#ffe27a', '#ffb52e', '#ff8ad0', '#9be8ff'][big.m] || '#ffe27a', 'center'); ctx.restore(); }
   }
 
@@ -9045,7 +8892,7 @@ function vStar(V) {
       order = m.order;
       C.overlay('<div class="stend">星軌郵差</div><div class="small">紙飛機會繞著星球轉,<b>點一下</b>就沿著虛線飛出去<br>飛進下一顆星球的軌道圈,信就送到了<br>對準星球<b>正中央</b>,分數連續加乘到 ×5</div>');
     } else if (m.e === 'go') {
-      order = m.order; G = starCore(m.seed, !!V.endless); live = order.includes(me);
+      order = m.order; G = starCore(m.seed); live = order.includes(me);
       trail = []; parts = []; waves = []; pops = []; big = null; shown = 0; sentAt = {}; lastSec = -1; cam = -WH * 0.68;
       order.forEach(s => { if (s !== me) rivals[s] = { i: 0, y: 0 }; });
       endAt = m.T ? performance.now() + m.T * 1000 : 0;
