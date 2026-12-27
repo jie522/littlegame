@@ -12,7 +12,7 @@ SHEETS = {  # 每張 4 欄 x 3 列、純洋紅背景;名字的順序要跟 cook3
     'dish1': 'sal1 sal2 sal3 sou1 sou2 sou4 bur1 bur2 bur3 bur4 sus0 sus1', 'dish2': 'sus2 sus3 sus4 fry1 fry2 fry3 fry4 fry5 ram1 ram2 ram3 ram4',
     'dish3': 'dum1 dum2 dum3 piz1 piz2 piz3 cak1 cak2 bob1 bob2 plate dirty', 'gear': 'C P F R M O S T crate x stack dstack'}
 
-CUTS = {'cut1': 'to le cu on'}  # 切到一半的食材:一欄一種,三列是切了 1/4、一半、3/4
+CUTS = {'cut1': 'to le cu on', 'cut2': 'mu me ch fi', 'cut3': 'po ck gr sa'}  # 切到一半的食材:一欄一種,三列是切了 1/4、一半、3/4
 
 
 def key(im):  # 去掉洋紅色
