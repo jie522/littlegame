@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.3.0';
+const APP_VERSION = '2027.3.1';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -712,7 +712,7 @@ function home() {
       <button class="qopt" data-q="star"><span class="qe">${gico(GAME.star)}</span><span><b>無限星軌</b><small>一直飛到愛心用完${recGet('starEnd') ? `・最高 ${recGet('starEnd')} 分` : ''}</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', e => {
       const o = e.target.closest('.qopt');
-      if (o) { m.remove(); if (o.dataset.q === 'cook') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
+      if (o) { m.remove(); if (o.dataset.q === 'cook') { unlockAudio(); createSolo(); NET.players.forEach(p => { if (p.bot && p.ch > 8 && p.ch !== 10) p.ch = pick([0, 1, 2, 3, 4, 5, 6, 7, 10].filter(i => i !== NET.players[0].ch)); }); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
       else if (e.target === m || e.target.closest('.qx')) m.remove();
     });
     app.appendChild(m);

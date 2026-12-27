@@ -158,11 +158,11 @@ export function makeChef(id, col) {
 }
 /* 用圖做的廚師(tools/cook_sprite.py):4 欄 站 / 走 1 / 走 2 / 伸手,3 列 正面 / 側面 / 背面。
    圖立在地上、照鏡頭角度拉高,所以前後遮擋跟 3D 一樣正確;沒有圖的角色用上面的 3D 模型 */
-const SPR = ['bunny'], TILT = 0.98, TEX = new Map();
+const SPR = ['bunny', 'bear', 'shiba', 'cat', 'sleepy', 'redpanda', 'penguin', 'otter', 'fish'], TILT = 0.98, TEX = new Map();
 function sprite(id, glow) {
   let tx = TEX.get(id); if (!tx) { tx = new THREE.TextureLoader().load(`assets/cook/s_${id}.webp`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; TEX.set(id, tx); }
   const t = tx.clone(); t.repeat.set(0.25, 1 / 3); t.needsUpdate = !!tx.image; if (!tx.image) { const w = setInterval(() => { if (tx.image) { t.image = tx.image; t.needsUpdate = true; clearInterval(w); } }, 60); }
-  const VH = 1.62, H = VH / Math.cos(TILT), W = VH * 256 / 384, root = new THREE.Group(), hold = new THREE.Group(), g = new THREE.PlaneGeometry(W, H); g.translate(0, H * (0.5 - 12 / 384), 0);
+  const VH = 1.62, H = VH / Math.cos(TILT), W = VH * 320 / 384, root = new THREE.Group(), hold = new THREE.Group(), g = new THREE.PlaneGeometry(W, H); g.translate(0, H * (0.5 - 12 / 384), 0);
   const pl = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.4, toneMapped: false, color: glow, side: THREE.DoubleSide })), sh = new THREE.Mesh(new THREE.CircleGeometry(0.33, 24), new THREE.MeshBasicMaterial({ color: '#20130c', transparent: true, opacity: 0.3, depthWrite: false })); sh.rotation.x = -PI / 2; sh.position.y = 0.012; pl.renderOrder = 2; root.add(sh, pl, hold);
   const knife = mesh(geo('knife', () => [['b', '#7a4a30', 0, 0, 0, 0.05, 0.05, 0.13], ['b', '#eef2f5', 0, 0.02, 0.18, 0.025, 0.12, 0.26]])); knife.visible = false; knife.castShadow = false; root.add(knife); let row = 0, fl = 1, ph = 0, tt = Math.random() * 5, w = 0;
   const gp = g.attributes.position, tx0 = [gp.getX(0), gp.getX(1)]; let ln = 9, lk = 0;
