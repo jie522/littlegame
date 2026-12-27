@@ -478,6 +478,12 @@ const cookFits = (G, k, c) => fits(G, c.map(t => t + k));
 export const cookable = (G, i, t) => { const K = COOKER[G.ch[i]], s = G.st[i]; return K && !G.fire[i] && s.s < 3 && s.c.length < K.cap && !isCooked(t) && cookFits(G, K.k, [...s.c, t]); };
 const top = c => '-CE^v<>'.includes(c); // 檯面上可以放東西
 const mk = (G, o) => ({ id: G.id++, ...o }), touch = (G, i) => G.dirty.add(i), ev = (G, k, i, ...a) => G.fx.push([k, i, ...a]);
+export const whyNot = (G, i, t) => { // 為什麼不能下鍋
+  const K = COOKER[G.ch[i]], s = G.st[i], n = ING[t.slice(0, 2)].n, C = Object.values(COOKER).filter(q => G.lv.map.join('').includes(Object.keys(COOKER).find(k => COOKER[k] === q))), can = (k, t) => cookFits(G, k, [t]);
+  if (G.fire[i]) return '著火了,先滅火!'; if (s.s === 3) return '燒焦了,先清掉'; if (isCooked(t)) return '已經煮好了,拿盤子裝';
+  if (!can(K.k, t)) { if (t.length === 2 && ING[t].c && can(K.k, t + 'c')) return n + '要先切'; const o = C.find(q => can(q.k, t) || (t.length === 2 && ING[t].c && can(q.k, t + 'c'))); return o ? `${n}要用${o.n}` : `${n}不用煮,${t.length === 2 && ING[t].c ? '切好' : ''}直接裝盤`; }
+  return s.c.length >= K.cap ? K.n + '滿了' : `${n}跟鍋裡的不搭`;
+};
 export const chopped = it => it.k === 'i' && it.t.length === 2 && ING[it.t].c;
 
 /* 爐子(鍋子、烤箱…)可以整座端走:空手按「拿」,放到旁邊的空檯面上;端著的時候不會繼續煮。k:'w' c:哪一種 s:裡面煮到哪 o:原本的位置 */
