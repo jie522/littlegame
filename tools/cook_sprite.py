@@ -1,5 +1,5 @@
-# 忙翻天食堂的人物圖:把「4 欄 x 3 列、純綠背景」的動作圖去背、對齊,做成 assets/cook/s_<角色>.webp
-# 用法:python3 tools/cook_sprite.py <圖> <角色 id> ;做好以後把 id 加進 cook3d.js 的 SPR
+# 忙翻天食堂的人物圖:把「4 欄 x 3 列、純綠背景」的動作圖去背、對齊,做成 assets/cook/s_<角色>.webp,另外切出立繪 c_(站)和 v_(開心)
+# 用法:python3 tools/cook_sprite.py <圖> <角色 id> ;做好以後把 id 加進 cook.js 的 CHEFS
 #   欄:站、走 1、走 2、伸手;列:正面、側面(朝右)、背面。每格 320 x 384(左右留給尾巴),腳底在 y=372,頭的中心在 x=160
 import sys
 import numpy as np
@@ -43,3 +43,4 @@ for (row, col), (k, y, x) in cells.items():
     c = Image.new('RGBA', (CW, CH)); c.paste(im, (ox, oy)); out.paste(c, (col * CW, row * CH))
 out.save(f'assets/cook/s_{cid}.webp', quality=90, method=6, exact=True)
 print(cid, out.size, round(s, 3))
+for n, col in (('c', 0), ('v', 3)): out.crop((col * CW + 40, 0, col * CW + 280, CH)).save(f'assets/cook/{n}_{cid}.webp', quality=88, method=6)
