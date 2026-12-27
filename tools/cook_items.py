@@ -33,16 +33,31 @@ def fit(im):
     c = Image.new('RGBA', (N, N)); c.paste(im, ((N - im.width) // 2, (N - im.height) // 2)); return c
 
 
+def split(im):  # 砧板圖上的刀拆下來:空砧板(沿著長邊借旁邊的木紋補洞)+ 直立的刀
+    k = im.width / 900; P = [(426, 234), (474, 244), (526, 298), (590, 368), (660, 430), (684, 460), (744, 514), (797, 562), (806, 592), (800, 620), (766, 632), (732, 620), (722, 588), (684, 545), (646, 500), (634, 482), (618, 476), (578, 490), (534, 442), (484, 376), (444, 310), (426, 262)]
+    m = Image.new('L', im.size); ImageDraw.Draw(m).polygon([(x * k, y * k) for x, y in P], fill=255)
+    a = np.asarray(im).astype(float); A = np.array([(100, 460), (540, 240), (805, 400), (360, 650)]) * k  # 左、後、右、前
+    M = []; U = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for (u, v), (x, y) in zip(U, A): M += [[u, v, 1, 0, 0, 0, -u * x, -v * x], [0, 0, 0, u, v, 1, -u * y, -v * y]]
+    h = np.append(np.linalg.solve(np.array(M), A.reshape(-1)), 1).reshape(3, 3); hi = np.linalg.inv(h)
+    big = nd.binary_dilation(np.asarray(m) > 0, iterations=round(13 * k)); y, x = np.where(big); q = hi @ np.stack([x, y, np.ones_like(x)]); q /= q[2]; q[0] -= .37; z = h @ q; z /= z[2]
+    fill = np.stack([nd.map_coordinates(a[..., c], [z[1], z[0]], order=1) for c in range(4)], 1); b = a.copy(); b[y, x] = fill
+    w = nd.gaussian_filter(big.astype(float), 4 * k)[..., None]; w = np.where(nd.binary_dilation(np.asarray(m) > 0, iterations=round(7 * k))[..., None], 1, np.clip(w * 1.6 - .3, 0, 1)) * big[..., None]; b = b * w + a * (1 - w)
+    kn = im.copy(); kn.putalpha(Image.fromarray(np.minimum(np.asarray(im)[..., 3], np.asarray(Image.fromarray((nd.binary_erosion(np.asarray(m) > 0, iterations=round(6 * k)) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(.8)))))); kn = kn.rotate(-43.4, Image.BICUBIC, expand=True)
+    return Image.fromarray(b.clip(0, 255).astype('uint8'), 'RGBA'), kn
+
+
 names, cells = [], []
 for f, ns in SHEETS.items():
     im = key(Image.open(D + f + '.jpg')); W, H = im.size
     for i, n in enumerate(ns.split()):
         c = im.crop((i % 4 * W // 4, i // 4 * H // 3, (i % 4 + 1) * W // 4, (i // 4 + 1) * H // 3))
+        if n == 'C': c, kn = split(c); kn = fit(kn)
         names.append(n); cells.append(fit(c))
         if n == 'ri':  # 煮好的飯:用米袋裡的那一堆米
             m = Image.new('L', c.size); ImageDraw.Draw(m).ellipse([.33 * c.width, .165 * c.height, .665 * c.width, .335 * c.height], fill=255)
             q = c.copy(); q.putalpha(m.filter(ImageFilter.GaussianBlur(2))); rib = fit(q)
-names.append('rib'); cells.append(rib)
+names += ['rib', 'kn']; cells += [rib, kn]
 rows = -(-len(cells) // COLS); A = Image.new('RGBA', (N * COLS, N * rows))
 for i, c in enumerate(cells): A.paste(c, (i % COLS * N, i // COLS * N))
 a = np.asarray(A).copy(); i = nd.distance_transform_edt(a[..., 3] < 1, return_distances=False, return_indices=True); a[..., :3] = a[i[0], i[1], :3]
