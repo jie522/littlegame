@@ -17,7 +17,7 @@ export const REC = {
   ram1: R('陽春麵', 'ndb', 'grc'), ram2: R('叉燒拉麵', 'ndb', 'mecp', 'grc'), ram3: R('香菇蛋麵', 'ndb', 'egb', 'mucp'), ram4: R('特製拉麵', 'ndb', 'egb', 'mecp', 'grc'),
   dum1: R('鮮肉蒸餃', 'docs', 'mecs'), dum2: R('蝦餃', 'docs', 'shcs'), dum3: R('香菇素餃', 'docs', 'mucs'),
   piz1: R('瑪格麗特披薩', 'pzco', 'toco', 'chco'), piz2: R('香腸披薩', 'pzco', 'toco', 'chco', 'saco'), piz3: R('香菇披薩', 'pzco', 'toco', 'chco', 'muco'),
-  cak1: R('草莓蛋糕', 'flo', 'ego', 'stc'), cak2: R('巧克力蛋糕', 'flo', 'ego', 'ccco'), bob1: R('珍珠奶茶', 'bob', 'te', 'mi'), bob2: R('草莓牛奶', 'stc', 'mi'),
+  cak1: R('草莓蛋糕', 'flo', 'ego', 'stc'), cak2: R('巧克力蛋糕', 'flo', 'ego', 'ccco'), bob1: R('珍珠奶茶', 'bob', 'te', 'mi'), bob2: R('草莓牛奶', 'stc', 'mi'), bob3: R('草莓珍珠奶', 'bob', 'stc', 'mi'),
 };
 export const COOKER = { P: { k: 'b', n: '湯鍋', cap: 3 }, F: { k: 'p', n: '平底鍋', cap: 1 }, R: { k: 'f', n: '油炸鍋', cap: 2 }, M: { k: 's', n: '蒸籠', cap: 2 }, O: { k: 'o', n: '烤箱', cap: 4 } };
 const HOT = 'bpfso', isCooked = t => t.length > 2 && HOT.includes(t[t.length - 1]);
@@ -39,18 +39,18 @@ export const WORLDS = [
 const L = (n, menu, cr, map, o = {}) => ({ n, menu: menu.split(' '), cr: cr.split(' '), map: map.replace(/^\n|\n$/g, '').split('\n'), T: 150, gap: 20, pat: 80, plates: 4, ...o });
 export const LEVELS = [
   /* 1 巷口小吃店 */
-  L('第一天開店', 'sal1 sal2', 'le to', `
+  L('第一天開店', 'sal1 sal2 sal3', 'le to cu', `
 --CC-BBV-
 a.......-
 -..@.@..-
 b.......-
--..@.@..T
+c..@.@..T
 ----C----`, { T: 120, gap: 16 }),
-  L('番茄湯飄香', 'sou1', 'to', `
+  L('番茄湯飄香', 'sou1 sal1 sal2', 'to le', `
 -CC--PP-B-
 a........V
 -..@..@..V
--..@..@..-
+b..@..@..-
 a........T
 -CC--P----`),
   L('中島廚房', 'sal2 sal3 sal1', 'le to cu', `
@@ -61,10 +61,10 @@ a........T
 -.@.C-C.@.-
 -.........-
 ----T------`, { gap: 15 }),
-  L('洗碗時間', 'sou1 sou2', 'to on', `
+  L('洗碗時間', 'sou1 sou2 sou4', 'to on mu', `
 -CC-PP-PP--
 a.........B
-b..@...@..-
+b..@...@..c
 ----..-----
 -..@...@..S
 -.........S
@@ -78,22 +78,22 @@ d.@..-..@.-
 -....-....-
 -CC-T--T---`, { gap: 21 }),
   /* 2 漢堡公路 */
-  L('第一塊漢堡肉', 'bur1', 'bu me', `
+  L('第一塊漢堡肉', 'bur1 bur2 sal1', 'bu me ch le', `
 -CC-FF--B-
 a........V
--..@..@..V
+d..@..@..V
 b........-
--..@..@..E
+c..@..@..E
 ---F--T---`),
-  L('過馬路', 'bur1 bur2', 'bu me ch', `
--CC---a-b-c-
+  L('過馬路', 'bur1 bur2 sal1', 'bu me ch le', `
+-CC-d-a-b-c-
 -..........-
 -..@....@..-
 ============
 -..@....@..-
 -..........-
 -FFF-E-B-VT-`, { cars: [{ y: 3, d: 1, v: 3.2, g: 9 }], gap: 22 }),
-  L('雙線道', 'bur2 bur3', 'bu me ch le to', `
+  L('雙線道', 'bur2 bur3 bur1', 'bu me ch le to', `
 -a-b-c-d-e-
 -.@.....@.-
 ===========
@@ -119,16 +119,16 @@ S.FF-FF-E-..T
 S...........-
 ---D-B-B-VV--`, { cars: [{ y: 3, d: -1, v: 4, g: 8 }], gap: 22, pat: 95, plates: 5 }),
   /* 3 港邊壽司 */
-  L('漁船進港', 'sus0 sus3', 'fi ri', `
+  L('漁船進港', 'sus0 sus3 sus2', 'fi ri no', `
 ~~~~~~~~~~
 -CC--PP-B-
 a........V
--..@..@..V
+c..@..@..V
 b........-
 -..@..@..T
 -CC---E---
 ~~~~~~~~~~`, { cat: 1, gap: 17 }),
-  L('兩艘小船', 'sus2 sus1', 'ri no fi cu', `
+  L('兩艘小船', 'sus2 sus1 sus3', 'ri no fi cu', `
 -a-c-~~-PP-
 -....~~...B
 C.@..11..@V
@@ -166,7 +166,7 @@ P....~~~....S
 P....111....S
 -P-ET~~~BVV-D`, { gap: 25, per: 9, pat: 105, cat: 1, plates: 5 }),
   /* 4 夜市炸物 */
-  L('第一攤', 'fry1 fry2', 'po ck', `
+  L('第一攤', 'fry1 fry2 fry3', 'po ck', `
 -CC-RR--B-
 a........V
 -..@..@..V
@@ -187,7 +187,7 @@ C............-
 -.@-------@.V
 -...........V
 -T--S-S-D----`, { dark: 3, gap: 19 }),
-  L('隔壁攤借一下', 'fry4 fry3', 'sh po ck', `
+  L('隔壁攤借一下', 'fry4 fry3 fry2', 'sh po ck', `
 -a--b-RRR-
 -....-...E
 C.@..-.@.B
@@ -204,30 +204,30 @@ C.@......@.B
 -..........-
 -E--S-S--D--`, { dark: 2.8, gap: 18, plates: 5 }),
   /* 5 雪山麵館 */
-  L('初雪', 'ram1', 'nd gr', `
+  L('初雪', 'ram1 sal1 sal2', 'nd gr le to', `
 -CC--PP-B-
 a,,,,,,,,V
--,,@,,@,,V
+c,,@,,@,,V
 b,,,,,,,,-
 -,,@,,@,,E
----P--T---`, { gap: 17 }),
-  L('叉燒香', 'ram1 ram2', 'nd gr me', `
--a-b-c-CC--
+d--P--T---`, { gap: 17 }),
+  L('叉燒香', 'ram1 ram2 ram4', 'nd gr me eg', `
+-a-b-cdCC--
 -,,,,,,,,,-
 P,@,,,,,@,V
 P,,,---,,,V
 P,@,,,,,@,B
 -,,,,,,,,,-
 -FF-E-T-CC-`, { gap: 23, pat: 95 }),
-  L('冰湖', 'ram2 ram1', 'nd gr me', `
--CC-a-b-c-CC-
+  L('冰湖', 'ram2 ram1 ram4', 'nd gr me eg', `
+-CC-a-b-cdCC-
 -,,,,,,,,,,,-
 -,@,,~~~,,@,-
 P,,,~~~~~,,,V
 P,@,,~~~,,@,V
 -,,,,,,,,,,,B
 -FF-E--T-SSD-`, { gap: 24, pat: 100 }),
-  L('暴風雪', 'ram3 ram2', 'nd gr me eg mu', `
+  L('暴風雪', 'ram3 ram2 ram1', 'nd gr me eg mu', `
 -a-b-c-d-e-
 -,,,,,,,,,-
 C,@,,-,,@,C
@@ -244,16 +244,16 @@ C,@,FFF-,,@,B
 -,,,,,,,,,,,-
 -CC-E-SS-D---`, { gap: 25, pat: 110, plates: 5 }),
   /* 6 蒸籠工廠 */
-  L('試運轉', 'dum1', 'do me', `
--a-b-->---MM-
+  L('試運轉', 'dum1 dum2 dum3', 'do me sh mu', `
+-acb-d>---MM-
 -.....>.....B
 C.@...>...@.V
 C.....>.....V
 C.@...>...@.-
 -.....>.....E
 -----T-----M-`, { gap: 20 }),
-  L('兩條生產線', 'dum1 dum3', 'do me mu', `
--a-b-c-CCC-
+  L('兩條生產線', 'dum1 dum3 dum2', 'do me mu sh', `
+-a-b-cdCCC-
 -.........-
 -.@.....@.-
 ->>>>>>>>v.
@@ -261,8 +261,8 @@ C.@...>...@.-
 M.........V
 M.........V
 -M--T-E-B--`, { gap: 22 }),
-  L('自動門', 'dum1 dum2', 'do me sh', `
--a-b-c-#-MMM-
+  L('自動門', 'dum1 dum2 dum3', 'do me sh mu', `
+-a-b-cd#-MMM-
 -......3....-
 C.@....#..@.B
 C......#....V
@@ -289,30 +289,30 @@ M....SS.....V
 M....-D.....V
 -MM-E-T---B--`, { gap: 21, per: 7, pat: 95, plates: 5 }),
   /* 7 火山披薩 */
-  L('石窯開火', 'piz1', 'pz to ch', `
--a-b-c-OO-
+  L('石窯開火', 'piz1 piz2 piz3', 'pz to ch sa mu', `
+-adb-ceOO-
 C........B
 C..@..@..V
 C........V
 C..@..@..-
 -........E
 ----T--O--`, { gap: 24, pat: 100 }),
-  L('岩漿小溪', 'piz1 piz2', 'pz to ch sa', `
+  L('岩漿小溪', 'piz1 piz2 piz3', 'pz to ch sa mu', `
 -a-b~~~-OO-
 C...~~~...B
 C.@.111.@.V
 C...~~~...V
 C.@.222.@.-
 C...~~~...E
--c-d~~~-OT-`, { gap: 28, per: 10, pat: 115 }),
-  L('丟過去!', 'piz1 piz3', 'pz to ch mu', `
+-ced~~~-OT-`, { gap: 28, per: 10, pat: 115 }),
+  L('丟過去!', 'piz1 piz3 piz2', 'pz to ch mu sa', `
 -a-b-~-OOO-
 C....~....B
 C.@..-..@.V
 C....~....V
 C.@..-..@.-
 C....~....E
--c-d-~--T--`, { gap: 28, pat: 115 }),
+-ced-~--T--`, { gap: 28, pat: 115 }),
   L('環形火山', 'piz1 piz2 piz3', 'pz to ch sa mu', `
 -a-b-c-d-e-
 C.........C
@@ -332,7 +332,7 @@ O.@..~~~..@.V
 O....111....V
 -OO-E~~~SSBDT`, { gap: 27, per: 9, pat: 120, plates: 5 }),
   /* 8 星空甜點站 */
-  L('無重力奶茶', 'bob1 bob2', 'bo te mi st', `
+  L('無重力奶茶', 'bob1 bob2 bob3', 'bo te mi st', `
 -a-b-c-d-B-
 -.........-
 P.@.x.x.@.V
@@ -340,16 +340,16 @@ P.........V
 P.@.....@.-
 C.........-
 -CC-E-T----`, { gap: 18 }),
-  L('兩座太空艙', 'cak1 bob2', 'fl eg st mi', `
+  L('兩座太空艙', 'cak1 bob2 cak2', 'fl eg st mi cc', `
 -a-b-   -OO-
 C....   ...B
 C.@.x   x@.V
 C....   ...V
 C.@.y   y@.-
 -....   ...E
--c-d-   -OT-`, { gap: 24, pat: 100 }),
-  L('甜點輸送帶', 'cak1 cak2', 'fl eg st cc', `
--a-b-c-d-CC-
+-ced-   -OT-`, { gap: 24, pat: 100 }),
+  L('甜點輸送帶', 'cak1 cak2 bob2', 'fl eg st cc mi', `
+-a-b-c-deCC-
 -..........-
 -.@......@.-
 ->>>>>>>>>v.
@@ -377,7 +377,7 @@ P......#......B
 ];
 LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.W = l.map[0].length; l.H = l.map.length; });
 /* 兩個電腦隊友(普通)的平均收入,tools/cook_test.mjs --par 量出來的;星星的門檻從這裡算 */
-export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 210, 433, 450, 393, 308, 358, 363, 458, 375, 372, 334, 231, 496, 269, 431, 301, 283, 500, 519, 484, 630, 513];
+export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 200, 433, 402, 393, 308, 358, 363, 458, 375, 368, 334, 231, 496, 244, 431, 301, 137, 500, 519, 257, 630, 513];
 const TEAM = { 1: 0.6, 2: 1, 3: 1.25, 4: 1.45 };
 /* 不打烊:每個世界一間,出一道菜加幾秒,越後面訂單越密、加的時間越少 */
 export const ALL = [...LEVELS, ...WORLDS.map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 }))];
@@ -553,7 +553,8 @@ export function step(G, dt) {
   /* 訂單(偶爾有貴客:兩倍價錢,但是比較急) */
   if (G.fv > 0) G.fv = Math.max(0, G.fv - dt);
   for (const o of G.orders.slice()) { o.left -= dt; if (o.left <= 0) { G.orders.splice(G.orders.indexOf(o), 1); G.miss++; G.combo = 0; G.row = 0; if (G.lv.end) G.left = Math.max(0, G.left - 5); G.heat = Math.max(0, G.heat - 0.25); G.coins = Math.max(0, G.coins - 10); ev(G, 'late', 0, o.r); } }
-  if (G.t >= G.next && G.orders.length < 5 || !G.orders.length && G.left > 12) { const m = G.lv.menu; let r = m[Math.floor(G.R() * m.length)]; if (m.length > 1 && G.orders.length > 1 && G.orders.slice(-2).every(o => o.r === r)) r = m[(m.indexOf(r) + 1) % m.length]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.oid === 2 ? 5 : G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
+  const few = G.orders.length < 3 && G.t >= (G.oT || 0); // 隨時有 3 張在排,而且盡量是不同的菜
+  if (few || (G.t >= G.next && G.orders.length < 5)) { G.oT = G.t + 0.8; const m = G.lv.menu, cn = r => G.orders.filter(o => o.r === r).length, lo = Math.min(...m.map(cn)), c = m.filter(r => cn(r) === lo && (m.length < 3 || r !== G.lastR)), q = c.length ? c : m, r = G.lastR = q[Math.floor(G.R() * q.length)]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (1 + 0.22 * Math.min(2, G.orders.length)) * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
   giftStep(G, dt); if (G.lv.cat) catStep(G, dt);
   if (G.left <= 0) { G.left = 0; G.over = true; }
 }
@@ -602,7 +603,7 @@ function field(G, i0) { // 從 i0 走到每一格要幾步
 function plan(G) { // 每張訂單:分配盤子、鍋子、食材,剩下的就是要做的事
   if (G.pl && G.pl.t === G.t) return G.pl; const J = [], loose = [], plates = [], cook = []; G.items.forEach((it, i) => { if (!it || G.fire[i]) return; if (it.k === 'i') loose.push({ it, i }); else if (it.k === 'p') plates.push({ it, i }); }); G.ps.forEach(p => { if (p.hold && p.hold.k === 'i') loose.unshift({ it: p.hold, i: -1, p }); else if (p.hold && p.hold.k === 'p') plates.unshift({ it: p.hold, i: -1, p }); });
   G.ch.forEach((c, i) => { if (COOKER[c] && !G.fire[i] && G.st[i].s < 3) cook.push({ i, k: COOKER[c].k, s: G.st[i] }); }); const of = new Map();
-  const want = (t, d, oi) => { let a = loose.find(l => !l.u && l.it.t === t); if (a) { a.u = 1; const j = { k: 'carry', t, d, oi, a, key: 'i' + a.it.id }; of.set(a.it.id, j); J.push(j); return a; } if (t[2] === 'c') { a = loose.find(l => !l.u && l.it.t === t.slice(0, 2)); if (a) { a.u = 1; const j = { k: 'chop', t, d, oi, a, key: 'i' + a.it.id }; of.set(a.it.id, j); J.push(j); return null; } } J.push({ k: 'fetch', t, d, oi, key: 'f' + oi + t + J.length }); return null; };
+  const want = (t, d, oi) => { let a = d.keep && loose.find(l => !l.u && l.i >= 0 && l.it.t === t) || loose.find(l => !l.u && l.it.t === t); if (a) { a.u = 1; const j = { k: 'carry', t, d, oi, a, key: 'i' + a.it.id }; of.set(a.it.id, j); J.push(j); return a; } if (t[2] === 'c') { a = loose.find(l => !l.u && l.it.t === t.slice(0, 2)); if (a) { a.u = 1; const j = { k: 'chop', t, d, oi, a, key: 'i' + a.it.id }; of.set(a.it.id, j); J.push(j); return null; } } J.push({ k: 'fetch', t, d, oi, key: 'f' + oi + t + J.length }); return null; };
   G.orders.slice(0, Math.max(3, G.n + 1)).forEach((o, oi) => {
     const T = REC[o.r].t; let P = null, bs = -1; for (const q of plates) { if (q.u || !minus(T, q.it.c)) continue; const s = q.it.c.length * 2 + (q.p ? 1 : 0); if (s > bs) { bs = s; P = q; } } if (P) P.u = 1;
     const need = P ? minus(T, P.it.c) : T.slice(), g = []; let wait = 0;

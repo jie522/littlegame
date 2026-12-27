@@ -12,6 +12,8 @@ SHEETS = {  # 每張 4 欄 x 3 列、純洋紅背景;名字的順序要跟 cook3
     'dish1': 'sal1 sal2 sal3 sou1 sou2 sou4 bur1 bur2 bur3 bur4 sus0 sus1', 'dish2': 'sus2 sus3 sus4 fry1 fry2 fry3 fry4 fry5 ram1 ram2 ram3 ram4',
     'dish3': 'dum1 dum2 dum3 piz1 piz2 piz3 cak1 cak2 bob1 bob2 plate dirty', 'gear': 'C P F R M O S T crate x stack dstack'}
 
+CUTS = {'cut1': 'to le cu on', 'cut2': 'mu me ch fi', 'cut3': 'po ck gr sa'}  # 切到一半的食材:一欄一種,三列是切了 1/4、一半、3/4
+
 
 def key(im):  # 去掉洋紅色
     a = np.asarray(im.convert('RGB')).astype(float) / 255
@@ -58,6 +60,21 @@ for f, ns in SHEETS.items():
             m = Image.new('L', c.size); ImageDraw.Draw(m).ellipse([.33 * c.width, .165 * c.height, .665 * c.width, .335 * c.height], fill=255)
             q = c.copy(); q.putalpha(m.filter(ImageFilter.GaussianBlur(2))); rib = fit(q)
 names += ['rib', 'kn']; cells += [rib, kn]
+for f, ns in CUTS.items():
+    im = key(Image.open(D + f + '.jpg')); W, H = im.size
+    for r in range(3):
+        for i, n in enumerate(ns.split()): names.append(n + str(r + 1)); cells.append(fit(im.crop((i * W // 4, r * H // 3, (i + 1) * W // 4, (r + 1) * H // 3))))
+b = np.asarray(cells[names.index('bob1')]).astype(float); f = b[..., :3]; mx, mn = f.max(2), f.min(2)  # 草莓珍珠奶:把珍珠奶茶的茶色換成草莓粉紅
+w = np.clip((mx - mn) / np.maximum(mx, 1) * 4 - .5, 0, 1) * np.clip((mx - 95) / 50, 0, 1); pk = np.stack([np.minimum(255, mx * 1.1 + 14), mx * .62 + 18, mx * .7 + 22], 2)
+names.append('bob3'); cells.append(Image.fromarray(np.dstack([f + (pk - f) * w[..., None], b[..., 3]]).clip(0, 255).round().astype('uint8'), 'RGBA'))
+cr = np.asarray(cells[names.index('crate')]).astype(float); m = np.clip((np.minimum(cr[..., 0], cr[..., 2]) - cr[..., 1] - 4) / 22, 0, 1)[..., None]; cr[..., :3] += (np.array([74, 42, 26]) - cr[..., :3]) * m  # 木板縫裡殘留的洋紅改成深色
+cr = Image.fromarray(cr.round().astype('uint8'), 'RGBA'); cells[names.index('crate')] = cr
+fm = Image.new('L', (800, 800)); ImageDraw.Draw(fm).polygon([(0, 268), (45, 280), (95, 305), (300, 415), (342, 440), (385, 418), (760, 215), (800, 210), (800, 800), (0, 800)], fill=255); fm = fm.resize((N, N), Image.LANCZOS)
+for n in ' '.join([SHEETS['food1'], SHEETS['food2'], 'mi te']).split():  # 裝滿食材的木箱:食材放在箱子裡面,前面的木板要蓋住它
+    c = cr.copy(); f = cells[names.index(n)]; big = n in 'fl ri mi te no'.split()
+    for x, y, z in ([(490, 185, 330), (330, 245, 330)] if big else [(475, 165, 270), (610, 215, 260), (300, 240, 270), (450, 280, 285)]):
+        q = f.resize((z // 4, z // 4), Image.LANCZOS); c.alpha_composite(Image.merge('RGBA', [Image.new('L', q.size, 30)] * 3 + [q.getchannel('A').point(lambda v: v // 3)]), (x // 4 - z // 8, y // 4 - z // 8 + 5)); c.alpha_composite(q, (x // 4 - z // 8, y // 4 - z // 8))
+    a = Image.composite(cr, c, fm); names.append('k' + n); cells.append(a)
 rows = -(-len(cells) // COLS); A = Image.new('RGBA', (N * COLS, N * rows))
 for i, c in enumerate(cells): A.paste(c, (i % COLS * N, i // COLS * N))
 a = np.asarray(A).copy(); i = nd.distance_transform_edt(a[..., 3] < 1, return_distances=False, return_indices=True); a[..., :3] = a[i[0], i[1], :3]
