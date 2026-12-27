@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.7.1';
+const APP_VERSION = '2027.7.2';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -307,7 +307,7 @@ function createSolo() {
 }
 
 /* ---- 房主 ---- */
-function createRoom() {
+function createRoom(go) { // go:開好房間直接做什麼(不進大廳)
   if (!window.Peer) return toast('連線元件載入失敗,請檢查網路後重新整理');
   showWait('建立房間中…');
   const code = String(rand(1000, 9999));
@@ -319,14 +319,14 @@ function createRoom() {
   peer.on('open', () => {
     opened = true;
     requestWake();
-    hostToLobby();
+    if (go) go(); else hostToLobby();
   });
   peer.on('error', err => {
     if (NET.peer !== peer) return;
     if (!opened && err.type === 'unavailable-id') {
       NET.role = null;
       peer.destroy();
-      createRoom(); // 房號撞到了,換一個
+      createRoom(go); // 房號撞到了,換一個
     } else if (!opened) {
       leaveRoom('建立房間失敗(' + err.type + '),請再試一次');
     } else {
@@ -349,7 +349,9 @@ function onClientConn(conn) {
       const ids = NET.ids = NET.ids || {}, back = m.id ? [1, 2, 3].find(s => ids[s] === m.id && NET.players.some(p => p.slot === s && !p.bot)) : null; // 斷線又回來的人:坐回原來的位置(舊的連線可能還沒發現斷了)
       if (back) { const o = NET.conns.get(back); NET.conns.delete(back); if (o) try { o.close(); } catch (e) { /* ignore */ } }
       const used = new Set(NET.players.filter(p => p.online).map(p => p.slot));
-      let free = back || [1, 2, 3].find(s => !used.has(s));
+      const swap = !back && NET.phase === 'game' && NET.game && NET.game.logic && NET.game.logic.join && NET.players.find(p => p.bot); // 合作闖關中有朋友來:直接接手電腦隊友
+      if (swap) { NET.players = NET.players.filter(p => p !== swap); used.delete(swap.slot); }
+      let free = back || (swap ? swap.slot : [1, 2, 3].find(s => !used.has(s)));
       if (free == null) { // 滿了的話,讓真人把電腦的位置換掉
         const b = NET.players.filter(p => p.bot).pop();
         if (b) { NET.players = NET.players.filter(p => p !== b); free = b.slot; }
@@ -700,11 +702,22 @@ function home() {
   nameIn.addEventListener('change', saveName);
   $('#create', h).addEventListener('click', () => { saveName(); createRoom(); });
   $('#solo', h).addEventListener('click', () => { saveName(); createSolo(); });
+  const pickQ = m => e => {
+      const o = e.target.closest('.qopt');
+      if (o) { m.remove(); if (o.dataset.q === 'cook') cookPick(); else if (o.dataset.q === 'cookf') { unlockAudio(); saveName(); createRoom(() => { addBot(); hostStartGame(GAME.cook); }); } else if (o.dataset.q === 'cook1') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
+      else if (e.target === m || e.target.closest('.qx')) m.remove();
+  };
+  const cookPick = () => { // 忙翻天食堂:跟朋友還是自己玩
+    const m = el('div', 'qmenu'); m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('忙翻天食堂', 'orange')}
+      <button class="qopt" data-q="cookf"><span class="qe">${ui('house')}</span><span><b>和朋友一起闖關</b><small>開房間、傳連結,朋友隨時能加入</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cook1"><span class="qe">${ui('robot')}</span><span><b>自己闖關</b><small>電腦隊友陪你玩</small></span>${gl('next')}</button></div>`;
+    m.addEventListener('click', pickQ(m)); app.appendChild(m);
+  };
   $('#busg', h).addEventListener('click', () => { // 闖關模式:選要玩哪一個
     saveName();
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
-      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>合作做菜・8 個世界 40 關 + 不打烊${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>和朋友一起闖關・8 個世界 40 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="ct"><span class="qe ctico"></span><span><b>中城夜行</b><small>3D 開放城市・開車、飛行、滑翔、劇情</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>日式動畫風 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>
@@ -713,11 +726,7 @@ function home() {
       <button class="qopt" data-q="park"><span class="qe">${gico(GAME.parking)}</span><span><b>停車大師</b><small>3D 開車停進格子・${PK_PLAN.length} 關</small></span>${gl('next')}</button>
       <button class="qopt" data-q="tower"><span class="qe">${gico(GAME.tower)}</span><span><b>無限高樓</b><small>一個人一直疊,沒有時間限制${recGet('tower') ? `・最高 ${recGet('tower')} 層` : ''}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="star"><span class="qe">${gico(GAME.star)}</span><span><b>無限星軌</b><small>一直飛到愛心用完${recGet('starEnd') ? `・最高 ${recGet('starEnd')} 分` : ''}</small></span>${gl('next')}</button></div>`;
-    m.addEventListener('click', e => {
-      const o = e.target.closest('.qopt');
-      if (o) { m.remove(); if (o.dataset.q === 'cook') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
-      else if (e.target === m || e.target.closest('.qx')) m.remove();
-    });
+    m.addEventListener('click', pickQ(m));
     app.appendChild(m);
     SFX.tap();
   });
@@ -11165,7 +11174,7 @@ function vBubble(V) {
    24. 忙翻天食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js,要玩的時候才載入)
    ========================================================= */
 const COOK_Q = '?v=' + APP_VERSION + '&t=' + Date.now(), cookLoad = () => import('./cook.js' + COOK_Q);
-const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, sendTo: hostSendTo, lobby: hostToLobby, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });
+const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, sendTo: hostSendTo, lobby: hostToLobby, share: shareRoom, addBot, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });
 function hCook(H) {
   let L = null; const q = [];
   return {
