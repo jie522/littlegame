@@ -67,6 +67,8 @@ for f, ns in CUTS.items():
 b = np.asarray(cells[names.index('bob1')]).astype(float); f = b[..., :3]; mx, mn = f.max(2), f.min(2)  # 草莓珍珠奶:把珍珠奶茶的茶色換成草莓粉紅
 w = np.clip((mx - mn) / np.maximum(mx, 1) * 4 - .5, 0, 1) * np.clip((mx - 95) / 50, 0, 1); pk = np.stack([np.minimum(255, mx * 1.1 + 14), mx * .62 + 18, mx * .7 + 22], 2)
 names.append('bob3'); cells.append(Image.fromarray(np.dstack([f + (pk - f) * w[..., None], b[..., 3]]).clip(0, 255).round().astype('uint8'), 'RGBA'))
+b = np.asarray(cells[names.index('sou2')]).astype(float); w = np.clip((b[..., 0] - b[..., 2] - 18) / 40, 0, 1)[..., None]; b[..., :3] = b[..., :3] * (1 - w * (1 - np.array([.80, .66, .56])))  # 香菇湯:洋蔥湯染成咖啡色,放上香菇片
+q = Image.fromarray(b.clip(0, 255).round().astype('uint8'), 'RGBA'); s = cells[names.index('muc')].resize((74, 74), Image.LANCZOS); q.alpha_composite(s, (63, 36)); names.append('sou3'); cells.append(q)
 cr = np.asarray(cells[names.index('crate')]).astype(float); m = np.clip((np.minimum(cr[..., 0], cr[..., 2]) - cr[..., 1] - 4) / 22, 0, 1)[..., None]; cr[..., :3] += (np.array([74, 42, 26]) - cr[..., :3]) * m  # 木板縫裡殘留的洋紅改成深色
 cr = Image.fromarray(cr.round().astype('uint8'), 'RGBA'); cells[names.index('crate')] = cr
 fm = Image.new('L', (800, 800)); ImageDraw.Draw(fm).polygon([(0, 268), (45, 280), (95, 305), (300, 415), (342, 440), (385, 418), (760, 215), (800, 210), (800, 800), (0, 800)], fill=255); fm = fm.resize((N, N), Image.LANCZOS)

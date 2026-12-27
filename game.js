@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.6.3';
+const APP_VERSION = '2027.7.0';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -346,8 +346,10 @@ function onClientConn(conn) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
       if (slot !== null) return;
+      const ids = NET.ids = NET.ids || {}, back = m.id ? [1, 2, 3].find(s => ids[s] === m.id && NET.players.some(p => p.slot === s && !p.bot)) : null; // 斷線又回來的人:坐回原來的位置(舊的連線可能還沒發現斷了)
+      if (back) { const o = NET.conns.get(back); NET.conns.delete(back); if (o) try { o.close(); } catch (e) { /* ignore */ } }
       const used = new Set(NET.players.filter(p => p.online).map(p => p.slot));
-      let free = [1, 2, 3].find(s => !used.has(s));
+      let free = back || [1, 2, 3].find(s => !used.has(s));
       if (free == null) { // 滿了的話,讓真人把電腦的位置換掉
         const b = NET.players.filter(p => p.bot).pop();
         if (b) { NET.players = NET.players.filter(p => p !== b); free = b.slot; }
@@ -364,14 +366,14 @@ function onClientConn(conn) {
       const want = Number.isInteger(m.ch) && m.ch >= 0 && m.ch < CHARS.length && !taken.has(m.ch) ? m.ch : CHARS.map((_, i) => i).find(i => !taken.has(i));
       NET.players.push({ slot, name: String(m.name || '').trim().slice(0, 8), online: true, ch: want });
       NET.players.sort((a, b) => a.slot - b.slot);
-      NET.stars[slot] = 0;
+      ids[slot] = m.id; if (!back) NET.stars[slot] = 0;
       conn.send({ t: 'welcome', slot });
       SFX.join();
       if (NET.phase === 'lobby') hostToLobby();
       else {
         hostBroadcast({ t: 'presence', players: NET.players });
         if (NET.phase === 'intro') conn.send({ t: 'intro', g: NET.introG, players: NET.players });
-        else conn.send({ t: 'busy', players: NET.players });
+        else if (!(NET.game && !NET.game.done && NET.game.logic && NET.game.logic.join && NET.game.logic.join(slot))) conn.send({ t: 'busy', players: NET.players });
       }
     } else if (slot !== null && m.t === 'pick') {
       hostSetChar(slot, m.ch);
@@ -442,14 +444,15 @@ function hostPickGame(id) {
 }
 
 /* ---- 玩家(加入者) ---- */
-function joinRoom(code) {
+const MYID = Math.random().toString(36).slice(2, 12); // 這支手機的代號:斷線重連的時候認人
+function joinRoom(code, again) {
   code = String(code || '').trim();
   if (!/^\d{4}$/.test(code)) return toast('請輸入 4 位數房號');
   if (!window.Peer) return toast('連線元件載入失敗,請檢查網路後重新整理');
   showWait('連線到房間 ' + code + '…');
   const peer = new Peer(PEER_OPTS);
   Object.assign(NET, { role: 'client', peer, code });
-  let ok = false;
+  let ok = false, born = 0;
   const fail = msg => { if (NET.peer === peer) leaveRoom(msg); };
   const timer = setTimeout(() => { if (!ok) fail('連線逾時,請確認房號或換個網路試試'); }, 20000);
 
@@ -457,13 +460,13 @@ function joinRoom(code) {
     const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
     NET.conn = conn;
     conn.on('open', () => {
-      ok = true;
+      ok = true; born = Date.now();
       clearTimeout(timer);
-      conn.send({ t: 'hello', name: myName(), ch: myChar() });
+      conn.send({ t: 'hello', name: myName(), ch: myChar(), id: MYID });
       requestWake();
     });
     conn.on('data', m => { if (NET.peer === peer) onMsg(m); });
-    conn.on('close', () => fail('和房主的連線中斷了 😢'));
+    conn.on('close', () => { if (NET.peer !== peer) return; fail('和房主的連線中斷了 😢'); if (!again || Date.now() - born > 15000) setTimeout(() => { if (!NET.role) joinRoom(code, true); }, 900); }); // 鎖過螢幕、換網路:自己再連一次
   });
   peer.on('error', err => {
     if (err.type === 'peer-unavailable') { clearTimeout(timer); fail('找不到房間 ' + code + ' 🤔'); }
@@ -11162,13 +11165,14 @@ function vBubble(V) {
    24. 忙翻天食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js,要玩的時候才載入)
    ========================================================= */
 const COOK_Q = '?v=' + APP_VERSION + '&t=' + Date.now(), cookLoad = () => import('./cook.js' + COOK_Q);
-const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, lobby: hostToLobby, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });
+const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, sendTo: hostSendTo, lobby: hostToLobby, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });
 function hCook(H) {
   let L = null; const q = [];
   return {
     start() { cookLoad().then(M => { if (NET.game !== H || H.done) return; L = M.host(H, cookEnv()); if (window.COOK_TEST) window.COOK_TEST.host = L; L.start(); q.forEach(a => L.input(...a)); }).catch(e => { console.error(e); if (NET.game === H) { toast('載入失敗,請檢查網路後再試一次'); hostToLobby(); } }); },
     input(s, m) { if (L) L.input(s, m); else q.push([s, m]); },
     presence() { if (L) L.presence(); },
+    join(s) { return !!L && L.join(s); }, // 斷線的人回來、有人中途加入
   };
 }
 function vCook(V) {
