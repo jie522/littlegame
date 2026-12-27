@@ -489,11 +489,20 @@ export const chopped = it => it.k === 'i' && it.t.length === 2 && ING[it.t].c;
 /* 爐子(鍋子、烤箱…)可以整座端走:空手按「拿」,放到旁邊的空檯面上;端著的時候不會繼續煮。k:'w' c:哪一種 s:裡面煮到哪 o:原本的位置 */
 const stoveTo = (G, i, h) => { G.ch[i] = h.c; G.st[i] = h.s; touch(G, i); };
 
+/* 幫忙切:別人正在切的砧板,站在旁邊(不用正對著)就能一起切 */
+const nearB = (G, p, i) => { const x = i % G.W, y = Math.floor(i / G.W); return Math.hypot(clamp(p.x, x, x + 1) - p.x, clamp(p.y, y, y + 1) - p.y) <= 0.95; };
+export function helpAt(G, p) {
+  if (p.hold || p.dead > 0) return -1; const t = target(G, p); let b = -1, s = 9; if (t >= 0 && G.ch[t] === 'C' && G.items[t] && chopped(G.items[t])) return G.ps.some(q => q !== p && q.act === 1 && q.at === t) ? t : -1;
+  for (const q of G.ps) { const i = q.at; if (q === p || q.act !== 1 || q.dead > 0 || !(i >= 0) || !G.items[i] || !chopped(G.items[i]) || !nearB(G, p, i)) continue; const d = Math.hypot(i % G.W + 0.5 - p.x, Math.floor(i / G.W) + 0.5 - p.y); if (d < s) { s = d; b = i; } } return b;
+}
+const chopAt = (p, i, G) => { p.act = 1; p.at = i; p.a = Math.atan2(Math.floor(i / G.W) + 0.5 - p.y, i % G.W + 0.5 - p.x); return true; };
+
 /* 按「拿 / 放」 */
 export function grab(G, p, bot) {
   const i = target(G, p); if (i < 0) return p.hold && p.hold.k !== 'w' && dropFloor(G, p); const c = G.ch[i], h = p.hold, it = G.items[i], s = G.st[i], no = () => { ev(G, 'no', i, p.s); return false; }, ok = (k = 'pick') => { touch(G, i); ev(G, k, i, p.s); p.act = 0; return true; };
   if (G.fire[i]) return no();
   if (!h) {
+    if (it && helpAt(G, p) === i) return chopAt(p, i, G); // 別人正在切:不搶走,一起切
     if (it) { p.hold = it; G.items[i] = null; return ok(); }
     if (c >= 'a' && c <= 'h') { p.hold = mk(G, { k: 'i', t: G.lv.cr[c.charCodeAt(0) - 97] }); return ok('crate'); }
     if (c === 'B' && s.n) { s.n--; p.hold = mk(G, { k: 'p', c: [] }); return ok(); }
@@ -533,7 +542,7 @@ function serve(G, p, i) {
 /* 按「動作」:切、洗、丟;拿滅火器是噴 */
 export function action(G, p) {
   const h = p.hold; if (p.dead > 0) return; if (h && h.k === 'x') { p.act = 3; return; } if (h && h.k === 'i') return toss(G, p); if (h) return dash(G, p);
-  const i = target(G, p); if (i >= 0 && !G.fire[i]) { const it = G.items[i], s = G.st[i]; if (G.ch[i] === 'C' && it && chopped(it)) { p.act = 1; p.at = i; return; } if (G.ch[i] === 'S' && s.d) { p.act = 2; p.at = i; return; } } dash(G, p);
+  const i = target(G, p); if (i >= 0 && !G.fire[i]) { const it = G.items[i], s = G.st[i]; if (G.ch[i] === 'C' && it && chopped(it)) { p.act = 1; p.at = i; return; } if (G.ch[i] === 'S' && s.d) { p.act = 2; p.at = i; return; } } const q = helpAt(G, p); if (q >= 0) return void chopAt(p, q, G); dash(G, p);
 }
 export function dash(G, p) { if (p.dcd > 0 || p.dead > 0) return; p.dash = 0.2; p.dcd = p.sk === 'leo' ? 0.45 : 0.75; p.act = 0; ev(G, 'dash', Math.floor(p.y) * G.W + Math.floor(p.x), p.s); }
 function toss(G, p) { const it = p.hold, fx = Math.cos(p.a), fy = Math.sin(p.a); p.hold = null; G.fly.push({ it, x: p.x + fx * 0.4, y: p.y + fy * 0.4, x0: p.x, y0: p.y, vx: fx * 9, vy: fy * 9, t: 0, T: 0.56, s: p.s }); ev(G, 'throw', Math.floor(p.y) * G.W + Math.floor(p.x), p.s); }
@@ -559,7 +568,7 @@ export function step(G, dt) {
     if (p.act && (Math.hypot(p.ix, p.iy) > 0.35 && p.act < 3)) p.act = 0; moveP(G, p, dt); if (p.tp > 0) p.tp -= dt;
     const ci = Math.floor(p.y) * G.W + Math.floor(p.x), c = G.ch[ci]; if (!solid(G, ci) && p.dash <= 0) { faint(G, p, 'fall'); continue; }
     if ((c === 'x' || c === 'y') && p.tp <= 0 && Math.hypot(p.x % 1 - 0.5, p.y % 1 - 0.5) < 0.34) { const o = G.ch.findIndex((q, j) => q === c && j !== ci); if (o >= 0) { p.x = o % G.W + 0.5; p.y = Math.floor(o / G.W) + 0.5; p.tp = 1.3; ev(G, 'warp', o, p.s, ci); } }
-    if (p.act === 1) { const it = G.items[p.at]; if (!it || !chopped(it) || target(G, p) !== p.at) p.act = 0; else { it.p = (it.p || 0) + dt / CHOP * (G.fv > 0 ? 1.4 : 1) * (p.sk === 'mai' ? 1.35 : 1) * (1 + 0.12 * (G.up.knife || 0)); touch(G, p.at); if (it.p >= 1) { it.t += 'c'; delete it.p; p.act = 0; ev(G, 'chopped', p.at, p.s); } } }
+    if (p.act === 1) { const it = G.items[p.at]; if (!it || !chopped(it) || (target(G, p) !== p.at && !nearB(G, p, p.at))) p.act = 0; else { it.p = (it.p || 0) + dt / CHOP * (G.fv > 0 ? 1.4 : 1) * (p.sk === 'mai' ? 1.35 : 1) * (1 + 0.12 * (G.up.knife || 0)); touch(G, p.at); if (it.p >= 1) { it.t += 'c'; delete it.p; p.act = 0; ev(G, 'chopped', p.at, p.s); } } }
     else if (p.act === 2) { const s = G.st[p.at]; if (!s || !s.d || target(G, p) !== p.at) p.act = 0; else { s.p += dt / WASH * (p.sk === 'hai' ? 1.6 : 1); touch(G, p.at); if (s.p >= 1) { s.p = 0; s.d--; s.c++; ev(G, 'washed', p.at, p.s); if (!s.d) p.act = 0; } } }
     else if (p.act === 3) { if (!p.b || !p.hold || p.hold.k !== 'x') p.act = 0; else for (let i = 0; i < G.fire.length; i++) if (G.fire[i]) { const dx = i % G.W + 0.5 - p.x, dy = Math.floor(i / G.W) + 0.5 - p.y, d = Math.hypot(dx, dy); if (d < 2.6 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > 0.6) { G.fire[i] -= dt * 1.1; touch(G, i); if (G.fire[i] <= 0) { G.fire[i] = 0; ev(G, 'out', i, p.s); } } } }
   }
