@@ -60,7 +60,32 @@ FX = {
   'fever': [tune(*[('xyl', m, i * .055, .2, 88) for i, m in enumerate((72, 76, 79, 84, 88, 91))], *[('tpt', m, .36, .16, 100) for m in (72, 76, 79)], *[('tpt', m, .54, .7, 104) for m in (72, 76, 79, 84)], ('tbn', 48, .36, .16, 100), ('tbn', 48, .54, .7, 100), *[('dr', 38, .36 + i * .06, .1, 60 + i * 12) for i in range(3)], ('dr', 49, .54, 1, 96), ('dr', 36, .54, .2, 110), ('dr', 54, .54, .2, 80))],
   'win': [tune(*[(i, m + o, t, d, v) for t, d, m, v in ((0, .11, 72, 92), (.14, .11, 72, 88), (.28, .11, 72, 90), (.42, .24, 77, 100), (.7, .11, 76, 92), (.84, .11, 77, 94), (.98, 1.1, 79, 106)) for i, o in (('tpt', 0), ('tpt', -5 if m == 77 else -3 if m in (76, 79) else -5), ('acc', 0))], *[('tuba', m, t, .2, 100) for m, t in ((36, 0), (41, .42), (43, .7), (36, .98))], *[('dr', 38, t, .1, 72) for t in (0, .14, .28, .42, .7, .84)], ('dr', 49, .98, 1, 96), ('dr', 36, .98, .2, 110), *[('glk', m, 1.06 + i * .07, .6, 80) for i, m in enumerate((84, 88, 91, 96))])],
   'lose': [tune(('bsn', 60, 0, .28, 88), ('bsn', 58, .34, .28, 84), ('bsn', 56, .68, .28, 82), ('bsn', 55, 1.02, .8, 84), ('vpizz', 55, 1.02, .4, 70), ('vpizz', 60, 1.02, .4, 70), ('tuba', 36, 1.6, .3, 84))] }
-VO = {'chop': .95, 'put': .9, 'land': 1, 'step': .5}
+# ---------- 更有節奏感的一套:重要的動作一聽就知道 ----------
+def bell(f0, d, v=1, hit_=.5): # 櫃台鈴、計時器的鈴:真的鈴有好幾個不成整數倍的音,高的先消失
+    t = np.arange(int(d * SR)) / SR; z = sum(a * np.sin(2 * np.pi * f0 * r * t + i) * np.exp(-t / (d * k)) for i, (r, a, k) in enumerate(((1, 1, .26), (1.004, .6, .24), (2.01, .32, .12), (2.76, .5, .1), (5.4, .28, .045), (8.93, .12, .02)))); z *= np.minimum(1, t / .0008); z[-900:] *= np.linspace(1, 0, 900); c = cut('u/click_001', d=.03, lo=2500); z[:len(c)] += c * hit_; return v * z / np.abs(z).max()
+def beep(f, d, soft=.004): # 圓圓的電子聲(計時器、警報),不刺耳
+    t = np.arange(int(d * SR)) / SR; z = np.sin(2 * np.pi * f * t) + .28 * np.sin(4 * np.pi * f * t) + .1 * np.sin(6 * np.pi * f * t); return z / 1.3 * np.minimum(1, t / soft) * np.minimum(1, (d - t) / .012)
+def thump(f1, f2, d): # 桌子的低音
+    t = np.arange(int(d * SR)) / SR; f = f2 + (f1 - f2) * np.exp(-t / .012); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (d * .3)) * np.minimum(1, t / .001)
+def seq(*ls): return lay(*ls)
+_o = {k: FX[k] for k in ('chop', 'put', 'land', 'done', 'dash', 'pick')}
+FX.update({
+  # 切菜:刀鋒的「嚓」+ 砧板的「叩」+ 桌子的低音,短又脆;chop2 是重音
+  'chop': [lay((z, .9), (cut('r/knifeSlice' + ('2' if k % 2 else ''), d=.05, lo=3200, dec=.02), .5), (thump(260, 150, .07), .45, .001)) for k, z in enumerate(_o['chop'][:8])],
+  'chop2': [lay((z, 1), (cut('r/drawKnife%d' % (1 + k % 2), d=.09, lo=3600, dec=.03), .5), (cut('o/wood_chop-%d' % (k + 1), d=.14, lo=200, dec=.05), .6, .001), (thump(230, 110, .11), .7, .001)) for k, z in enumerate(_o['chop'][8:12])],
+  'done': [lay((cut('r/drawKnife2', d=.28, lo=2500, dec=.1), .5), (tune(('xyl', 84, 0, .16, 90), ('xyl', 91, .07, .3, 100), room=.08), 2.2, .03))],
+  'put': [lay((z, 1), (thump(210, 120, .08), .55, .001)) for z in _o['put']], 'land': [lay((z, 1), (thump(190, 85, .13), .8, .001)) for z in _o['land']],
+  'pick': [lay((z, 1), (thump(420, 760, .05), .35)) for z in _o['pick']], 'dash': [lay((z, 1), (cut('i/footstep_wood_00%d' % k, d=.1, lo=300), .5), (cut('i/footstep_wood_00%d' % (k + 1), d=.1, lo=300), .35, .07)) for k, z in enumerate(_o['dash'])],
+  # 出餐鈴「叮!」、煮好了「叮叮」、快燒焦「嗶嗶」
+  'bell': [bell(2093, 1.3)], 'ding': [seq((bell(2637, .5), .8), (bell(3136, .9), 1, .12))], 'warn': [seq((beep(1480, .07), 1), (beep(1480, .07), 1, .12))],
+  # 來單:收據機「喀喀喀」再兩個音;最後十秒:滴、答,最後三秒是長音
+  'order': [lay((cut('112-receipt', .02, .36, lo=500), .8), (tune(('mar', 79, 0, .25, 96), ('mar', 84, .1, .4, 100), room=.1), 1.9, .2))], 'tick': [lay((cut('o/clock_tick-3'), 1), (beep(1046, .05), .35))], 'tock': [lay((cut('o/clock_tick-4'), 1), (beep(784, .05), .35))], 'last': [lay((beep(1318, .2), .8), (cut('o/clock_tick-3'), .8))],
+  'late': [tune(('tbn', 58, 0, .2, 96), ('tbn', 55, .24, .5, 98), ('bsn', 43, .24, .5, 80))],
+  # 特別規則:掉一顆心、換菜單、招牌換人、團體客進門、大胃王吃飽
+  'heart': [lay((cut('o/heartbeat-1', d=.4, hi=900), 1), (tune(('mar', 72, 0, .25, 96), ('mar', 67, .16, .25, 92), ('mar', 60, .32, .5, 90)), 1.6, .1))], 'page': [lay((cut('o/page_turn-1'), 1), (cut('o/page_turn-3'), .8, .22), (tune(*[('harp', m, i * .045, .5, 84) for i, m in enumerate((72, 76, 79, 84, 88, 91))]), 1.7, .2), (bell(2093, .9), .35, .52))], 'sign': [tune(('glk', 84, 0, .3, 86), ('glk', 88, .08, .3, 90), ('glk', 91, .16, .7, 96), room=.12)],
+  'group': [lay((cut('everyday-props/props-shop-bell', d=1), .9), (cut('o/crowd-1', 3, 1.5, lo=250, dec=.7), .8, .12), (cut('i/footstep_wood_001', d=.14), .5, .3), (cut('i/footstep_wood_003', d=.14), .5, .45), (cut('i/footstep_wood_002', d=.14), .4, .58))], 'full': [lay((cut('o/eat-2'), .8), (cut('f/burp-2', d=.9, hi=4500), 1, .75), (tune(('tuba', 48, 0, .2, 100), ('tuba', 43, .2, .2, 100), ('tuba', 36, .4, .5, 104)), 1.4, 1.35))],
+})
+VO = {'last': 1.1, 'chop2': 1.1, 'chop': .95, 'put': .9, 'land': 1, 'step': .5}
 def loud(z): # 聽起來的大小:短窗、人耳比較敏感的 500–6000Hz
     x = bp(z, 400, 7000); w = np.convolve(x ** 2, np.ones(1764) / 1764, 'same'); return float(np.sqrt(w.max())) or 1e-3
 def loop(f, a, d, lo=0, hi=0, x=.6, add=None): # 頭尾交叉淡接,接起來聽不出來
@@ -71,6 +96,7 @@ def sprinkle(n, cs, v, seed=1): # 隨機灑一些聲音(海鷗、碗盤),繞圈
     q = random.Random(seed); o = np.zeros(int(n * SR)); [np.add.at(o, (np.arange(len(c)) + int(t * SR)) % len(o), c * v) for c, t in ((q.choice(cs), i * n / v0 + q.random() * n / v0 * .6) for v0 in (max(2, int(n / 2.4)),) for i in range(v0))]; return o
 def loops():
     L = {'siz': loop('f/frying_sizzle-2', 1, 5, 300), 'deep': loop('f/frying_sizzle-1', 2, 5, 250), 'boil': loop('o/bubbles-1', .05, 3.2, 180, 5000), 'vap': loop('o/cooking-4', 1.2, 4, 400, 6500), 'bake': loop('f/fridge-2', 2, 4, 150, 2600), 'fire': loop('o/campfire-1', 1, 7, 120), 'wash': loop('o/water_flow-3', .2, 5, 300) , 'ext': loop('o/spray-2', .3, 1, 600, 9000, .3) }
+    a = np.zeros(int(2.4 * SR)); [np.add.at(a, np.arange(int(.13 * SR)) + int(t * SR), beep(f, .13)) for t, f in ((.1, 988), (.3, 1318), (.5, 988), (.7, 1318))]; L['alarm'] = a  # 著火:兩個音的警報,響一下停一下
     L['wash'] = L['wash'] + sprinkle(5, [cut('o/dishes-2'), cut('f/porcelain-1'), cut('o/dishes-3')], .9, 4)
     L['a0'] = loop('o/forest-1', 2, 11, 500); L['a1'] = loop('f/traffic-2', 1, 11, 160); L['a2'] = loop('o/ocean_wave-1', 0, 2.6, 120) if 0 else None
     w = np.zeros(int(12 * SR)); 
