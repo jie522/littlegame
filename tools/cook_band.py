@@ -1,4 +1,4 @@
-# 胡鬧食堂的樂團:真人演奏的單音錄音 → 樂器。cook_music.py 用它來演奏
+# 胡亂食堂的樂團:真人演奏的單音錄音 → 樂器。cook_music.py 用它來演奏
 #   VCSL、VSCO-2-CE(sgossner,CC0 公眾領域)、GeneralUser GS(S. Christian Collins,可自由使用;手風琴、吉他、電鋼琴、鼓組)
 #   音色資料夾放在環境變數 COOK_INST(要有 v/ = VCSL、VSCO-2-CE/、gu.sf2),算好的樂器會存在 COOK_INST/cache
 import os, re, glob, random, subprocess, tempfile, numpy as np, mido

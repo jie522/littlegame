@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.7.10';
+const APP_VERSION = '2027.7.11';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -626,7 +626,7 @@ const GAMES = [
     host: hStar, view: vStar, noCountdown: true,
   },
   {
-    id: 'cook', emoji: '🍳', name: '胡鬧食堂', tag: '合作+動作', color: '#ff9a3c', desc: '一起切菜、下鍋、出餐,別讓廚房亂成一團!',
+    id: 'cook', emoji: '🍳', name: '胡亂食堂', tag: '合作+動作', color: '#ff9a3c', desc: '一起切菜、下鍋、出餐,別讓廚房亂成一團!',
     rules: ['2~4 人「合作」,大家在同一間廚房;人不夠可以加電腦隊友。手機橫著拿畫面最大', '左邊按住滑動 = 走路;右邊「拿 / 放」拿食材、放檯面、裝盤、出餐,「動作」切菜、洗碗、滅火,拿著食材時會往前丟', '左上角是客人點的菜,照著圖切好、煮好、裝到盤子裡,送到綠色箭頭的出餐口', '照順序出餐小費會加倍;鍋子煮太久會燒焦、甚至著火!', '8 個世界、40 關:馬路、浮橋、冰地、輸送帶、岩漿、傳送門…賺越多錢星星越多'],
     host: hCook, view: vCook, noCountdown: true, coop: true,
   },
@@ -707,8 +707,8 @@ function home() {
       if (o) { m.remove(); if (o.dataset.q === 'cook') cookPick(); else if (o.dataset.q === 'cookf') { unlockAudio(); saveName(); createRoom(() => { addBot(); hostStartGame(GAME.cook); }); } else if (o.dataset.q === 'cook1') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); }
       else if (e.target === m || e.target.closest('.qx')) m.remove();
   };
-  const cookPick = () => { // 胡鬧食堂:跟朋友還是自己玩
-    const m = el('div', 'qmenu'); m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('胡鬧食堂', 'orange')}
+  const cookPick = () => { // 胡亂食堂:跟朋友還是自己玩
+    const m = el('div', 'qmenu'); m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('胡亂食堂', 'orange')}
       <button class="qopt" data-q="cookf"><span class="qe">${ui('house')}</span><span><b>和朋友一起闖關</b><small>開房間、傳連結,朋友隨時能加入</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cook1"><span class="qe">${ui('robot')}</span><span><b>自己闖關</b><small>電腦隊友陪你玩</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', pickQ(m)); app.appendChild(m);
@@ -717,7 +717,7 @@ function home() {
     saveName();
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
-      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>胡鬧食堂</b><small>和朋友一起闖關・11 個世界 88 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
+      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>胡亂食堂</b><small>和朋友一起闖關・11 個世界 88 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>日式動畫風 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>
       <button class="qopt" data-q="nw"><span class="qe" style="background:url(${nwIcon()}) center/cover"></span><span><b>燈塔守夜人</b><small>有挑戰的塔防・${NW_LEVELS.length} 關 + 無盡${nwStars().some(Boolean) ? `・★${nwStars().reduce((a, b) => a + b, 0)}` : ''}</small></span>${gl('next')}</button>
@@ -11018,7 +11018,7 @@ function vBubble(V) {
 }
 
 /* =========================================================
-   24. 胡鬧食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js、cook_stage.js,要玩的時候才載入)
+   24. 胡亂食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js、cook_stage.js,要玩的時候才載入)
    ========================================================= */
 const COOK_Q = '?v=' + APP_VERSION + '&t=' + Date.now(), cookLoad = () => import('./cook.js' + COOK_Q);
 const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, sendTo: hostSendTo, lobby: hostToLobby, share: shareRoom, addBot, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });

@@ -1,4 +1,4 @@
-# 胡鬧食堂的音效:真的錄音(都是 CC0 公眾領域)疊起來,做成兩個檔案
+# 胡亂食堂的音效:真的錄音(都是 CC0 公眾領域)疊起來,做成兩個檔案
 #   assets/cook/fx.mp3 一次性的聲音、assets/cook/lp.mp3 會循環的聲音和環境音;位置表寫到 cook_sfx.js
 #   來源:npm 套件 game-sound-effects、@fastmotion/sfx、media-cut-workbench-sounds-sfx 解開後放在環境變數 COOK_SFX;小旋律用 cook_band.py 的真樂器演奏
 import os, sys, json, random, subprocess, numpy as np
