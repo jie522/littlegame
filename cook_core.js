@@ -386,8 +386,8 @@ export const DAY = 48, MODS = { gold: ['黃金菜單', '每道菜 1.5 倍價錢'
 export function today(d) { const q = rng(d * 7919 + 13), src = LEVELS[2 + Math.floor(q() * 38)], hard = ['rush', 'dark', 'wild', 'many'].filter(k => !(k === 'dark' && src.dark)), mods = [q() < 0.6 ? 'gold' : 'fire', hard[Math.floor(q() * hard.length)]], has = k => mods.includes(k); ALL[DAY] = { ...src, i: DAY, day: d, src: src.i, n: src.n, mods, T: 150, pat: src.pat * (has('rush') ? 0.75 : 1), gap: src.gap * (has('many') ? 0.7 : 1), dark: has('dark') ? 3.4 : src.dark }; return ALL[DAY]; }
 export const dayNo = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5);
 /* 每關的任務:過關再加上做到這個,就有獎牌 */
-const MIS = { miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], gift: ['撿到 3 個禮物', G => G.gifts > 2], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
-export function mission(i) { const l = ALL[i]; if (l.end || i >= DAY) return null; const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'gift', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
+const MIS = { miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], tip: ['小費賺到 60 元', G => G.tips >= 60], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
+export function mission(i) { const l = ALL[i]; if (l.end || i >= DAY) return null; const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'tip', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
 /* 店鋪升級(每項最多 lv 級) */
 export const SHOP = { shoe: { n: '防滑好鞋', d: '大家跑得更快', lv: 3 }, knife: { n: '鋒利菜刀', d: '切菜更快', lv: 3 }, pot: { n: '厚底好鍋', d: '煮得更快', lv: 3 }, plate: { n: '備用盤子', d: '多一個盤子', lv: 2 }, tea: { n: '迎賓熱茶', d: '客人更有耐心', lv: 3 } }, COST = [600, 1800, 4000];
 export const GIFT = { cash: '紅包', time: '時鐘', tea: '熱茶', fire: '辣椒', pot: '魔法鍋' };
@@ -456,16 +456,8 @@ export function moveP(G, p, dt) {
   if (!hit(p.x + sx, p.y)) p.x += sx; else { p.vx = 0; if (sx && !sy) nudge(p, G, 'y', Math.sign(sx), dt, ci); }
   if (!hit(p.x, p.y + sy)) p.y += sy; else { p.vy = 0; if (sy && !sx) nudge(p, G, 'x', Math.sign(sy), dt, ci); }
 }
-/* 廚師也是障礙物:碰到會擋住、推開(衝刺推得更遠),推也不會推進櫃台。share:p 要讓多少,正在切菜的人不會被推走。
-   窄走道兩個人面對面卡住快一秒,就讓他們側身過去,才不會誰都動不了 */
-const BODY = 0.6;
-export const open = (G, x, y, ci) => { const r = 0.3; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked(G, Math.floor(x + a), Math.floor(y + b), ci)) return false; return true; };
-export function part(G, p, q, dt, share) {
-  const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1e-3, W = G.jam || (G.jam = {}), k = p.s + '-' + q.s, j = W[k] || 0; if (d >= BODY) { if (j) W[k] = j > 0.9 && d < 0.75 ? j : Math.max(0, j - dt * 2); return; } if ((W[k] = Math.min(1.6, j + dt)) > 0.9) return;
-  const nx = dx / d, ny = dy / d, over = BODY - d, go = (o, sx, sy) => { const ci = Math.floor(o.y) * G.W + Math.floor(o.x); let m = 0; if (sx && open(G, o.x + sx, o.y, ci)) { o.x += sx; m += Math.abs(sx); } if (sy && open(G, o.x, o.y + sy, ci)) { o.y += sy; m += Math.abs(sy); } return m > 1e-4; };
-  if (p.dash > 0 && share !== 1) { q.vx += nx * 1.6; q.vy += ny * 1.6; } if (q.dash > 0 && share !== 0) { p.vx -= nx * 1.6; p.vy -= ny * 1.6; }
-  const mp = share > 0 && go(p, -nx * over * share, -ny * over * share), mq = share < 1 && go(q, nx * over * (1 - share), ny * over * (1 - share)); if (share === 0.5 && mp !== mq) { if (!mp) go(q, nx * over / 2, ny * over / 2); else go(p, -nx * over / 2, -ny * over / 2); }
-}
+/* 廚師之間不會互相擋住:直接穿過去,窄走道也不會卡住 */
+export const open = (G, x, y, ci) => { const r = 0.3; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked(G, Math.floor(x + a), Math.floor(y + b), ci)) return false; return true; }; // 這個位置站得下嗎
 function nudge(p, G, ax, s, dt, ci) { // 差一點點就能走進門縫的時候,幫忙對準
   const cx = Math.floor(p.x), cy = Math.floor(p.y), nx = ax === 'y' ? cx + s : cx, ny = ax === 'y' ? cy : cy + s; if (blocked(G, nx, ny, ci)) return; const c = (ax === 'x' ? cx : cy) + 0.5, d = c - p[ax]; p[ax] += clamp(d, -2.4 * dt, 2.4 * dt);
 }
@@ -556,7 +548,6 @@ export function step(G, dt) {
     else if (p.act === 2) { const s = G.st[p.at]; if (!s || !s.d || target(G, p) !== p.at) p.act = 0; else { s.p += dt / WASH * (p.sk === 'hai' ? 1.6 : 1); touch(G, p.at); if (s.p >= 1) { s.p = 0; s.d--; s.c++; ev(G, 'washed', p.at, p.s); if (!s.d) p.act = 0; } } }
     else if (p.act === 3) { if (!p.b || !p.hold || p.hold.k !== 'x') p.act = 0; else for (let i = 0; i < G.fire.length; i++) if (G.fire[i]) { const dx = i % G.W + 0.5 - p.x, dy = Math.floor(i / G.W) + 0.5 - p.y, d = Math.hypot(dx, dy); if (d < 2.6 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > 0.6) { G.fire[i] -= dt * 1.1; touch(G, i); if (G.fire[i] <= 0) { G.fire[i] = 0; ev(G, 'out', i, p.s); } } } }
   }
-  for (let a = 0; a < N.length; a++) for (let b = a + 1; b < N.length; b++) { const p = N[a], q = N[b]; if (p.dead > 0 || q.dead > 0) continue; part(G, p, q, dt, p.act > 0 && p.act < 3 ? 0 : q.act > 0 && q.act < 3 ? 1 : 0.5); }
   if (G.cars.length) for (const c of carsAt(G)) for (const p of N) if (p.dead <= 0 && Math.abs(p.x - c.x) < (c.v ? 0.62 : 1.05) && Math.abs(p.y - c.y) < (c.v ? 1.05 : 0.62)) faint(G, p, 'hit');
   for (const f of G.fly.slice()) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; const x = Math.floor(f.x), y = Math.floor(f.y), out = x < 0 || y < 0 || x >= G.W || y >= G.H, i = y * G.W + x, end = () => { G.fly.splice(G.fly.indexOf(f), 1); };
     const q = N.find(p => p.s !== f.s && !p.hold && p.dead <= 0 && Math.hypot(p.x - f.x, p.y - f.y) < 0.55); if (q) { q.hold = f.it; q.act = 0; end(); ev(G, 'catch', Math.floor(q.y) * G.W + Math.floor(q.x), q.s); continue; }
@@ -575,8 +566,10 @@ export function step(G, dt) {
   evStep(G, dt); giftStep(G, dt); if (G.lv.cat) catStep(G, dt);
   if (G.left <= 0) { G.left = 0; G.over = true; }
 }
-/* 驚喜禮物:掉在走得到的空地上,十秒內走過去就能撿 */
+/* 驚喜禮物:掉在走得到的空地上,十秒內走過去就能撿。先關掉,要再打開就改成 true */
+const GIFTS = false;
 function giftStep(G, dt) {
+  if (!GIFTS) return;
   const g = G.gift; if (g) { const p = G.ps.find(p => p.dead <= 0 && Math.hypot(p.x - g.i % G.W - 0.5, p.y - Math.floor(g.i / G.W) - 0.5) < 0.6); if (p) { G.gift = null; G.gifts++; gain(G, g, p); } else if ((g.t -= dt) <= 0) G.gift = null; if (!G.gift) G.gT = 17 + G.R() * 9; return; }
   if (G.li < 2 || G.left < 12 || (G.gT -= dt) > 0) return; const { r } = regions(G), a = G.ps.filter(p => p.dead <= 0), p = a[Math.floor(G.R() * a.length)]; G.gT = 2; if (!p) return; const me = r[Math.floor(p.y) * G.W + Math.floor(p.x)], c = G.ch.flatMap((c, i) => '.,'.includes(c) && r[i] === me && !G.items[i] && G.ps.every(q => Math.hypot(q.x - i % G.W - 0.5, q.y - Math.floor(i / G.W) - 0.5) > 1.7) ? [i] : []); if (!c.length) return;
   const k = ['cash', 'time', 'tea', 'fire', ...(G.ch.some((c, i) => COOKER[c] && G.st[i].s === 1) ? ['pot', 'pot'] : [])]; G.gift = { i: c[Math.floor(G.R() * c.length)], k: k[Math.floor(G.R() * k.length)], t: 10 }; ev(G, 'giftin', G.gift.i);
