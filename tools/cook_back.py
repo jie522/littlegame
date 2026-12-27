@@ -1,4 +1,4 @@
-# 忙翻天食堂:背對著切菜的動作。從角色圖(s_*.webp 背面那排的最後一格:背對、右手往前伸)把前臂拆下來,握著刀上下擺
+# 胡亂食堂:背對著切菜的動作。從角色圖(s_*.webp 背面那排的最後一格:背對、右手往前伸)把前臂拆下來,握著刀上下擺
 # 用法:python3 tools/cook_back.py  → k_*.webp 變成 4 欄 x 3 列(多出來的第三列是背面);可以重複執行
 import re, numpy as np
 from PIL import Image, ImageDraw, ImageFilter

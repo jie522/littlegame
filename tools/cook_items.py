@@ -1,4 +1,4 @@
-# 忙翻天食堂的食材、料理、設備、材質、場景圖
+# 胡亂食堂的食材、料理、設備、材質、場景圖
 # 用法:python3 tools/cook_items.py <放原圖的資料夾> ;檔名看下面的 SHEETS / BG,做出 assets/cook/ 的 items.webp、f*.webp(地板)、t*.webp(檯面)、b*.webp(場景)
 import sys
 import numpy as np

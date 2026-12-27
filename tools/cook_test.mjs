@@ -1,4 +1,4 @@
-/* 忙翻天食堂:檢查每一關的地圖,再讓電腦隊友真的玩一遍。node tools/cook_test.mjs [--par] */
+/* 胡亂食堂:檢查每一關的地圖,再讓電腦隊友真的玩一遍。node tools/cook_test.mjs [--par] */
 import * as K from '../cook_core.js';
 const par = process.argv.includes('--par'), only = process.argv.find(a => /^\d+$/.test(a)), bad = [], say = (l, m) => bad.push(`${l.g + 1}-${l.no} ${l.n}:${m}`);
 export function play(li, n, sk = 1, seed = 7) { const G = K.newGame(li, [0, 1, 2, 3].slice(0, n), seed); G.bots = G.ps.map(() => ({})); let falls = 0; while (!G.over) { G.ps.forEach((p, i) => K.bot(G, p, G.bots[i], sk)); K.step(G, 1 / 30); for (const f of G.fx) if (f[0] === 'fall' || f[0] === 'hit') falls++; const m = JSON.stringify(K.snap(G)); G.size = Math.max(G.size || 0, m.length); G.sum = (G.sum || 0) + m.length; } return { c: G.coins, ok: G.ok, miss: G.miss, falls, burns: G.burns, size: G.size, G }; }

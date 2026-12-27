@@ -1,4 +1,4 @@
-# 用 6 位廚師的立繪合成忙翻天食堂的封面(cover.webp)和遊戲圖示(game_icons.webp 的最後一格):python3 tools/cook_cover.py
+# 用 6 位廚師的立繪合成胡亂食堂的封面(cover.webp)和遊戲圖示(game_icons.webp 的最後一格):python3 tools/cook_cover.py
 from PIL import Image, ImageFilter, ImageDraw
 V = lambda n, k='v': Image.open(f'assets/cook/{k}_{n}.webp').convert('RGBA')
 def put(o, im, cx, foot, s):

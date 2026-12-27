@@ -1,4 +1,4 @@
-# 停車大師的 3D 模型(Blender 腳本)
+# 停車大對決的 3D 模型(Blender 腳本)
 # 用法:blender -b -P tools/parking_scene.py -- assets/parking.glb [預覽圖.png]
 # 會建好四種車(轎車 Sedan、小車 Hatch、廂型車 Van、玩家的跑車 Sport),
 # 還有 KUSO 道具:鴨子、香蕉皮、購物車、三角錐、柱子、樹、樹叢,匯出成 glb 給網頁的 three.js 用。

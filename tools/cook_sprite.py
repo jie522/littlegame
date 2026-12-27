@@ -1,4 +1,4 @@
-# 忙翻天食堂的人物圖:把「4 欄 x 3 列、純綠背景」的動作圖去背、對齊,做成 assets/cook/s_<角色>.webp,另外切出立繪 c_(站)和 v_(開心)
+# 胡亂食堂的人物圖:把「4 欄 x 3 列、純綠或純洋紅背景」的動作圖去背、對齊,做成 assets/cook/s_<角色>.webp,另外切出立繪 c_(站)和 v_(開心)
 # 用法:python3 tools/cook_sprite.py <圖> <角色 id> ;做好以後把 id 加進 cook.js 的 CHEFS
 #   欄:站、走 1、走 2、伸手;列:正面、側面(朝右)、背面。每格 320 x 384(左右留給尾巴),腳底在 y=372,頭的中心在 x=160
 import sys
@@ -10,10 +10,11 @@ CW, CH, FOOT = 320, 384, 372
 src, cid = sys.argv[1:3]
 a = np.asarray(Image.open(src).convert('RGB')).astype(float) / 255
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
-m = np.maximum(r, b)
-al = 1 - np.clip((g - m - .05) / .6, 0, 1)
+if g[5, 5] > r[5, 5]:  # 綠背景
+    m = np.maximum(r, b); al = 1 - np.clip((g - m - .05) / .6, 0, 1); rgb = np.dstack([r, np.minimum(g, m + .02), b])
+else:  # 洋紅背景(身上有綠色的角色)
+    k = np.clip(np.minimum(r, b) - g, 0, 1); al = 1 - np.clip((k - .12) / .6, 0, 1); al = np.where(nd.binary_dilation(k > .75, iterations=9), al, 1); e = np.maximum(np.minimum(r, b) - g - .3, 0); rgb = np.dstack([r - e, g, b - e])
 al[al < .15] = 0; al[al > .93] = 1
-rgb = np.dstack([r, np.minimum(g, m + .02), b])
 solid = nd.binary_erosion(al >= 1, iterations=2)  # 邊緣的顏色用裡面最近的點,才不會有綠邊或黑邊
 i = nd.distance_transform_edt(~solid, return_distances=False, return_indices=True)
 rgb = np.where(solid[..., None], rgb, rgb[i[0], i[1]])

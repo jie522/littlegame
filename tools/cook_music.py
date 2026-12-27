@@ -1,4 +1,4 @@
-# 忙翻天食堂的音樂:譜和編曲寫在這裡,用真人錄音的樂器(cook_band.py)演奏,做成可以無縫循環的
+# 胡亂食堂的音樂:譜和編曲寫在這裡,用真人錄音的樂器(cook_band.py)演奏,做成可以無縫循環的
 #   assets/cook/m1–m9.mp3(1–8 是八個世界、9 是選關)和 h1–h8.mp3(「忙翻天」時疊上去的鼓和銅管,跟 m 一樣長、要同時播)
 # 用法:COOK_INST=<樂器資料夾> python3 tools/cook_music.py [第幾首…];最後會印出每首的長度,要貼到 cook_audio.js 的 MUSIC
 import re, sys, random, subprocess, os
