@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.7.2';
+const APP_VERSION = '2027.7.3';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -11171,7 +11171,7 @@ function vBubble(V) {
 }
 
 /* =========================================================
-   24. 忙翻天食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js,要玩的時候才載入)
+   24. 忙翻天食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js、cook_stage.js,要玩的時候才載入)
    ========================================================= */
 const COOK_Q = '?v=' + APP_VERSION + '&t=' + Date.now(), cookLoad = () => import('./cook.js' + COOK_Q);
 const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, sendTo: hostSendTo, lobby: hostToLobby, share: shareRoom, addBot, gl, actx: () => actx, muted: () => S.muted, mute: v => { S.muted = v; store.set('muted', v); soundMode(); }, CK: window.COOK_TEST });
