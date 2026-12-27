@@ -1,7 +1,7 @@
 /* 貓咪日常:房東家的狗。身體是 assets/cat_dogs.bin(tools/dog_body.py),骨架和動作借貓的;臉直接畫在皮膚上 */
 import * as THREE from 'three'; import { V3, clamp, lerp, damp, LIT, SKIN_GLSL, OUT_GLSL, unpack } from './cat3d.js';
 
-export const DOGS = { g: { n: '吐司', b: '黃金獵犬', s: 1.62, tail: 1, voice: 0.72 }, s: { n: '豆皮', b: '柴犬', s: 1.2, tail: 0.8, voice: 1.25 }, w: { n: '棉花', b: '薩摩耶', s: 1.42, tail: 1, voice: 0.95 } };
+export const DOGS = { g: { n: '吐司', b: '黃金獵犬', s: 2.05, tail: 1, voice: 0.72 }, s: { n: '豆皮', b: '柴犬', s: 1.5, tail: 0.8, voice: 1.25 }, w: { n: '棉花', b: '薩摩耶', s: 1.8, tail: 1, voice: 0.95 } };
 export async function loadDogs(base) { const { get, und, join } = await unpack(base + 'cat_dogs.bin'), o = {}; for (const k in DOGS) o[k] = { p: join(k + 'p', 3, 1), n: join(k + 'n', 3, 1), j: join(k + 'j', 4), w: join(k + 'w', 4), i: und(get(k + 'i')) }; return o; }
 
 // 顏色、花紋、五官位置都照設定圖量
