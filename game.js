@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.7.12';
+const APP_VERSION = '2027.7.13';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
