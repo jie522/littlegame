@@ -375,23 +375,242 @@ P.@.y..#..y.@.V
 P......#......B
 -OO-E-T#-SS-D--`, { gap: 21, per: 7, pat: 110, plates: 6 }),
 ];
-LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.W = l.map[0].length; l.H = l.map.length; });
+/* 每個世界再加 3 關,各有特別規則:6 換菜單(時間過一半就換一批菜)、7 三顆心(跑掉 3 位客人就打烊)、8 大胃王(餵飽就提早收工,剩的時間換成錢) */
+export const RULES = { swap: ['換菜單', '時間過一半就換一批菜'], heart: ['三顆心', '跑掉 3 位客人就打烊'], boss: ['大胃王', '餵飽他,剩下的每一秒多 4 元'] };
+const X = (rule, n, menu, cr, map, o = {}) => { const m2 = rule === 'swap' ? menu.split(' | ').map(q => q.split(' ')) : null; return { ...L(n, menu.replace(' |', ''), cr, map, o), rule, m2 }; };
+const EXTRA = [
+  /* 1 巷口小吃店 */
+  X('swap', '早餐換午餐', 'sal1 sal2 | sou1 sou4', 'le to on mu', `
+-a-CC-b-c-
+d........B
+-..@..@..-
+-.--..--.V
+-..@..@..V
+T........-
+-PP-CC-P--`),
+  X('heart', '挑剔的客人', 'sal3 sou1 sal2', 'le to cu', `
+--a-b-c---
+C........V
+C.@.--.@.V
+-...--...-
+C.@.--.@.B
+-........T
+--PP--P---`),
+  X('boss', '街坊大胃王', 'sou4 sal3 sal1', 'to on mu le cu', `
+-a-b-c-d-e-
+C.........B
+C..@...@..-
+-...---...V
+C..@...@..V
+-.........-
+-PP-T-PP-B-`, { eat: 9 }),
+  /* 2 漢堡公路 */
+  X('swap', '白天漢堡晚上沙拉', 'bur1 bur2 | sal2 bur4', 'bu me ch le to mu', `
+-a-b-c-d-e-f-
+-..@.....@..-
+-...........-
+=============
+-...........V
+C..@.....@..V
+C...........T
+--FFF-E-B-CC-`, { cars: [{ y: 3, d: 1, v: 3.4, g: 9 }], gap: 22, pat: 90 }),
+  X('heart', '四線大道', 'bur1 bur2 bur4', 'bu me ch mu le', `
+-CC-a-b-CC-
+-.@.....@.V
+===========
+-.........-
+===========
+-.@.....@.V
+c.........d
+--FF-E-BeT-`, { cars: [{ y: 2, d: 1, v: 3, g: 10 }, { y: 4, d: -1, v: 3.3, g: 11 }], gap: 25, pat: 110 }),
+  X('boss', '卡車司機的胃', 'bur1 bur2 bur3 bur4', 'bu me ch le to mu', `
+-a-b-c-d-e-f-
+-..@.....@..-
+C...........V
+C.CC-FF-FF..V
+C...........-
+=============
+-..@.....@..T
+---E-S-S-D-B-`, { cars: [{ y: 5, d: -1, v: 3.6, g: 9 }], gap: 22, pat: 95, plates: 5, eat: 8 }),
+  /* 3 港邊壽司 */
+  X('swap', '潮水交班', 'sus2 sus0 | sus1 sus4', 'ri no fi cu sh', `
+~~~~~~~~~~~
+-a-b-c-d-e-
+C.........V
+C.@.~~~.@.V
+-...111...-
+-...222...-
+P.@.~~~.@.B
+P.........T
+-P-CC-E----`, { gap: 21, per: 8, pat: 95 }),
+  X('heart', '搖搖竹筏', 'sus3 sus2 sus0', 'ri fi no', `
+-a-b-~~~-CC-
+-....111...-
+P.@..~~~.@.V
+P....~~~...V
+C.@..~~~.@.-
+C....222...B
+-c-E-~~~-T--`, { gap: 24, per: 8, pat: 110 }),
+  X('boss', '鯨魚船長', 'sus1 sus2 sus3 sus4', 'ri no fi cu sh', `
+~~~~~~~~~~~~~
+-a-b-c-d-e-C-
+C...........-
+C.@..---..@.V
+P....---....V
+P.@..---..@.B
+P...........-
+-CC-E-T-SS-D-
+~~~~~~~~~~~~~`, { cat: 1, gap: 21, pat: 95, plates: 5, eat: 9 }),
+  /* 4 夜市炸物 */
+  X('swap', '宵夜輪流賣', 'fry1 fry2 | fry5 fry4', 'po ck le sh', `
+-a-b-c-d-CC-
+C..........V
+C.@.-RR-.@.V
+-...-RR-...-
+-.@......@.B
+-..........-
+-E-S-S-D-T--`, { dark: 3.2, gap: 18 }),
+  X('heart', '停電的巷子', 'fry3 fry1 fry2', 'po ck', `
+-a-CC#CC-b-
+-....3....-
+R.@..#..@.R
+R....#....R
+-.@..#..@.V
+-....4....V
+-B-E-#-T-B-`, { dark: 3, gap: 20, per: 7, pat: 95 }),
+  X('boss', '夜市貓王', 'fry1 fry3 fry4 fry5', 'po ck le sh', `
+-a-b--c-d--CC-
+C............V
+C.@..RRRR..@.V
+-............-
+-.@..RR--..@.B
+-............-
+-S-S-D-E-T-B--`, { dark: 3.2, gap: 18, plates: 5, eat: 9 }),
+  /* 5 雪山麵館 */
+  X('swap', '湯麵換沙拉', 'ram1 ram2 | ram4 sal1', 'nd gr me eg le', `
+-a-b-c-d-e-
+C,,,,,,,,,V
+C,@,PPP,@,V
+-,,,,,,,,,-
+-,@,FF-,@,B
+-,,,,,,,,,T
+-CC--E--P--`, { gap: 23, pat: 100 }),
+  X('heart', '冰裂縫', 'ram1 ram2 ram4', 'nd gr me eg', `
+-aCb-~~-CC-
+-,,,,11,,,-
+P,@,,~~,@,d
+P,,,,~~,,,c
+V,@,,~~,@,F
+V,,,,22,,,F
+-T-B-~~-E--`, { gap: 27, per: 8, pat: 125 }),
+  X('boss', '雪怪下山', 'ram1 ram2 ram3 ram4', 'nd gr me eg mu', `
+-a-b-c-d-e-C-
+-,,,,,,,,,,,C
+P,@,FF-FF,@,C
+P,,,,,,,,,,,V
+P,@,PP-CC,@,V
+-,,,,,,,,,,,B
+-E--SS--D--T-`, { gap: 23, pat: 110, plates: 5, eat: 6 }),
+  /* 6 蒸籠工廠 */
+  X('swap', '下午改賣湯', 'dum1 dum2 | dum3 sou3', 'do me sh mu', `
+-a-b-c-d-CC-
+-..........-
+C.@......@.V
+-.>>>>>>v..V
+C.@......@.-
+M..........B
+M..........-
+-MM-PP-E-T--`, { gap: 22, pat: 95 }),
+  X('heart', '會動的地板', 'dum1 dum2 dum3', 'do me sh mu', `
+-a-b-CC-c-d-
+-....rr....-
+C.@..--..@.V
+C.n..MM..u.V
+-.n..MM..u.B
+-.@..--..@.-
+-....ll....-
+-E--M--M-T--`, { gap: 23, pat: 105 }),
+  X('boss', '機器人肚子餓', 'dum1 dum2 dum3', 'do me sh mu', `
+-a-b-#-c-d-aC-
+-....3.......-
+C.@..>..--.@.V
+C....#..MM...V
+-.@..>..MM.@.B
+-....4.......-
+-MM-E#T-SS-D--`, { gap: 21, per: 6, pat: 95, plates: 5, eat: 7 }),
+  /* 7 火山披薩 */
+  X('swap', '披薩換濃湯', 'piz1 piz3 | sou1 piz2', 'pz to ch mu sa', `
+-a-b-c-d-e-
+C.........C
+C.@.~~~.@.C
+-...~~~...-
+O.@.~~~.@.V
+O.........V
+-OO-PP-EBT-`, { gap: 26, pat: 115 }),
+  X('heart', '斷掉的吊橋', 'piz1 piz2 piz3', 'pz to ch sa mu', `
+-a-b-~~-OO-
+C....11...C
+C.@..~~.@.C
+-....22...V
+O.@..~~.@.V
+O....11...B
+-T-E-~~ced-`, { gap: 29, per: 9, pat: 140 }),
+  X('boss', '火龍來了', 'piz1 piz2 piz3', 'pz to ch sa mu', `
+-a-b-c-d-e-C-
+C...........C
+C.@..OOO..@.C
+-...~~~~~...V
+-.@..OOO..@.V
+C...........B
+-C-E-SS-D-T--`, { gap: 25, pat: 115, plates: 5, eat: 7 }),
+  /* 8 星空甜點站 */
+  X('swap', '奶茶換蛋糕', 'bob1 bob2 | cak1 cak2', 'bo te mi st fl eg cc', `
+-a-b-c-d-e-f-
+C...........g
+C.@.x...y.@.-
+P...--O--...V
+P.@.y...x.@.V
+P...........B
+-O-O-CC-E-T--`, { gap: 21, pat: 100 }),
+  X('heart', '漂走的太空艙', 'bob1 cak1 bob2', 'bo te mi fl eg st', `
+-abc--  -def-B-
+C.....  ......V
+C.@..x  x..@..V
+P.....  ......-
+P.@..y  y..@..C
+P.....  ......C
+-E-T--  -OOO---`, { gap: 26, pat: 125 }),
+  X('boss', '外星大胃王', 'bob1 bob2 cak1 cak2', 'bo te mi fl eg st cc', `
+-a-b-c-d-e-f-g-
+-.............-
+C.@.x.-.-.y.@.C
+C....OO-OO....C
+P.@.y.-.-.x.@.V
+P.............V
+P.............B
+-E-O-SS-D-T----`, { gap: 21, pat: 110, plates: 6, eat: 11 }),
+];
+/* 編號:0~39 原本的關卡、40~47 不打烊、48 今日特餐、49~72 特別關(紀錄都照編號存,所以舊的不能改) */
+LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.no = i % 5 + 1; }); EXTRA.forEach((l, k) => { l.i = 49 + k; l.w = Math.floor(k / 3); l.no = 6 + k % 3; LEVELS.push(l); }); LEVELS.forEach(l => { l.W = l.map[0].length; l.H = l.map.length; });
 /* 兩個電腦隊友(普通)的平均收入,tools/cook_test.mjs --par 量出來的;星星的門檻從這裡算 */
-export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 200, 433, 402, 393, 308, 358, 363, 458, 375, 368, 334, 231, 496, 244, 431, 301, 137, 500, 519, 257, 630, 513];
+export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 200, 433, 402, 393, 308, 358, 363, 458, 375, 368, 334, 231, 496, 244, 431, 301, 137, 500, 519, 257, 630, 513, 0, 0, 0, 0, 0, 0, 0, 0, 0, 982, 639, 630, 555, 648, 541, 584, 512, 599, 636, 489, 575, 776, 323, 467, 654, 555, 427, 763, 385, 629, 1183, 1164, 842]; // 照編號排,40~48 不用
 const TEAM = { 1: 0.6, 2: 1, 3: 1.25, 4: 1.45 };
 /* 不打烊:每個世界一間,出一道菜加幾秒,越後面訂單越密、加的時間越少 */
-export const ALL = [...LEVELS, ...WORLDS.map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 }))];
+export const ALL = [...LEVELS.slice(0, 40), ...WORLDS.map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 })), null, ...LEVELS.slice(40)];
+export const inWorld = w => LEVELS.filter(l => l.w === w).sort((a, b) => a.no - b.no), nextOf = i => { const l = ALL[i]; if (!l || l.end || i === 48) return -1; return l.no === 8 ? l.w < 7 ? (l.w + 1) * 5 : -1 : l.no === 5 ? 49 + l.w * 3 : i + 1; }; // 下一關
+/* 吃飽要幾道菜(看人數)、現在賣哪些菜 */
+export const eatN = (lv, n) => Math.round(lv.eat * (TEAM[n] || 1)), LIVES = 3, menuNow = G => G.lv.m2 ? G.lv.m2[G.t < G.lv.T / 2 ? 0 : 1] : G.lv.menu;
 /* 今日特餐:每天挑一關,換兩樣規則;大家的手機都用房主的日期(d = 從 1970 算第幾天) */
 export const DAY = 48, MODS = { gold: ['黃金菜單', '每道菜 1.5 倍價錢'], rush: ['客人很急', '耐心少四分之一'], fire: ['火力全開', '鍋子快一倍'], dark: ['停電的一天', '只看得到身邊'], wild: ['狀況連連', '突發狀況多一倍'], many: ['大排長龍', '訂單來得更快'] };
 export function today(d) { const q = rng(d * 7919 + 13), src = LEVELS[2 + Math.floor(q() * 38)], hard = ['rush', 'dark', 'wild', 'many'].filter(k => !(k === 'dark' && src.dark)), mods = [q() < 0.6 ? 'gold' : 'fire', hard[Math.floor(q() * hard.length)]], has = k => mods.includes(k); ALL[DAY] = { ...src, i: DAY, day: d, src: src.i, n: src.n, mods, T: 150, pat: src.pat * (has('rush') ? 0.75 : 1), gap: src.gap * (has('many') ? 0.7 : 1), dark: has('dark') ? 3.4 : src.dark }; return ALL[DAY]; }
 export const dayNo = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5);
 /* 每關的任務:過關再加上做到這個,就有獎牌 */
-const MIS = { miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], tip: ['小費賺到 60 元', G => G.tips >= 60], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
-export function mission(i) { const l = ALL[i]; if (l.end || i >= DAY) return null; const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'tip', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
+const MIS = { early: ['提早 20 秒餵飽他', G => (G.rest || 0) >= 20], miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], tip: ['小費賺到 60 元', G => G.tips >= 60], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
+export function mission(i) { const l = ALL[i]; if (l.end || i === DAY) return null; if (l.rule) { const k = { swap: 'row', heart: 'miss', boss: 'early' }[l.rule]; return { k, t: MIS[k][0], ok: MIS[k][1] }; } const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'tip', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
 /* 店鋪升級(每項最多 lv 級) */
 export const SHOP = { shoe: { n: '防滑好鞋', d: '大家跑得更快', lv: 3 }, knife: { n: '鋒利菜刀', d: '切菜更快', lv: 3 }, pot: { n: '厚底好鍋', d: '煮得更快', lv: 3 }, plate: { n: '備用盤子', d: '多一個盤子', lv: 2 }, tea: { n: '迎賓熱茶', d: '客人更有耐心', lv: 3 } }, COST = [600, 1800, 4000];
 export const GIFT = { cash: '紅包', time: '時鐘', tea: '熱茶', fire: '辣椒', pot: '魔法鍋' };
-export const goals = (lv, n) => lv === DAY ? goals(ALL[DAY].src, n).map(v => Math.round(v * (ALL[DAY].mods.includes('gold') ? 1.4 : 1) / 10) * 10) : lv >= 40 ? [500, 1100, 2000] : [0.25, 0.52, 0.8].map(k => Math.max(20, Math.round((PAR[lv] || 200) * k * (TEAM[n] || 1) / 10) * 10));
+export const goals = (lv, n) => lv === DAY ? goals(ALL[DAY].src, n).map(v => Math.round(v * (ALL[DAY].mods.includes('gold') ? 1.4 : 1) / 10) * 10) : ALL[lv].end ? [500, 1100, 2000] : [0.25, 0.52, 0.8].map(k => Math.max(20, Math.round((PAR[lv] || 200) * k * (TEAM[n] || 1) / 10) * 10));
 
 /* ---------- 小工具 ---------- */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -437,9 +656,9 @@ export const EV = { dark: ['停電了!', '只看得到身邊,小心走'], rush: 
 export const wet = (G, i) => !!(G.ev && G.ev.k === 'slip' && G.ev.i.includes(i));
 function evStep(G, dt) {
   const e = G.ev; if (e) { if ((e.t -= dt) <= 0) { G.ev = null; G.eT = (24 + G.R() * 14) * (G.wild ? 0.5 : 1); } return; }
-  if (G.lv.src != null ? G.lv.src < 5 && !G.wild : G.lv.i < 5 || G.lv.i === 40) return; if (G.left < 22 || (G.eT -= dt) > 0) return;
+  if (G.lv.src != null ? G.lv.src < 5 && !G.wild : G.lv.w === 0 && !G.lv.rule) return; if (G.left < 22 || (G.eT -= dt) > 0) return;
   const ks = ['rush', 'lucky', 'slip', ...(G.lv.dark ? [] : ['dark']), ...(G.ch.some(c => COOKER[c]) ? ['turbo'] : [])].filter(k => k !== G.lastE), k = G.lastE = ks[Math.floor(G.R() * ks.length)]; G.ev = { k, t: { dark: 10, rush: 22, lucky: 22, slip: 13, turbo: 15 }[k] };
-  if (k === 'lucky') G.ev.r = G.lv.menu[Math.floor(G.R() * G.lv.menu.length)];
+  if (k === 'lucky') { const m = menuNow(G); G.ev.r = m[Math.floor(G.R() * m.length)]; };
   if (k === 'rush') G.oT = 0, G.more = 2;
   if (k === 'slip') { const f = G.ch.flatMap((c, i) => c === '.' ? [i] : []), a = f[Math.floor(G.R() * f.length)] || 0; G.ev.i = f.filter(i => Math.hypot(i % G.W - a % G.W, Math.floor(i / G.W) - Math.floor(a / G.W)) < 1.9); }
   ev(G, 'ev', k === 'slip' ? G.ev.i[0] || 0 : 0, k, G.ev.r || '');
@@ -585,9 +804,12 @@ export function step(G, dt) {
   /* 訂單(偶爾有貴客:兩倍價錢,但是比較急) */
   if (G.fv > 0) G.fv = Math.max(0, G.fv - dt);
   for (const o of G.orders.slice()) { o.left -= dt; if (o.left <= 0) { G.orders.splice(G.orders.indexOf(o), 1); G.miss++; G.combo = 0; G.row = 0; if (G.lv.end) G.left = Math.max(0, G.left - 5); G.heat = Math.max(0, G.heat - 0.25); G.coins = Math.max(0, G.coins - 10); ev(G, 'late', 0, o.r); } }
-  const few = (G.orders.length < 3 || (G.more > 0 && G.orders.length < 5)) && G.t >= (G.oT || 0); // 隨時有 3 張在排,而且盡量是不同的菜
-  if (few || (G.t >= G.next && G.orders.length < 5)) { if (G.orders.length >= 3 && G.more > 0) G.more--; G.oT = G.t + 0.8; const m = G.lv.menu, cn = r => G.orders.filter(o => o.r === r).length, lo = Math.min(...m.map(cn)), c = m.filter(r => cn(r) === lo && (m.length < 3 || r !== G.lastR)), q = c.length ? c : m, r = G.lastR = q[Math.floor(G.R() * q.length)]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (1 + 0.22 * Math.min(2, G.orders.length)) * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
+  if (G.lv.m2 && !G.sw && G.t >= G.lv.T / 2) { G.sw = 1; ev(G, 'menu', 0); }
+  const few = (G.orders.length < (G.lv.rule === 'boss' ? 4 : 3) || (G.more > 0 && G.orders.length < 5)) && G.t >= (G.oT || 0); // 隨時有 3 張在排,而且盡量是不同的菜
+  if (few || (G.t >= G.next && G.orders.length < 5)) { if (G.orders.length >= 3 && G.more > 0) G.more--; G.oT = G.t + 0.8; const m = menuNow(G), cn = r => G.orders.filter(o => o.r === r).length, lo = Math.min(...m.map(cn)), c = m.filter(r => cn(r) === lo && (m.length < 3 || r !== G.lastR)), q = c.length ? c : m, r = G.lastR = q[Math.floor(G.R() * q.length)]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (1 + 0.22 * Math.min(2, G.orders.length)) * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
   evStep(G, dt); giftStep(G, dt); if (G.lv.cat) catStep(G, dt);
+  if (G.lv.rule === 'boss' && G.ok >= eatN(G.lv, G.n)) { G.rest = Math.ceil(G.left); G.coins += G.rest * 4; G.over = true; ev(G, 'full', 0); } // 吃飽了
+  if (G.lv.rule === 'heart' && G.miss >= LIVES) { G.over = true; ev(G, 'heart', 0); }
   if (G.left <= 0) { G.left = 0; G.over = true; }
 }
 /* 驚喜禮物:掉在走得到的空地上,十秒內走過去就能撿。先關掉,要再打開就改成 true */
@@ -616,10 +838,10 @@ const r2 = v => Math.round(v * 100) / 100;
 export function snap(G, full) {
   const js = full ? G.ch.map((_, i) => i).filter(i => G.items[i] || G.st[i] || G.fire[i] || G.ch[i] !== G.ch0[i]) : [...G.dirty]; G.dirty.clear();
   const m = { t: r2(G.t), l: r2(G.left), c: G.coins, k: G.combo, p: G.ps.map(p => [p.s, r2(p.x), r2(p.y), r2(p.a), enc(p.hold), p.act, p.dead > 0 ? 1 : 0, r2(p.vx), r2(p.vy), p.at]), o: G.orders.map(o => [o.id, o.r, Math.round(o.left), o.pat, o.v]), h: r2(G.heat), v: r2(G.fv), x: js.map(i => [i, enc(G.items[i]), G.st[i], r2(G.fire[i]), ...(G.ch[i] === '-' || COOKER[G.ch[i]] ? [G.ch[i]] : [])]), f: G.fx };
-  if (G.fly.length) m.y = G.fly.map(f => [f.it.id, enc(f.it), r2(f.x), r2(f.y), r2(f.t / f.T)]); if (G.cat) m.q = [r2(G.cat.x), r2(G.cat.y), G.cat.go, enc(G.cat.h)]; if (G.gift) m.g = [G.gift.i, r2(G.gift.t)]; if (G.ev) m.e = { ...G.ev, t: r2(G.ev.t) }; G.fx = []; return m;
+  if (G.fly.length) m.y = G.fly.map(f => [f.it.id, enc(f.it), r2(f.x), r2(f.y), r2(f.t / f.T)]); if (G.cat) m.q = [r2(G.cat.x), r2(G.cat.y), G.cat.go, enc(G.cat.h)]; if (G.gift) m.g = [G.gift.i, r2(G.gift.t)]; if (G.lv.rule) m.n = [G.ok, G.miss]; if (G.ev) m.e = { ...G.ev, t: r2(G.ev.t) }; G.fx = []; return m;
 }
 export function apply(G, m) { // 收到快照:更新檯面、訂單(人的位置由畫面自己內插)
-  G.t = m.t; G.left = m.l; G.coins = m.c; G.combo = m.k; G.orders = m.o.map(o => ({ id: o[0], r: o[1], left: o[2], pat: o[3], v: o[4] })); G.heat = m.h; G.fv = m.v; G.gift = m.g ? { i: m.g[0], t: m.g[1] } : null; G.ev = m.e || null; m.x.forEach(([i, it, s, f, c]) => { G.items[i] = dec(it); if (c) G.ch[i] = c; if (s || c) G.st[i] = s; G.fire[i] = f; });
+  G.t = m.t; G.left = m.l; G.coins = m.c; G.combo = m.k; G.orders = m.o.map(o => ({ id: o[0], r: o[1], left: o[2], pat: o[3], v: o[4] })); G.heat = m.h; G.fv = m.v; G.gift = m.g ? { i: m.g[0], t: m.g[1] } : null; G.ev = m.e || null; if (m.n) [G.ok, G.miss] = m.n; m.x.forEach(([i, it, s, f, c]) => { G.items[i] = dec(it); if (c) G.ch[i] = c; if (s || c) G.st[i] = s; G.fire[i] = f; });
 }
 
 /* =========================================================
