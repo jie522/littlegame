@@ -1,4 +1,4 @@
-# 忙翻天食堂廚師切菜的動作:「4 欄 x 2 列、純洋紅背景」→ assets/cook/k_<角色>.webp
+# 胡鬧食堂廚師切菜的動作:「4 欄 x 2 列、純洋紅背景」→ assets/cook/k_<角色>.webp
 # 用法:python3 tools/cook_chop.py <圖> <角色 id> ;做好以後把 id 加進 cook3d.js 的 CUTTER
 #   欄:刀舉高、往下、切到底、抬起來;列:正面、側面(朝右)。每格 416 x 384,腳底在 y=372,頭的中心在 x=208,大小跟 cook_sprite.py 做的一樣
 import sys

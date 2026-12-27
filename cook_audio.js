@@ -1,4 +1,4 @@
-/* 忙翻天食堂:音樂和音效的播放。
+/* 胡鬧食堂:音樂和音效的播放。
    音樂 assets/cook/m*.mp3 是真樂器錄音演奏的(tools/cook_music.py);h*.mp3 一樣長,「忙翻天」和最後 30 秒疊上去。
    音效 fx.mp3、環境音 lp.mp3 是真的錄音疊起來的(tools/cook_sfx.py),位置表在 cook_sfx.js */
 const V = '?v=' + new URL(import.meta.url).searchParams.get('v'), { FXT, LPT } = await import('./cook_sfx.js' + V);

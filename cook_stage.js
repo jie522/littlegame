@@ -1,4 +1,4 @@
-/* 忙翻天食堂:打烊後的小舞台。用每個人的動作分解圖(s_ 走路/轉身/伸手、k_ 切菜)表演:跑進場 → 跳起來轉圈 → 跳舞 → 依稱號表演,沒過關就垂頭喘氣。
+/* 胡鬧食堂:打烊後的小舞台。用每個人的動作分解圖(s_ 走路/轉身/伸手、k_ 切菜)表演:跑進場 → 跳起來轉圈 → 跳舞 → 依稱號表演,沒過關就垂頭喘氣。
    stage(list, o):list = [{ id, act, name, col, sub }];o = { img(key) 小圖網址, dish, aq, tap() } */
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => 1 - (1 - u) ** 3, FW = 320, KW = 416, FH = 384, FOOT = 12;
 const cache = new Map(), pic = u => { if (!u) return null; if (!cache.has(u)) { const i = new Image(); i.src = u; cache.set(u, i); } return cache.get(u); }, ok = i => i && i.complete && i.naturalWidth > 0;

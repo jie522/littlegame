@@ -1,4 +1,4 @@
-/* 忙翻天食堂:3D 模型和場景。沒有外部模型,全部用基本形狀拼起來,同一個材質、頂點上色 */
+/* 胡鬧食堂:3D 模型和場景。沒有外部模型,全部用基本形狀拼起來,同一個材質、頂點上色 */
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const { ALL, REC, COOKER, isFloor, carsAt, phase, phaseLeft, solid, blocked, windAt, period } = await import('./cook_core.js' + new URL(import.meta.url).search);
 const PI = Math.PI, C = h => new THREE.Color(h), V3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
