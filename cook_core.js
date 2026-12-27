@@ -35,6 +35,10 @@ export const WORLDS = [
   { n: '蒸籠工廠', d: '輸送帶和自動門', tip: '東西放上輸送帶就會自己跑' },
   { n: '火山披薩', d: '腳下就是岩漿', tip: '隔著岩漿,把食材丟過去' },
   { n: '星空甜點站', d: '傳送門通到哪裡?', tip: '踩傳送門會到另一個同色的門' },
+  /* 下面三個世界混合前面的菜和機關,場景每關不同(關卡的 th = 用哪個世界的場景);need:要幾顆星才開 */
+  { n: '美食節', d: '各國料理一起上', tip: '不同世界的菜混在一起,先看清楚食材箱', need: 45 },
+  { n: '機關樂園', d: '冰、車、橋、風一起來', tip: '兩種機關一起出現,先看清楚路再衝', need: 75 },
+  { n: '大師殿堂', d: '最忙的八間廚房', tip: '分工最重要:有人切、有人煮、有人出餐洗碗', need: 105 },
 ];
 const L = (n, menu, cr, map, o = {}) => ({ n, menu: menu.split(' '), cr: cr.split(' '), map: map.replace(/^\n|\n$/g, '').split('\n'), T: 150, gap: 20, pat: 80, plates: 4, ...o });
 export const LEVELS = [
@@ -376,7 +380,7 @@ P......#......B
 -OO-E-T#-SS-D--`, { gap: 21, per: 7, pat: 110, plates: 6 }),
 ];
 /* 每個世界再加 3 關,各有特別規則:6 換菜單(時間過一半就換一批菜)、7 三顆心(跑掉 3 位客人就打烊)、8 大胃王(餵飽就提早收工,剩的時間換成錢) */
-export const RULES = { swap: ['換菜單', '時間過一半就換一批菜'], heart: ['三顆心', '跑掉 3 位客人就打烊'], boss: ['大胃王', '餵飽他,剩下的每一秒多 4 元'] };
+export const RULES = { swap: ['換菜單', '時間過一半就換一批菜'], heart: ['三顆心', '跑掉 3 位客人就打烊'], star: ['招牌菜', '輪流當招牌菜,當招牌的時候兩倍價錢'], batch: ['團體客', '一次來一整團,全部出完再多 60 元'], boss: ['大胃王', '餵飽他,剩下的每一秒多 4 元'] };
 const X = (rule, n, menu, cr, map, o = {}) => { const m2 = rule === 'swap' ? menu.split(' | ').map(q => q.split(' ')) : null; return { ...L(n, menu.replace(' |', ''), cr, map, o), rule, m2 }; };
 const EXTRA = [
   /* 1 巷口小吃店 */
@@ -590,23 +594,226 @@ P.............V
 P.............B
 -E-O-SS-D-T----`, { gap: 21, pat: 110, plates: 6, eat: 11 }),
 ];
-/* 編號:0~39 原本的關卡、40~47 不打烊、48 今日特餐、49~72 特別關(紀錄都照編號存,所以舊的不能改) */
-LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.no = i % 5 + 1; }); EXTRA.forEach((l, k) => { l.i = 49 + k; l.w = Math.floor(k / 3); l.no = 6 + k % 3; LEVELS.push(l); }); LEVELS.forEach(l => { l.W = l.map[0].length; l.H = l.map.length; });
+/* 三個混合世界:Y(場景, 規則, ...) */
+const Y = (th, rule, ...a) => Object.assign(X(rule, ...a), { th });
+const MIXED = [
+  /* 9 美食節 */
+  Y(0, '', '漢堡配熱湯', 'bur1 sou1 sal1', 'bu me to le', `
+-CC-a-b-FF-
+C.........-
+-.@.---.@.V
+-...---...V
+-.@.....@.B
+c.........-
+-d-PP-E-T--`),
+  Y(1, 'star', '炸雞漢堡店', 'bur2 fry1 fry2', 'bu me ch po ck', `
+-a-b-c-d-e-
+C.........-
+C.@.F-R.@.V
+-...F-R...V
+C.@.--R.@.-
+-.........B
+-CC-E---T--`),
+  Y(2, 'batch', '海鮮市集', 'sus3 fry4 sus0', 'ri fi sh', `
+~~~~~~~~~~~
+-a-b-c--CC-
+C.........V
+P.@..-..@.V
+P....-....-
+P.@..-..@.B
+-.........-
+-RR-E-T-CC-`),
+  Y(3, '', '夜市大會師', 'fry1 dum1 fry2', 'po do me ck', `
+-a-b--c-d-CC-
+C...........V
+C.@..R-M..@.V
+-....R-M....-
+-.@..R-M..@.B
+-...........-
+-CC--E--T----`, { dark: 3.6 }),
+  Y(4, 'swap', '冰上披薩', 'piz1 piz2 | ram1 ram2', 'pz to ch sa nd gr me', `
+-a-b-c-d-e-f-
+C,,,,,,,,,,,g
+C,@,OO-PP,@,V
+-,,,-----,,,V
+C,@,FF-P-,@,B
+-,,,,,,,,,,,-
+-O-CC--E--T--`, { gap: 25, pat: 110 }),
+  Y(5, 'heart', '工廠員工餐', 'bur1 dum1 sou1', 'bu me do to', `
+-a-b-c-d-CC-
+C..........-
+-.@......@.V
+-.>>>>>>v..V
+C.@......@.B
+-..........-
+-F-MM-PP-ET-`, { gap: 22, pat: 105 }),
+  Y(6, 'star', '熔岩烤肉', 'piz1 bur2 bur3', 'pz to ch bu me le', `
+-a-b-c-d-e-f-
+C...........C
+C.@.~~~~~.@.C
+-...........-
+O.@.~~~~~.@.V
+O...........V
+-OO-FFF-E-BT-`, { gap: 25, pat: 110 }),
+  Y(7, 'boss', '美食節決賽', 'bob2 cak1 sus3 fry1', 'st mi fl eg ri fi po', `
+-a-b-c-d-e-f-g-
+C.............C
+C.@..PP-OO..@.C
+-.............V
+-.@..RR-OO..@.V
+-.............B
+-CC-E--SS-D-T--`, { gap: 20, pat: 100, plates: 5, eat: 10 }),
+  /* 10 機關樂園 */
+  Y(1, '', '結冰的馬路', 'bur1 bur2 sal1', 'bu me ch le', `
+-a-b-CC-c-d-
+-,,,,,,,,,,-
+-,@,,,,,,@,-
+============
+-,@,,,,,,@,V
+C,,,,,,,,,,V
+-FFF-E-B-T--`, { cars: [{ y: 3, d: 1, v: 3, g: 10 }], gap: 23, pat: 95 }),
+  Y(7, 'star', '輸送帶與傳送門', 'bob1 bob2 bob3', 'bo te mi st', `
+-a-b-c-d-CC-
+-..........-
+P.@.x..y.@.-
+P.>>>>>>v..V
+P.@.y..x.@.V
+-..........B
+-CC-E--T----`, { gap: 18 }),
+  Y(2, '', '浮橋加大風', 'sus2 sus3 sus0', 'ri fi no', `
+-a-b-~~~-CC-
+C....111...-
+C.@..~~~.@.V
+P....222...V
+P.@..~~~.@.-
+P....111...B
+-c-E-~~~-T--`, { wind: { x: 0, y: 1, per: 8 }, gap: 24, per: 7, pat: 105 }),
+  Y(3, 'heart', '夜晚的車陣', 'fry1 fry2 fry3', 'po ck', `
+-a-CC--CC-b-
+-..........-
+-.@......@.-
+============
+-.@......@.V
+R..........V
+-RR-E--B-T--`, { dark: 4, cars: [{ y: 3, d: -1, v: 3.2, g: 10 }], gap: 20, pat: 100 }),
+  Y(5, 'batch', '旋轉地板', 'dum1 dum2 dum3', 'do me sh mu', `
+-a-b-c-d-CC-
+C.r.....r..-
+C.u.@MM@.n.V
+-.u.----.n.V
+-.u.@--@.n.B
+C.ulllllll.-
+-MM--E--T---`, { gap: 21, pat: 95 }),
+  Y(4, 'swap', '滑冰過橋', 'ram1 ram2 | sou1 sal1', 'nd gr me to le', `
+-a-b-~~-c-d-
+C,,,,11,,,,e
+C,@,,~~,,@,V
+P,,,,22,,,,V
+P,@,,~~,,@,C
+P,,,,11,,,,C
+-CCBE~~-FFT-`, { gap: 25, per: 8, pat: 115 }),
+  Y(6, 'star', '岩漿自動門', 'piz1 piz3 piz2', 'pz to ch mu sa', `
+-a-b-c#d-e-C-
+C.....3.....C
+C.@...#...@.C
+-.....#.....-
+O.@...#...@.V
+O.....4.....V
+-OO-E-#OO-BT-`, { gap: 27, per: 6, pat: 120 }),
+  Y(7, 'boss', '機關大魔王', 'bob1 cak1 bob2', 'bo te mi fl eg st', `
+-a-b-c-#-d-e-f-
+C......3......C
+C.@.x..#..x.@.C
+P......#......-
+P.@.rrr#lll.@.V
+P......4......V
+-OO-ET-#-SSDB--`, { gap: 22, per: 6, pat: 105, plates: 6, eat: 9 }),
+  /* 11 大師殿堂 */
+  Y(0, '', '四大菜系', 'sal3 bur2 sou1 fry1', 'le to cu bu me ch po', `
+-a-b-c-d-e-f-g-
+C.............C
+C.@..FF-RR..@.C
+-.............V
+-.@..PP-PP..@.V
+-.............B
+-CC-E--SS-D-T--`, { gap: 18, pat: 85, plates: 5 }),
+  Y(1, 'batch', '公路旅行團', 'bur2 bur3 fry1 fry3', 'bu me le to ch po ck', `
+-a-b-c-d-e-f-
+-..@.....@..g
+C...........C
+C..FF---RR..C
+=============
+-..@.....@..V
+-...........V
+-C-E-SS-D-BT-`, { cars: [{ y: 4, d: 1, v: 3.4, g: 9 }], gap: 22, pat: 100, plates: 5 }),
+  Y(2, 'heart', '颱風夜', 'sus1 sus2 sus3 sus4', 'ri no fi cu sh', `
+~~~~~~~~~~~~
+-a-b-c-d-e--
+C..........V
+C.@.PP-P.@.V
+-...----...-
+C.@......@.B
+-..........-
+-CC-E-T-SSD-`, { wind: { x: 1.2, y: 0, per: 7 }, dark: 4.5, gap: 21, pat: 95, plates: 5 }),
+  Y(3, 'swap', '黑暗料理', 'fry3 fry5 | sou4 bur4', 'po ck le to on mu bu', `
+-a-b-c-d-e-f-
+C...........g
+C.@.RR-FF.@.C
+-...-----...V
+C.@.PP-PP.@.V
+-...........B
+-E--SS-D-T---`, { dark: 3.2, gap: 20, pat: 95, plates: 5 }),
+  Y(4, 'star', '雪山大亂鬥', 'ram2 ram3 ram4', 'nd gr me eg mu', `
+-a-b-c-d-e-C-
+C,,,,,,,,,,,C
+P,@,FF-FF,@,C
+P,,,~~~~~,,,V
+P,@,PP-CC,@,V
+-,,,,,,,,,,,B
+-E--SS-D--T--`, { gap: 24, pat: 115, plates: 5 }),
+  Y(5, 'batch', '無人工廠', 'dum1 dum2 dum3 sou3', 'do me sh mu', `
+-a-b-c-d-CCC-
+C...........-
+C.@.MM-MM.@.V
+-...>>>>>...V
+-.@.PP-PP.@.B
+-...........-
+-E--SS-D--T--`, { gap: 21, pat: 95, plates: 5 }),
+  Y(6, 'heart', '火山口', 'piz1 piz2 piz3 bur2', 'pz to ch sa mu bu me', `
+-a-b-c-d-e-f-
+C...........g
+C.@.~~~~~.@.C
+-...~~~~~...C
+O.@.OO-FF.@.V
+O...........V
+-OO-E-SSD-BT-`, { gap: 25, pat: 120, plates: 5 }),
+  Y(7, 'boss', '廚神之戰', 'bob2 cak1 ram1 fry2', 'st mi fl eg nd gr ck', `
+-a-b-c-d-e-f-g-
+C.............C
+C.@.x.PP-RR.@.C
+-......----...V
+P.@.OO-OO.x.@.V
+-.............B
+-CC-E--SS-D-T--`, { gap: 19, pat: 95, plates: 6, eat: 11 }),
+];
+/* l.w:用哪個場景(圖、音樂);l.g:選關時在第幾個世界
+   編號:0~39 原本的關卡、40~47 不打烊、48 今日特餐、49~72 特別關、73~96 混合世界(紀錄都照編號存,所以舊的不能改) */
+LEVELS.forEach((l, i) => { l.i = i; l.w = Math.floor(i / 5); l.no = i % 5 + 1; }); EXTRA.forEach((l, k) => { l.i = 49 + k; l.w = Math.floor(k / 3); l.no = 6 + k % 3; LEVELS.push(l); }); LEVELS.forEach(l => { l.g = l.w; }); MIXED.forEach((l, k) => { l.i = 73 + k; l.w = l.th; l.g = 8 + Math.floor(k / 8); l.no = k % 8 + 1; LEVELS.push(l); }); LEVELS.forEach(l => { l.W = l.map[0].length; l.H = l.map.length; });
 /* 兩個電腦隊友(普通)的平均收入,tools/cook_test.mjs --par 量出來的;星星的門檻從這裡算 */
-export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 200, 433, 402, 393, 308, 358, 363, 458, 375, 368, 334, 231, 496, 244, 431, 301, 137, 500, 519, 257, 630, 513, 0, 0, 0, 0, 0, 0, 0, 0, 0, 982, 639, 630, 555, 648, 541, 584, 512, 599, 636, 489, 575, 776, 323, 467, 654, 555, 427, 763, 385, 629, 1183, 1164, 842]; // 照編號排,40~48 不用
+export const PAR = [564, 570, 614, 566, 469, 450, 362, 369, 383, 404, 536, 304, 299, 436, 132, 453, 409, 419, 200, 433, 402, 393, 308, 358, 363, 458, 375, 368, 334, 231, 496, 244, 431, 301, 137, 500, 519, 257, 630, 513, 0, 0, 0, 0, 0, 0, 0, 0, 0, 982, 639, 630, 555, 648, 541, 584, 512, 599, 636, 489, 575, 776, 323, 467, 654, 555, 427, 763, 385, 629, 1183, 1164, 842, 702, 1017, 868, 753, 622, 671, 929, 673, 629, 1585, 376, 687, 722, 285, 476, 803, 549, 524, 564, 624, 581, 637, 513, 744]; // 照編號排,40~48 不用
 const TEAM = { 1: 0.6, 2: 1, 3: 1.25, 4: 1.45 };
 /* 不打烊:每個世界一間,出一道菜加幾秒,越後面訂單越密、加的時間越少 */
-export const ALL = [...LEVELS.slice(0, 40), ...WORLDS.map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 })), null, ...LEVELS.slice(40)];
-export const inWorld = w => LEVELS.filter(l => l.w === w).sort((a, b) => a.no - b.no), nextOf = i => { const l = ALL[i]; if (!l || l.end || i === 48) return -1; return l.no === 8 ? l.w < 7 ? (l.w + 1) * 5 : -1 : l.no === 5 ? 49 + l.w * 3 : i + 1; }; // 下一關
+export const ALL = [...LEVELS.slice(0, 40), ...WORLDS.slice(0, 8).map((_, w) => ({ ...LEVELS[w * 5 + 1], i: 40 + w, n: '不打烊', end: 1, T: 80, gap: 17 })), null, ...LEVELS.slice(40)];
+export const inWorld = w => LEVELS.filter(l => l.g === w).sort((a, b) => a.no - b.no), nextOf = i => { const l = ALL[i]; if (!l || l.end || i === 48) return -1; return l.no === 8 ? l.g < 7 ? (l.g + 1) * 5 : l.g < WORLDS.length - 1 ? 73 + (l.g - 7) * 8 : -1 : l.no === 5 && l.g < 8 ? 49 + l.w * 3 : i + 1; }; // 下一關
 /* 吃飽要幾道菜(看人數)、現在賣哪些菜 */
-export const eatN = (lv, n) => Math.round(lv.eat * (TEAM[n] || 1)), LIVES = 3, menuNow = G => G.lv.m2 ? G.lv.m2[G.t < G.lv.T / 2 ? 0 : 1] : G.lv.menu;
+export const eatN = (lv, n) => Math.round(lv.eat * (TEAM[n] || 1)), LIVES = 3, starNow = G => G.lv.menu[Math.floor(G.t / STAR) % G.lv.menu.length], STAR = 25, menuNow = G => G.lv.m2 ? G.lv.m2[G.t < G.lv.T / 2 ? 0 : 1] : G.lv.menu;
 /* 今日特餐:每天挑一關,換兩樣規則;大家的手機都用房主的日期(d = 從 1970 算第幾天) */
 export const DAY = 48, MODS = { gold: ['黃金菜單', '每道菜 1.5 倍價錢'], rush: ['客人很急', '耐心少四分之一'], fire: ['火力全開', '鍋子快一倍'], dark: ['停電的一天', '只看得到身邊'], wild: ['狀況連連', '突發狀況多一倍'], many: ['大排長龍', '訂單來得更快'] };
 export function today(d) { const q = rng(d * 7919 + 13), src = LEVELS[2 + Math.floor(q() * 38)], hard = ['rush', 'dark', 'wild', 'many'].filter(k => !(k === 'dark' && src.dark)), mods = [q() < 0.6 ? 'gold' : 'fire', hard[Math.floor(q() * hard.length)]], has = k => mods.includes(k); ALL[DAY] = { ...src, i: DAY, day: d, src: src.i, n: src.n, mods, T: 150, pat: src.pat * (has('rush') ? 0.75 : 1), gap: src.gap * (has('many') ? 0.7 : 1), dark: has('dark') ? 3.4 : src.dark }; return ALL[DAY]; }
 export const dayNo = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5);
 /* 每關的任務:過關再加上做到這個,就有獎牌 */
-const MIS = { early: ['提早 20 秒餵飽他', G => (G.rest || 0) >= 20], miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], tip: ['小費賺到 60 元', G => G.tips >= 60], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
-export function mission(i) { const l = ALL[i]; if (l.end || i === DAY) return null; if (l.rule) { const k = { swap: 'row', heart: 'miss', boss: 'early' }[l.rule]; return { k, t: MIS[k][0], ok: MIS[k][1] }; } const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'tip', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
+const MIS = { sign: ['出 4 份招牌菜', G => (G.sign || 0) > 3], grp: ['3 團客人都滿意', G => (G.grps || 0) > 2], early: ['提早 20 秒餵飽他', G => (G.rest || 0) >= 20], miss: ['不讓客人跑掉', G => !G.miss], burn: ['沒有東西燒焦', G => !G.burns], fever: ['忙翻天時間 2 次', G => G.fevers > 1], tip: ['小費賺到 60 元', G => G.tips >= 60], row: ['連續 5 道照順序出', G => G.best > 4], fall: ['沒有人跌倒', G => !G.falls] };
+export function mission(i) { const l = ALL[i]; if (l.end || i === DAY) return null; if (l.rule) { const k = { swap: 'row', heart: 'miss', boss: 'early', star: 'sign', batch: 'grp' }[l.rule]; return { k, t: MIS[k][0], ok: MIS[k][1] }; } const s = l.map.join(''), k = i < 2 ? ['miss', 'row'][i] : ['row', ...(l.cars || /[~12]/.test(s) ? ['fall'] : ['miss']), 'tip', ...(/[PFRMO]/.test(s) ? ['burn'] : []), 'fever'][i * 3 % (4 + (/[PFRMO]/.test(s) ? 1 : 0))]; return { k, t: MIS[k][0], ok: MIS[k][1] }; }
 /* 店鋪升級(每項最多 lv 級) */
 export const SHOP = { shoe: { n: '防滑好鞋', d: '大家跑得更快', lv: 3 }, knife: { n: '鋒利菜刀', d: '切菜更快', lv: 3 }, pot: { n: '厚底好鍋', d: '煮得更快', lv: 3 }, plate: { n: '備用盤子', d: '多一個盤子', lv: 2 }, tea: { n: '迎賓熱茶', d: '客人更有耐心', lv: 3 } }, COST = [600, 1800, 4000];
 export const GIFT = { cash: '紅包', time: '時鐘', tea: '熱茶', fire: '辣椒', pot: '魔法鍋' };
@@ -656,7 +863,7 @@ export const EV = { dark: ['停電了!', '只看得到身邊,小心走'], rush: 
 export const wet = (G, i) => !!(G.ev && G.ev.k === 'slip' && G.ev.i.includes(i));
 function evStep(G, dt) {
   const e = G.ev; if (e) { if ((e.t -= dt) <= 0) { G.ev = null; G.eT = (24 + G.R() * 14) * (G.wild ? 0.5 : 1); } return; }
-  if (G.lv.src != null ? G.lv.src < 5 && !G.wild : G.lv.w === 0 && !G.lv.rule) return; if (G.left < 22 || (G.eT -= dt) > 0) return;
+  if (G.lv.src != null ? G.lv.src < 5 && !G.wild : G.lv.g === 0 && !G.lv.rule) return; if (G.left < 22 || (G.eT -= dt) > 0) return;
   const ks = ['rush', 'lucky', 'slip', ...(G.lv.dark ? [] : ['dark']), ...(G.ch.some(c => COOKER[c]) ? ['turbo'] : [])].filter(k => k !== G.lastE), k = G.lastE = ks[Math.floor(G.R() * ks.length)]; G.ev = { k, t: { dark: 10, rush: 22, lucky: 22, slip: 13, turbo: 15 }[k] };
   if (k === 'lucky') { const m = menuNow(G); G.ev.r = m[Math.floor(G.R() * m.length)]; };
   if (k === 'rush') G.oT = 0, G.more = 2;
@@ -753,7 +960,7 @@ function dropFloor(G, p) { const x = Math.floor(p.x + Math.cos(p.a) * 0.7), y = 
 export const FEVER = 12; // 「忙翻天時間」:照順序出餐四次就有,12 秒內 1.5 倍價錢、跑得更快、切得更快
 function serve(G, p, i) {
   const h = p.hold, k = G.orders.findIndex(o => { const m = minus(REC[o.r].t, h.c); return m && !m.length; }); if (k < 0) { ev(G, 'wrong', i, p.s); return false; }
-  const o = G.orders.splice(k, 1)[0]; G.combo = k === 0 ? Math.min(4, G.combo + 1) : 1; const tip = Math.round(clamp(o.left / o.pat, 0, 1) * 8) * G.combo * (p.sk === 'nana' ? 2 : 1), v = Math.round((price(o.r) * (o.v ? 2 : 1) + tip) * (G.fv > 0 ? 1.5 : 1) * G.gold * (G.ev ? G.ev.k === 'rush' ? 1.3 : G.ev.k === 'lucky' && G.ev.r === o.r ? 2 : 1 : 1)); G.coins += v; G.tips += tip; G.ok++; G.done[o.r] = (G.done[o.r] || 0) + 1; p.hold = null; G.ret.push([G.t + (G.wash ? 6 : 4), 1]); ev(G, 'serve', i, p.s, v, G.combo, o.r); if (G.fv <= 0 && (G.heat += k === 0 ? 0.25 : 0.12) >= 0.99) { G.heat = 0; G.fv = G.fever; G.fevers++; ev(G, 'fever', i, p.s); } G.row = k === 0 ? G.row + 1 : 0; G.best = Math.max(G.best, G.row); if (G.lv.end) { const t = Math.max(4, Math.round(12 - G.ok * 0.2)); G.left = Math.min(120, G.left + t); ev(G, 'more', i, p.s, t); } return true;
+  const o = G.orders.splice(k, 1)[0]; G.combo = k === 0 ? Math.min(4, G.combo + 1) : 1; const tip = Math.round(clamp(o.left / o.pat, 0, 1) * 8) * G.combo * (p.sk === 'nana' ? 2 : 1), v = Math.round((price(o.r) * (o.v ? 2 : 1) + tip) * (G.fv > 0 ? 1.5 : 1) * G.gold * (G.lv.rule === 'star' && starNow(G) === o.r ? (G.sign = (G.sign || 0) + 1, 2) : 1) * (G.ev ? G.ev.k === 'rush' ? 1.3 : G.ev.k === 'lucky' && G.ev.r === o.r ? 2 : 1 : 1)); G.coins += v; G.tips += tip; G.ok++; G.done[o.r] = (G.done[o.r] || 0) + 1; p.hold = null; G.ret.push([G.t + (G.wash ? 6 : 4), 1]); ev(G, 'serve', i, p.s, v, G.combo, o.r); if (G.fv <= 0 && (G.heat += k === 0 ? 0.25 : 0.12) >= 0.99) { G.heat = 0; G.fv = G.fever; G.fevers++; ev(G, 'fever', i, p.s); } G.row = k === 0 ? G.row + 1 : 0; G.best = Math.max(G.best, G.row); if (G.lv.end) { const t = Math.max(4, Math.round(12 - G.ok * 0.2)); G.left = Math.min(120, G.left + t); ev(G, 'more', i, p.s, t); } return true;
 }
 
 /* 按「動作」:切、洗、丟;拿滅火器是噴 */
@@ -776,6 +983,12 @@ function lose(G, it) {
   }
   if (it && (it.k === 'p' || it.k === 'd')) G.ret.push([G.t + 4, it.k === 'd' ? it.n : 1, it.k === 'p']); if (it && it.k === 'x') { const i = G.ch.findIndex((c, j) => c === 'E' && !G.items[j]); const j = i >= 0 ? i : G.ch.findIndex((c, k) => c === '-' && !G.items[k]); if (j >= 0) { G.items[j] = it; touch(G, j); } } }
 function faint(G, p, k) { lose(G, p.hold); p.hold = null; p.act = 0; p.dead = k === 'fall' ? 2 : 2.4; p.vx = p.vy = 0; G.falls++; ev(G, k, clamp(Math.floor(p.y), 0, G.H - 1) * G.W + clamp(Math.floor(p.x), 0, G.W - 1), p.s); }
+
+/* 團體客:一次來一整團,出完(沒有人跑掉)多 60 元,再來下一團 */
+function groups(G) {
+  if (G.orders.length || G.t < (G.oT || 0)) return; if (G.gn && !G.wait) { G.wait = 1; G.oT = G.t + 1.2; if (G.miss === G.gm) { G.coins += 60; G.grps = (G.grps || 0) + 1; ev(G, 'group', 0, 60); } return; }
+  G.wait = 0; G.gn = (G.gn || 0) + 1; G.gm = G.miss; const m = G.lv.menu, n = { 1: 3, 2: 3, 3: 4, 4: 5 }[G.n] || 4, a = Math.floor(G.R() * m.length); for (let k = 0; k < n; k++) { const pat = G.lv.pat * (1 + 0.25 * k) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r: m[(a + k) % m.length], left: pat, pat, v: 0 }); } ev(G, 'order', 0, G.orders[0].r);
+}
 
 /* ---------- 每一格 ---------- */
 export function step(G, dt) {
@@ -803,8 +1016,9 @@ export function step(G, dt) {
   if (G.fv > 0) G.fv = Math.max(0, G.fv - dt);
   for (const o of G.orders.slice()) { o.left -= dt; if (o.left <= 0) { G.orders.splice(G.orders.indexOf(o), 1); G.miss++; G.combo = 0; G.row = 0; if (G.lv.end) G.left = Math.max(0, G.left - 5); G.heat = Math.max(0, G.heat - 0.25); G.coins = Math.max(0, G.coins - 10); ev(G, 'late', 0, o.r); } }
   if (G.lv.m2 && !G.sw && G.t >= G.lv.T / 2) { G.sw = 1; ev(G, 'menu', 0); }
+  if (G.lv.rule === 'batch') groups(G); else {
   const few = (G.orders.length < (G.lv.rule === 'boss' ? 4 : 3) || (G.more > 0 && G.orders.length < 5)) && G.t >= (G.oT || 0); // 隨時有 3 張在排,而且盡量是不同的菜
-  if (few || (G.t >= G.next && G.orders.length < 5)) { if (G.orders.length >= 3 && G.more > 0) G.more--; G.oT = G.t + 0.8; const m = menuNow(G), cn = r => G.orders.filter(o => o.r === r).length, lo = Math.min(...m.map(cn)), c = m.filter(r => cn(r) === lo && (m.length < 3 || r !== G.lastR)), q = c.length ? c : m, r = G.lastR = q[Math.floor(G.R() * q.length)]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (1 + 0.22 * Math.min(2, G.orders.length)) * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); }
+  if (few || (G.t >= G.next && G.orders.length < 5)) { if (G.orders.length >= 3 && G.more > 0) G.more--; G.oT = G.t + 0.8; const m = menuNow(G), cn = r => G.orders.filter(o => o.r === r).length, lo = Math.min(...m.map(cn)), c = m.filter(r => cn(r) === lo && (m.length < 3 || r !== G.lastR)), q = c.length ? c : m, r = G.lastR = q[Math.floor(G.R() * q.length)]; const vip = G.oid > 3 && !G.orders.some(o => o.v) && G.R() < 0.17, pat = G.lv.pat * (1 + 0.22 * Math.min(2, G.orders.length)) * (vip ? 0.7 : 1) * (1 + 0.08 * (G.up.tea || 0)); G.orders.push({ id: G.oid++, r, left: pat, pat, v: vip ? 1 : 0 }); G.next = G.t + (G.lv.gap * (G.lv.end ? Math.max(0.5, 1 - G.ok * 0.015) : 1) * ({ 1: 1.4, 2: 1, 3: 0.8, 4: 0.68 }[G.n] || 1)); ev(G, vip ? 'vip' : 'order', 0, r); } }
   evStep(G, dt); giftStep(G, dt); if (G.lv.cat) catStep(G, dt);
   if (G.lv.rule === 'boss' && G.ok >= eatN(G.lv, G.n)) { G.rest = Math.ceil(G.left); G.coins += G.rest * 4; G.over = true; ev(G, 'full', 0); } // 吃飽了
   if (G.lv.rule === 'heart' && G.miss >= LIVES) { G.over = true; ev(G, 'heart', 0); }
