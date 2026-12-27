@@ -91,7 +91,7 @@ addEventListener('orientationchange', onViewportChange);
 addEventListener('resize', onViewportChange);
 if (window.visualViewport) visualViewport.addEventListener('resize', onViewportChange);
 
-const APP_VERSION = '2027.2.7';
+const APP_VERSION = '2027.3.0';
 const S = { muted: store.get('muted', false) };
 
 /* ---------- 音效 & 震動 ---------- */
@@ -620,6 +620,11 @@ const GAMES = [
     rules: ['大家同時出發、星圖一樣,各自在自己的手機上送信', '紙飛機會繞著星球轉;點一下畫面,就沿著虛線的方向飛出去', '飛進下一顆星球的軌道圈就送達,得 10 分;對準星球正中央是「正中」,連續正中加乘 ×2、×3…最多 ×5', '一次飛過好幾顆星球,每跳過一顆多 15 分;路上的小星星 +3 分;黃金星球分數加倍', '冰晶星球待太久會碎掉;有的星球會左右移動;小心繞著星球轉的隕石', '飛出畫面或撞到隕石,會回到上一顆星球、連擊歸零;90 秒內分數最高的人獲勝!'],
     host: hStar, view: vStar, noCountdown: true,
   },
+  {
+    id: 'cook', emoji: '🍳', name: '忙翻天食堂', tag: '合作+動作', color: '#ff9a3c', desc: '一起切菜、下鍋、出餐,別讓廚房亂成一團!',
+    rules: ['2~4 人「合作」,大家在同一間廚房;人不夠可以加電腦隊友。手機橫著拿畫面最大', '左邊按住滑動 = 走路;右邊「拿 / 放」拿食材、放檯面、裝盤、出餐,「動作」切菜、洗碗、滅火,拿著食材時會往前丟', '左上角是客人點的菜,照著圖切好、煮好、裝到盤子裡,送到綠色箭頭的出餐口', '照順序出餐小費會加倍;鍋子煮太久會燒焦、甚至著火!', '8 個世界、40 關:馬路、浮橋、冰地、輸送帶、岩漿、傳送門…賺越多錢星星越多'],
+    host: hCook, view: vCook, noCountdown: true, coop: true,
+  },
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 
@@ -640,7 +645,7 @@ function statsTotal(st) {
 function recordResult(m) {
   if (!m.players.includes(NET.mySlot)) return null; // 觀戰不算
   const win = m.winners.includes(NET.mySlot);
-  const r = win && (m.winners.length < m.players.length || m.players.length === 1) ? 'w' : win || !m.winners.length ? 'd' : 'l';
+  const r = win && (m.winners.length < m.players.length || m.players.length === 1 || GAME[m.g].coop) ? 'w' : win || !m.winners.length ? 'd' : 'l';
   const st = getStats();
   const x = st.g[m.g] || (st.g[m.g] = { p: 0, w: 0, d: 0 });
   x.p++;
@@ -696,6 +701,7 @@ function home() {
     saveName();
     const m = el('div', 'qmenu');
     m.innerHTML = `<div class="qcard"><button class="iconbtn qx" aria-label="關閉">${gl('close')}</button>${ribbon('闖關模式', 'blue')}
+      <button class="qopt" data-q="cook"><span class="qe">${gico(GAME.cook)}</span><span><b>忙翻天食堂</b><small>合作做菜・8 個世界 40 關${(store.get('cookStars', []).some(Boolean) ? `・★${store.get('cookStars', []).reduce((a, b) => a + (b || 0), 0)}` : '・電腦隊友陪你玩')}</small></span>${gl('next')}</button>
       <button class="qopt" data-q="ct"><span class="qe ctico"></span><span><b>中城夜行</b><small>3D 開放城市・開車、飛行、滑翔、劇情</small></span>${gl('next')}</button>
       <button class="qopt" data-q="cl"><span class="qe clico"></span><span><b>貓咪日常</b><small>日式動畫風 3D 養貓・摸摸、餵飯、玩耍、看牠長大</small></span>${gl('next')}</button>
       <button class="qopt" data-q="wr"><span class="qe wrico"></span><span><b>風鰩:浮島之歌</b><small>3D 滑翔冒險・3 個區域 + 自由翱翔</small></span>${gl('next')}</button>
@@ -706,7 +712,7 @@ function home() {
       <button class="qopt" data-q="star"><span class="qe">${gico(GAME.star)}</span><span><b>無限星軌</b><small>一直飛到愛心用完${recGet('starEnd') ? `・最高 ${recGet('starEnd')} 分` : ''}</small></span>${gl('next')}</button></div>`;
     m.addEventListener('click', e => {
       const o = e.target.closest('.qopt');
-      if (o) { m.remove(); if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
+      if (o) { m.remove(); if (o.dataset.q === 'cook') { unlockAudio(); createSolo(); hostStartGame(GAME.cook); } else if (o.dataset.q === 'cl') { unlockAudio(); toast('正在叫貓咪過來…'); import('./catlife.js?t=' + Date.now()).then(M => M.catLife()).catch(e => { console.error(e); if ($('.play-cl')) home(); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'ct') { unlockAudio(); toast('載入台中市區…'); import('./city.js?t=' + Date.now()).then(M => M.cityGame()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'wr') { unlockAudio(); toast('載入 3D 世界…'); import('./windray.js?t=' + Date.now()).then(M => M.windray()).catch(e => { console.error(e); toast('3D 載入失敗,請檢查網路後再試一次'); }); } else if (o.dataset.q === 'nw') nightwatch(); else if (o.dataset.q === 'bus') busGame(); else if (o.dataset.q === 'tower') towerEndless(); else if (o.dataset.q === 'star') starEndless(); else parkGame(); }
       else if (e.target === m || e.target.closest('.qx')) m.remove();
     });
     app.appendChild(m);
@@ -774,10 +780,10 @@ const GAME_CATS = { // 一個遊戲可以在好幾個分類裡
   chess: ['board'], morris: ['board'], checkers: ['board'],
   big2: ['card'], seven: ['card'],
   bomb: ['action'], parking: ['action'], tower: ['reaction', 'action'], xqmj: ['card', 'board'], g2048: ['puzzle'], fence: ['puzzle'], solitaire: ['puzzle', 'card'], guess: ['puzzle'],
-  bubble: ['puzzle', 'action'], star: ['reaction', 'action'],
+  bubble: ['puzzle', 'action'], star: ['reaction', 'action'], cook: ['action'],
 };
 /* 遊戲卡片的圖示:assets/game_icons.webp 是 4 x 6 的素材圖(tools/game_icons.py),順序要和這裡一樣 */
-const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess', 'bubble', 'star'];
+const GAME_ICON = ['reaction', 'math', 'color', 'memory', 'chess', 'shaft', 'morris', 'heart', 'bomb', 'checkers', 'flood', 'parking', 'big2', 'seven', 'schulte', 'tower', 'xqmj', 'g2048', 'fence', 'solitaire', 'guess', 'bubble', 'star', 'cook'];
 const inCat = (g, c) => c === 'all' || (GAME_CATS[g.id] || []).includes(c);
 
 /* ---------- 個人最佳紀錄(存在這支手機裡):反應類遊戲要記「最快幾秒」 ---------- */
@@ -1054,13 +1060,13 @@ function resultsView(m) {
   const tb = statsTotal(getStats()).w - (rec && rec.r === 'w' ? 1 : 0);
   const tierUp = rec && rec.r === 'w' && tierOf(tb + 1) > tierOf(tb) ? TIERS[tierOf(tb + 1)] : null;
   const stand = order.slice().sort((a, b) => m.winners.includes(b.s) - m.winners.includes(a.s)); // 頒獎台:贏家站最高
-  const title = m.winners.length === 0 ? '這一局沒有贏家'
+  const title = g.coop && sc[0] > 0 ? `大家合作,最好的一天賺了 ${sc[0]} 元!` : m.winners.length === 0 ? '這一局沒有贏家'
     : m.winners.length > 1 ? `${m.winners.map(s => PLAYERS[s].emoji).join(' ')} 一起獲勝!`
       : `${PLAYERS[m.winners[0]].emoji} ${esc(pinfo(m.winners[0]).name)} 獲勝!`;
 
   const d = el('div', 'screen result');
   d.innerHTML = `
-    <div class="rtitle3" role="img" aria-label="${iWon ? '勝利' : '遊戲結束'}" style="--n:${!m.winners.length ? 3 : m.winners.length > 1 && iWon ? 2 : iWon ? 0 : 1}"></div>
+    <div class="rtitle3" role="img" aria-label="${iWon ? '勝利' : '遊戲結束'}" style="--n:${!m.winners.length ? 3 : m.winners.length > 1 && iWon && !g.coop ? 2 : iWon ? 0 : 1}"></div>
     <div class="podium"><div class="rays${iWon ? '' : ' dim'}"></div><div class="pbase">${[[50, 79, 138], [26.1, 64.5, 116], [73.9, 54.5, 116]].map(([px, by, h], k) => (stand[k] ? `
       <div class="pwho p${k}" style="--px:${px};--h:calc(${h}px * var(--ps, 1));--by:${by};animation-delay:${[.5, .3, .15][k]}s">${k === 0 && m.winners.length ? ui('crown') : ''}${PLAYERS[stand[k].s].full}</div>` : '')).join('')}</div></div>
     <h1 class="rname1">${title}</h1>
@@ -11150,6 +11156,24 @@ function vBubble(V) {
       if (w === me) SFX.win();
     }
   };
+}
+
+/* =========================================================
+   24. 忙翻天食堂 🍳(合作做菜;程式在 cook.js、cook_core.js、cook3d.js,要玩的時候才載入)
+   ========================================================= */
+const COOK_Q = '?t=' + Date.now(), cookLoad = () => import('./cook.js' + COOK_Q);
+const cookEnv = () => ({ NET, PLAYERS, CHARS, pinfo, store, SFX, beep, buzz, esc, el, toast, confetti, cdHTML, bcast: hostBroadcast, lobby: hostToLobby, CK: window.COOK_TEST });
+function hCook(H) {
+  let L = null; const q = [];
+  return {
+    start() { cookLoad().then(M => { if (NET.game !== H || H.done) return; L = M.host(H, cookEnv()); if (window.COOK_TEST) window.COOK_TEST.host = L; L.start(); q.forEach(a => L.input(...a)); }).catch(e => { console.error(e); if (NET.game === H) { toast('載入失敗,請檢查網路後再試一次'); hostToLobby(); } }); },
+    input(s, m) { if (L) L.input(s, m); else q.push([s, m]); },
+    presence() { if (L) L.presence(); },
+  };
+}
+function vCook(V) {
+  const q = []; V.on = m => q.push(m);
+  cookLoad().then(M => { if (!V.root.isConnected) return; M.view(V, cookEnv()); q.forEach(m => V.on(m)); }).catch(e => { console.error(e); toast('載入失敗,請檢查網路後再試一次'); });
 }
 
 /* =========================================================
